@@ -3,6 +3,7 @@ import { ArrowRight, Bot, CandlestickChart, Globe } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AlgoChat } from "../../components/AlgoChat";
 import { ConsentBar } from "../../components/Shell";
+import { Aurora, SplitWords, ScrollProgress } from "../../components/motion";
 import { Logo, OrbexBadge } from "../../components/ui";
 import { l, useI18n } from "../../lib/i18n";
 import { siteHref, type Site } from "../../lib/site";
@@ -80,8 +81,9 @@ export default function Hub() {
   useEffect(() => track("hub", "pageview", "/"), []);
 
   return (
-    <div className="relative min-h-dvh overflow-hidden">
-      <div className="glow pointer-events-none absolute inset-0" />
+    <div className="grain relative min-h-dvh overflow-hidden">
+      <ScrollProgress />
+      <Aurora />
       <div className="wrap relative flex min-h-dvh flex-col py-6">
         <header className="flex items-center justify-between">
           <Logo />
@@ -91,11 +93,19 @@ export default function Hub() {
           </button>
         </header>
 
-        <div className="my-10 text-center sm:my-14">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="h-display mx-auto max-w-3xl">
-            {t(l("Build smarter.", "ابنِ بذكاء."))} <span className="text-gradient">{t(l("Trade smarter.", "تداول بذكاء."))}</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="lead mx-auto mt-4 max-w-xl">
+        <div className="my-8 flex flex-col items-center text-center sm:my-12">
+          <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} className="relative mb-8 grid h-28 w-28 place-items-center">
+            <span className="orbit absolute inset-0 rounded-full border border-dashed border-aq/70" />
+            <span className="orbit-rev absolute -inset-5 rounded-full border border-aq/40">
+              <span className="absolute -top-1 start-1/2 h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_12px_#77c7fa]" />
+            </span>
+            <span className="orbit absolute -inset-10 rounded-full border border-aq/25">
+              <span className="absolute bottom-2 end-3 h-1.5 w-1.5 rounded-full bg-aq shadow-[0_0_10px_#089bfb]" />
+            </span>
+            <img src="/brand/algoquant-icon.png" alt="" className="h-16 w-16 drop-shadow-[0_0_24px_rgba(8,155,251,.8)]" />
+          </motion.div>
+          <SplitWords text={t(l("Build smarter. *Trade smarter.*", "ابنِ بذكاء. *تداول بذكاء.*"))} className="h-display mx-auto max-w-3xl" delay={0.25} />
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="lead mx-auto mt-4 max-w-xl">
             {t(l("Choose where you want to go.", "اختار وين بدك تروح."))}
           </motion.p>
         </div>

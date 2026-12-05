@@ -1,8 +1,9 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll } from "framer-motion";
 import { ArrowRight, Check, CheckCircle2, MessageCircle } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
+import { Aurora, CountUp, Magnetic, Parallax, ScrollLine, ScrollMarquee, SplitWords, SpotCard } from "../../components/motion";
 import { PageHero, PriceTag, Reveal, SectionHead } from "../../components/ui";
 import { agents, core, launch, reach, serviceGroups, socialPoints, steps, type Item } from "../../content/ai";
 import { useConfig } from "../../lib/config";
@@ -23,14 +24,16 @@ function ItemCard({ item, i }: { item: Item; i: number }) {
   const { t } = useI18n();
   const Icon = item.icon;
   return (
-    <Reveal delay={(i % 3) * 0.06} className="card card-hover flex h-full flex-col">
-      <div className="mb-5 grid h-12 w-12 place-items-center rounded-xl border border-aq/40 bg-aq/10 text-aq-light">
-        <Icon size={22} />
-      </div>
-      {item.tag && <span className="chip mb-3 self-start">{t(item.tag)}</span>}
-      <h3 className="mb-2 text-lg font-bold">{t(item.name)}</h3>
-      <p className="mb-5 text-sm leading-relaxed text-mute">{t(item.desc)}</p>
-      <PriceTag k={item.key} />
+    <Reveal delay={(i % 3) * 0.08} className="h-full">
+      <SpotCard className="flex h-full flex-col">
+        <div className="mb-5 grid h-12 w-12 place-items-center rounded-xl border border-aq/40 bg-gradient-to-br from-aq/25 to-aq/5 text-aq-light transition duration-500 group-hover/spot:rotate-[-8deg] group-hover/spot:scale-110">
+          <Icon size={22} />
+        </div>
+        {item.tag && <span className="chip mb-3 self-start">{t(item.tag)}</span>}
+        <h3 className="mb-2 text-lg font-bold">{t(item.name)}</h3>
+        <p className="mb-5 text-sm leading-relaxed text-mute">{t(item.desc)}</p>
+        <PriceTag k={item.key} />
+      </SpotCard>
     </Reveal>
   );
 }
@@ -102,11 +105,62 @@ function CtaBand() {
             <h2 className="h-section mb-3">{t(l("Ready to put AI to work?", "جاهز تشغّل الذكاء الاصطناعي عندك؟"))}</h2>
             <p className="lead max-w-xl">{t(l("Tell us about your business. We reply with a clear plan and price.", "احكيلنا عن شغلك، ومنرجعلك بخطة وسعر واضحين."))}</p>
           </div>
-          <Link to="/contact" className="btn-primary px-7 py-4 text-base">
-            {t(l("Get a quote", "اطلب عرض سعر"))} <ArrowRight size={18} className="rtl:rotate-180" />
-          </Link>
+          <Magnetic>
+            <Link to="/contact" className="btn-primary px-7 py-4 text-base">
+              {t(l("Get a quote", "اطلب عرض سعر"))} <ArrowRight size={18} className="rtl:rotate-180" />
+            </Link>
+          </Magnetic>
         </div>
       </Reveal>
+    </section>
+  );
+}
+
+function Process() {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 55%"] });
+  return (
+    <section className="wrap mt-28 grid gap-12 lg:grid-cols-[1fr_1.2fr]">
+      <div className="lg:sticky lg:top-32 lg:self-start">
+        <SectionHead kicker={l("How we work", "كيف منشتغل")} title={l("From first call to launch", "من أول اتصال للإطلاق")} lead={l("Five clear steps. You always know what happens next.", "خمس خطوات واضحة. دايماً بتعرف شو الخطوة الجاية.")} />
+      </div>
+      <div ref={ref} className="relative space-y-6 ps-14">
+        <ScrollLine progress={scrollYProgress} />
+        {steps.map((s, i) => (
+          <Reveal key={i} delay={0.05} className="relative">
+            <span className="absolute -start-14 top-5 grid h-10 w-10 place-items-center rounded-full border border-aq/60 bg-ink text-sm font-extrabold text-aq-light shadow-[0_0_20px_rgba(8,155,251,.35)]">
+              0{i + 1}
+            </span>
+            <SpotCard tilt={false}>
+              <h3 className="mb-1.5 text-lg font-bold">{t(s.name)}</h3>
+              <p className="text-sm leading-relaxed text-mute">{t(s.desc)}</p>
+            </SpotCard>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Stats() {
+  const { t } = useI18n();
+  const items = [
+    { v: "24/7", k: l("Always answering your customers", "دايماً عم يرد على زباينك") },
+    { v: "6", k: l("Ready AI agents by industry", "وكلاء جاهزين حسب القطاع") },
+    { v: "2", k: l("Languages: Arabic & English", "لغتين: عربي وإنكليزي") },
+    { v: "100%", k: l("Built on your brand", "مبني على هوية علامتك") },
+  ];
+  return (
+    <section className="wrap mt-24">
+      <div className="grid overflow-hidden rounded-3xl border border-ink-line bg-ink-2/50 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((x, i) => (
+          <Reveal key={i} delay={i * 0.08} className="border-ink-line p-8 [&:not(:last-child)]:border-b sm:[&:nth-child(odd)]:border-e lg:border-b-0 lg:[&:not(:last-child)]:border-e">
+            <CountUp value={x.v} className="block text-5xl font-extrabold text-gradient" />
+            <p className="mt-3 text-sm text-mute">{t(x.k)}</p>
+          </Reveal>
+        ))}
+      </div>
     </section>
   );
 }
@@ -116,22 +170,15 @@ function Home() {
   return (
     <>
       <section className="relative overflow-hidden pb-20 pt-32 sm:pt-40">
-        <div className="glow pointer-events-none absolute inset-0" />
+        <Aurora />
         <div className="grid-bg pointer-events-none absolute inset-0" />
         <div className="wrap relative grid items-center gap-14 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-6">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-aq-light" /> ai.algoquant-sy.com
             </motion.span>
-            <motion.h1
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="h-display mb-6"
-            >
-              {t(l("AI that works for your business,", "ذكاء اصطناعي بيشتغل لشغلك،"))} <span className="text-gradient">{t(l("24/7.", "24/7."))}</span>
-            </motion.h1>
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="lead mb-8 max-w-xl">
+            <SplitWords text={t(l("AI that works for your business, *24/7.*", "ذكاء اصطناعي بيشتغل لشغلك، *24/7.*"))} className="h-display mb-6" delay={0.1} />
+            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="lead mb-8 max-w-xl">
               {t(
                 l(
                   "AI agents that talk to your customers, systems that run your operations, and websites that sell. Built for you in Arabic and English.",
@@ -139,67 +186,77 @@ function Home() {
                 ),
               )}
             </motion.p>
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }} className="flex flex-wrap gap-3">
-              <Link to="/agents" className="btn-primary px-6 py-3.5">
-                {t(l("Explore AI agents", "شوف الوكلاء"))} <ArrowRight size={17} className="rtl:rotate-180" />
-              </Link>
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="flex flex-wrap gap-3">
+              <Magnetic>
+                <Link to="/agents" className="btn-primary px-6 py-3.5">
+                  {t(l("Explore AI agents", "شوف الوكلاء"))} <ArrowRight size={17} className="rtl:rotate-180" />
+                </Link>
+              </Magnetic>
               <Link to="/contact" className="btn-ghost px-6 py-3.5">
                 {t(l("Talk to us", "احكي معنا"))}
               </Link>
             </motion.div>
           </div>
-          <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3, duration: 0.7 }}>
-            <ChatDemo />
+          <motion.div initial={{ opacity: 0, scale: 0.9, rotate: -2 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ delay: 0.4, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
+            <Parallax speed={-0.2}>
+              <ChatDemo />
+            </Parallax>
           </motion.div>
         </div>
       </section>
 
-      <section id="services" className="wrap">
-        <SectionHead kicker={l("What we build", "شو منبني")} title={l("Four ways to grow with AlgoQuant", "أربع طرق لتكبر مع AlgoQuant")} />
+      <section className="space-y-3 border-y border-ink-line bg-ink-2/30 py-8">
+        <ScrollMarquee speed={420}>
+          {Array.from({ length: 3 }).flatMap((_, k) =>
+            ["AI AGENTS", "CRM", "ERP", "POS", "WEBSITES", "AUTOMATIONS"].map((w, i) => (
+              <span key={`${k}-${i}`} className="stroke-text whitespace-nowrap text-5xl font-extrabold tracking-tight sm:text-7xl">
+                {w} <span className="text-aq">✦</span>
+              </span>
+            )),
+          )}
+        </ScrollMarquee>
+        <div className="flex justify-end">
+          <ScrollMarquee speed={-260}>
+            {[...agents, ...core, ...launch, ...agents, ...core, ...launch].map((a, i) => {
+              const Icon = a.icon;
+              return (
+                <span key={i} className="inline-flex items-center gap-2.5 whitespace-nowrap text-lg font-bold text-[#c9d7ea]">
+                  <Icon size={20} className="text-aq" /> {a.name.en}
+                </span>
+              );
+            })}
+          </ScrollMarquee>
+        </div>
+      </section>
+
+      <section id="services" className="wrap mt-24">
+        <SectionHead kicker={l("What we build", "شو منبني")} title={l("Four ways to grow with *AlgoQuant*", "أربع طرق لتكبر مع *AlgoQuant*")} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {serviceGroups.map((g, i) => {
             const Icon = g.icon;
             return (
-              <Reveal key={g.to} delay={i * 0.07}>
-                <Link to={g.to} className="card card-hover group flex h-full flex-col">
-                  <Icon className="mb-8 text-aq-light" size={28} />
-                  <h3 className="mb-1.5 text-lg font-bold">{t(g.label)}</h3>
-                  <p className="mb-6 text-sm text-mute">{t(g.desc)}</p>
-                  <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
-                    {t(l("Explore", "اكتشف"))} <ArrowRight size={15} className="transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
-                  </span>
-                </Link>
+              <Reveal key={g.to} delay={i * 0.08} className="h-full">
+                <SpotCard className="h-full p-0">
+                  <Link to={g.to} className="flex h-full flex-col p-6">
+                    <span className="mb-10 grid h-14 w-14 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/25 to-transparent text-aq-light transition duration-500 group-hover/spot:scale-110">
+                      <Icon size={26} />
+                    </span>
+                    <span className="mb-1 text-xs font-bold text-aq-light/70">0{i + 1}</span>
+                    <h3 className="mb-1.5 text-lg font-bold">{t(g.label)}</h3>
+                    <p className="mb-6 text-sm text-mute">{t(g.desc)}</p>
+                    <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+                      {t(l("Explore", "اكتشف"))} <ArrowRight size={15} className="transition group-hover/spot:translate-x-1 rtl:rotate-180 rtl:group-hover/spot:-translate-x-1" />
+                    </span>
+                  </Link>
+                </SpotCard>
               </Reveal>
             );
           })}
         </div>
       </section>
 
-      <section className="mt-24 overflow-hidden border-y border-ink-line bg-ink-2/40 py-6" dir="ltr">
-        <div className="flex w-max animate-marquee gap-10">
-          {[...agents, ...core, ...launch, ...agents, ...core, ...launch].map((a, i) => {
-            const Icon = a.icon;
-            return (
-              <span key={i} className="inline-flex items-center gap-2.5 whitespace-nowrap text-lg font-bold text-[#c9d7ea]">
-                <Icon size={20} className="text-aq" /> {a.name.en}
-              </span>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="wrap mt-24">
-        <SectionHead kicker={l("How we work", "كيف منشتغل")} title={l("From first call to launch", "من أول اتصال للإطلاق")} />
-        <div className="grid gap-4 md:grid-cols-5">
-          {steps.map((s, i) => (
-            <Reveal key={i} delay={i * 0.07} className="card relative">
-              <span className="mb-4 block text-3xl font-extrabold text-aq">0{i + 1}</span>
-              <h3 className="mb-1.5 font-bold">{t(s.name)}</h3>
-              <p className="text-sm leading-relaxed text-mute">{t(s.desc)}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      <Stats />
+      <Process />
       <CtaBand />
     </>
   );

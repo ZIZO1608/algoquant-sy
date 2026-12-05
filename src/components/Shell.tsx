@@ -7,6 +7,7 @@ import { l, useI18n, type L } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
+import { ScrollProgress } from "./motion";
 import { Logo, OrbexBadge } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
@@ -274,7 +275,8 @@ function RouteEffects({ site }: { site: Site }) {
 export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]; cta: ReactNode; children: ReactNode }) {
   const loc = useLocation();
   return (
-    <div className="relative min-h-dvh overflow-x-clip">
+    <div className="grain relative min-h-dvh overflow-x-clip">
+      <ScrollProgress />
       <RouteEffects site={site} />
       <Header site={site} nav={nav} cta={cta} />
       <AnimatePresence mode="wait">

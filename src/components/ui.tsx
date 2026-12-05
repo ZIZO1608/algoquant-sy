@@ -2,6 +2,7 @@ import { motion, type HTMLMotionProps } from "framer-motion";
 import type { ReactNode } from "react";
 import { useConfig } from "../lib/config";
 import { useI18n, type L } from "../lib/i18n";
+import { Aurora, Parallax, SplitWords } from "./motion";
 
 export function Logo({ size = 36, withText = true }: { size?: number; withText?: boolean }) {
   return (
@@ -35,8 +36,11 @@ export function SectionHead({ kicker, title, lead, center = false }: { kicker: L
   const { t } = useI18n();
   return (
     <Reveal className={`mb-10 max-w-3xl ${center ? "mx-auto text-center" : ""}`}>
-      <p className="kicker mb-3">{t(kicker)}</p>
-      <h2 className="h-section mb-4">{t(title)}</h2>
+      <p className="kicker mb-3 flex items-center gap-3 [.text-center_&]:justify-center">
+        <span className="h-px w-8 bg-gradient-to-r from-transparent to-aq" />
+        {t(kicker)}
+      </p>
+      <SplitWords as="h2" onView text={t(title)} className="h-section mb-4" />
       {lead && <p className="lead">{t(lead)}</p>}
     </Reveal>
   );
@@ -66,26 +70,27 @@ export function PriceTag({ k }: { k: string }) {
 export function PageHero({ kicker, title, lead, children }: { kicker: L; title: L; lead: L; children?: ReactNode }) {
   const { t } = useI18n();
   return (
-    <section className="relative overflow-hidden pb-14 pt-36 sm:pt-44">
-      <div className="glow pointer-events-none absolute inset-0" />
+    <section className="relative overflow-hidden pb-16 pt-36 sm:pt-44">
+      <Aurora />
       <div className="grid-bg pointer-events-none absolute inset-0" />
+      <Parallax speed={0.35} className="pointer-events-none absolute -end-24 top-24 hidden lg:block">
+        <img src="/brand/algoquant-icon.png" alt="" className="orbit-rev h-80 w-80 opacity-[0.07]" />
+      </Parallax>
       <div className="wrap relative">
-        <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`kicker mb-4 ${kicker.en.includes(".com") ? "normal-case tracking-wide" : ""}`}>
+        <motion.p
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          className={`kicker mb-5 flex items-center gap-3 ${kicker.en.includes(".com") ? "normal-case tracking-wide" : ""}`}
+        >
+          <span className="h-px w-8 bg-gradient-to-r from-transparent to-aq" />
           {t(kicker)}
         </motion.p>
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="h-display mb-5 max-w-4xl"
-        >
-          {t(title)}
-        </motion.h1>
-        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="lead max-w-2xl">
+        <SplitWords text={t(title)} className="h-display mb-6 max-w-4xl" delay={0.1} />
+        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.6 }} className="lead max-w-2xl">
           {t(lead)}
         </motion.p>
         {children && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24 }} className="mt-8 flex flex-wrap gap-3">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="mt-8 flex flex-wrap gap-3">
             {children}
           </motion.div>
         )}

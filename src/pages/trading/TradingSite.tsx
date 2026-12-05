@@ -5,6 +5,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { PracticeSim } from "../../components/PracticeSim";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
+import { Aurora, CountUp, Magnetic, Parallax, SplitWords, SpotCard } from "../../components/motion";
 import { OrbexBadge, PageHero, Reveal, SectionHead } from "../../components/ui";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -52,6 +53,68 @@ function RiskLine() {
   );
 }
 
+/** Decorative candlestick chart drawn in SVG, rising in on load. */
+function CandleField() {
+  const candles: { o: number; c: number; h: number; lo: number }[] = [];
+  let p = 60;
+  for (let i = 0; i < 46; i++) {
+    const drift = Math.sin(i * 0.37) * 3 + Math.cos(i * 0.91) * 2 + 0.6;
+    const o = p;
+    const c = p + drift;
+    candles.push({ o, c, h: Math.max(o, c) + 1.5 + ((i * 7) % 4), lo: Math.min(o, c) - 1.5 - ((i * 5) % 3) });
+    p = c;
+  }
+  const min = Math.min(...candles.map((k) => k.lo));
+  const max = Math.max(...candles.map((k) => k.h));
+  const y = (v: number) => 300 - ((v - min) / (max - min)) * 260 - 20;
+  return (
+    <svg viewBox="0 0 920 300" preserveAspectRatio="none" className="h-full w-full">
+      {candles.map((k, i) => {
+        const up = k.c >= k.o;
+        const x = 10 + i * 20;
+        return (
+          <motion.g key={i} initial={{ opacity: 0, scaleY: 0 }} animate={{ opacity: 1, scaleY: 1 }} transition={{ delay: 0.3 + i * 0.025, duration: 0.5 }} style={{ transformOrigin: `${x}px 300px` }}>
+            <line x1={x + 5} x2={x + 5} y1={y(k.h)} y2={y(k.lo)} stroke={up ? "#77c7fa" : "#1d5a90"} strokeWidth="1.5" />
+            <rect x={x} width="10" y={y(Math.max(k.o, k.c))} height={Math.max(2, Math.abs(y(k.o) - y(k.c)))} rx="1.5" fill={up ? "#089bfb" : "#10407a"} />
+          </motion.g>
+        );
+      })}
+      <motion.polyline
+        points={candles.map((k, i) => `${15 + i * 20},${y((k.o + k.c) / 2)}`).join(" ")}
+        fill="none"
+        stroke="#77c7fa"
+        strokeWidth="1.5"
+        strokeDasharray="4 6"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ delay: 1, duration: 2, ease: "easeInOut" }}
+      />
+    </svg>
+  );
+}
+
+function TradeStats() {
+  const { t } = useI18n();
+  const items = [
+    { v: "300+", k: l("Markets available with Orbex", "سوق متاح مع Orbex") },
+    { v: "2011", k: l("Orbex serving traders since", "Orbex بتخدم المتداولين من") },
+    { v: "4", k: l("Free practice trades", "صفقات تجريبية مجانية") },
+    { v: "2", k: l("Platforms: MT4 & MT5", "منصّتين: MT4 و MT5") },
+  ];
+  return (
+    <section className="wrap mt-20">
+      <div className="grid overflow-hidden rounded-3xl border border-ink-line bg-ink-2/50 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((x, i) => (
+          <Reveal key={i} delay={i * 0.08} className="border-ink-line p-8 [&:not(:last-child)]:border-b sm:[&:nth-child(odd)]:border-e lg:border-b-0 lg:[&:not(:last-child)]:border-e">
+            {x.v === "2011" ? <span className="block text-5xl font-extrabold text-gradient">2011</span> : <CountUp value={x.v} className="block text-5xl font-extrabold text-gradient" />}
+            <p className="mt-3 text-sm text-mute">{t(x.k)}</p>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Home() {
   const { t } = useI18n();
   const features = [
@@ -63,21 +126,17 @@ function Home() {
   return (
     <>
       <section className="relative overflow-hidden pb-10 pt-32 sm:pt-40">
-        <div className="glow pointer-events-none absolute inset-0" />
+        <Aurora />
         <div className="grid-bg pointer-events-none absolute inset-0" />
+        <Parallax speed={0.5} className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] opacity-30 [mask-image:linear-gradient(to_top,transparent,#000_30%,#000_70%,transparent)]">
+          <CandleField />
+        </Parallax>
         <div className="wrap relative text-center">
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-6">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> trading.algoquant-sy.com
           </motion.span>
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="h-display mx-auto mb-6 max-w-4xl"
-          >
-            {t(l("Trade smarter with", "تداول بذكاء مع"))} <span className="text-gradient">{t(l("tools that work.", "أدوات بتشتغل."))}</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="lead mx-auto mb-8 max-w-2xl">
+          <SplitWords text={t(l("Trade smarter with *tools that work.*", "تداول بذكاء مع *أدوات بتشتغل.*"))} className="h-display mx-auto mb-6 max-w-4xl" delay={0.1} />
+          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="lead mx-auto mb-8 max-w-2xl">
             {t(
               l(
                 "Follow the markets live, practice for free, get ready-made MetaTrader bots, and open your account with our partner Orbex.",
@@ -85,11 +144,13 @@ function Home() {
               ),
             )}
           </motion.p>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26 }} className="flex flex-wrap justify-center gap-3">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="flex flex-wrap justify-center gap-3">
             <Link to="/practice" className="btn-ghost px-6 py-3.5">
               {t(l("Try 4 free trades", "جرّب 4 صفقات ببلاش"))}
             </Link>
-            <OrbexCta from="/home-hero" />
+            <Magnetic>
+              <OrbexCta from="/home-hero" />
+            </Magnetic>
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-10 flex justify-center">
             <OrbexBadge className="h-6 opacity-90" />
@@ -105,20 +166,26 @@ function Home() {
           {features.map((f, i) => {
             const Icon = f.icon;
             return (
-              <Reveal key={f.to} delay={i * 0.07}>
-                <Link to={f.to} className="card card-hover group flex h-full flex-col">
-                  <Icon size={28} className="mb-8 text-aq-light" />
-                  <h3 className="mb-1.5 text-lg font-bold">{t(f.title)}</h3>
-                  <p className="mb-6 text-sm text-mute">{t(f.desc)}</p>
-                  <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
-                    {t(l("Open", "افتح"))} <ArrowRight size={15} className="transition group-hover:translate-x-1 rtl:rotate-180" />
-                  </span>
-                </Link>
+              <Reveal key={f.to} delay={i * 0.08} className="h-full">
+                <SpotCard className="h-full p-0">
+                  <Link to={f.to} className="flex h-full flex-col p-6">
+                    <span className="mb-10 grid h-14 w-14 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/25 to-transparent text-aq-light transition duration-500 group-hover/spot:scale-110 group-hover/spot:rotate-[-6deg]">
+                      <Icon size={26} />
+                    </span>
+                    <h3 className="mb-1.5 text-lg font-bold">{t(f.title)}</h3>
+                    <p className="mb-6 text-sm text-mute">{t(f.desc)}</p>
+                    <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+                      {t(l("Open", "افتح"))} <ArrowRight size={15} className="transition group-hover/spot:translate-x-1 rtl:rotate-180" />
+                    </span>
+                  </Link>
+                </SpotCard>
               </Reveal>
             );
           })}
         </div>
       </section>
+
+      <TradeStats />
 
       <section className="wrap mt-24">
         <SectionHead kicker={l("Our partner", "شريكنا")} title={l("Powered by Orbex", "بالشراكة مع Orbex")} />
@@ -130,10 +197,12 @@ function Home() {
           ].map((x, i) => {
             const Icon = x.icon;
             return (
-              <Reveal key={i} delay={i * 0.07} className="card">
-                <Icon size={24} className="mb-4 text-aq-light" />
-                <p className="mb-1 text-xl font-extrabold">{t(x.v)}</p>
-                <p className="text-sm text-mute">{t(x.d)}</p>
+              <Reveal key={i} delay={i * 0.08} className="h-full">
+                <SpotCard className="h-full">
+                  <Icon size={24} className="mb-4 text-aq-light" />
+                  <p className="mb-1 text-xl font-extrabold">{t(x.v)}</p>
+                  <p className="text-sm text-mute">{t(x.d)}</p>
+                </SpotCard>
               </Reveal>
             );
           })}

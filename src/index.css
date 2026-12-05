@@ -55,3 +55,80 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- motion & color system ---------- */
+@layer components {
+  .text-gradient {
+    background-image: linear-gradient(100deg, #4cb8ff 0%, #77c7fa 30%, #ffffff 50%, #77c7fa 70%, #4cb8ff 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 6s ease-in-out infinite;
+  }
+  .aurora-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: 0.55;
+    animation: drift 18s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .aurora-2 { animation-duration: 23s; animation-delay: -6s; }
+  .aurora-3 { animation-duration: 27s; animation-delay: -12s; }
+
+  /* mouse-follow glow on cards (vars set by <SpotCard>) */
+  .spot-card {
+    @apply relative rounded-2xl border border-ink-line bg-ink-3/80 p-6 backdrop-blur transition-[border-color,box-shadow] duration-300;
+    transform-style: preserve-3d;
+  }
+  .spot-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(8, 155, 251, 0.16), transparent 45%);
+  }
+  .spot-card::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 1px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(119, 199, 250, 0.9), transparent 60%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .spot-card:hover::before,
+  .spot-card:hover::after { opacity: 1; }
+  .spot-card:hover { box-shadow: 0 30px 80px -30px rgba(8, 155, 251, 0.45); }
+
+  .grain::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .orbit { animation: spin 22s linear infinite; }
+  .orbit-rev { animation: spin 32s linear infinite reverse; }
+}
+
+@keyframes shimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8%, 6%, 0) scale(1.12); }
+  100% { transform: translate3d(-6%, 10%, 0) scale(0.95); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.stroke-text { color: transparent; -webkit-text-stroke: 1px rgba(119, 199, 250, 0.45); }
+.stroke-text:hover { -webkit-text-stroke-color: #4cb8ff; }
