@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ElementType } from "react";
+import { isLowPower } from "../lib/perf";
 
 /**
  * "Glow on arrival" text: each character fades in with a bright blue glow, holds it
@@ -8,6 +9,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ElementT
  * - Arabic words glow as whole words, because splitting Arabic into letters breaks how they join.
  * - Long text speeds up so a paragraph never takes more than `maxDuration` seconds to reveal.
  * - With reduced motion it simply fades in. Screen readers get the plain text.
+ * - On phones and in lite mode whole words glow instead of single letters: each animating piece
+ *   gets its own GPU layer, and hundreds of letters at once make scrolling stutter.
  */
 export function GlowText({
   text,
@@ -29,6 +32,7 @@ export function GlowText({
   const ref = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(false);
   const [done, setDone] = useState(false);
+  const [byWord] = useState(isLowPower);
 
   useEffect(() => {
     const el = ref.current;
@@ -97,8 +101,8 @@ export function GlowText({
           {p.tokens.map((t, ti) =>
             t.space ? (
               <span key={ti}>{t.tok}</span>
-            ) : t.arabic ? (
-              <span key={ti} className="glow-unit glow-word" style={style(t.start, p.step, 0.25)}>
+            ) : t.arabic || byWord ? (
+              <span key={ti} dir={t.arabic ? undefined : "ltr"} className="glow-unit glow-word whitespace-pre" style={style(t.start, p.step, 0.25)}>
                 {t.tok}
               </span>
             ) : (

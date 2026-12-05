@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import { RollText } from "../../components/RollText";
 import { ArrowRight, CornerDownLeft, Sparkles, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -52,7 +52,7 @@ function matchesFor(query: string): Match[] {
     .map((x) => x.m);
 }
 
-/** Types the example prompts one letter at a time, as a living placeholder. */
+/** Types the example prompts one letter at a time, as a living placeholder. Stops while `paused`. */
 function useTypedPlaceholder(lines: string[], paused: boolean) {
   const [text, setText] = useState("");
   useEffect(() => {
@@ -87,8 +87,11 @@ function AgentFinder() {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // the typing re-renders the box about 15 times a second, so only type while it is on screen
+  const onScreen = useInView(boxRef);
   const examples = useMemo(() => EXAMPLES.map((e) => t(e)), [t]);
-  const placeholder = useTypedPlaceholder(examples, focused || query.length > 0);
+  const placeholder = useTypedPlaceholder(examples, focused || query.length > 0 || !onScreen);
   const results = useMemo(() => matchesFor(query), [query]);
   const asked = query.trim().length >= 2;
 
@@ -102,9 +105,9 @@ function AgentFinder() {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto w-full max-w-2xl">
+    <motion.div ref={boxRef} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto w-full max-w-2xl">
       <div className={`absolute -inset-px rounded-[26px] bg-gradient-to-r from-aq/0 via-aq/70 to-cyan-300/0 opacity-0 blur-sm transition duration-500 ${focused ? "opacity-100" : ""}`} />
-      <div className="relative overflow-hidden rounded-[24px] border border-ink-line bg-ink-2/80 shadow-[0_30px_100px_-30px_rgba(8,155,251,.55)] backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-[24px] border border-ink-line bg-ink-2/80 shadow-[0_30px_100px_-30px_rgba(8,155,251,.55)] backdrop-blur-xl [@media(pointer:coarse)]:bg-ink-2/95 [@media(pointer:coarse)]:backdrop-blur-none">
         <div className="flex items-center gap-2 border-b border-ink-line/80 px-4 py-2.5 text-xs text-mute" dir="ltr">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
           <span>{t(l("Find the right agent", "لاقي الوكيل المناسب"))}</span>

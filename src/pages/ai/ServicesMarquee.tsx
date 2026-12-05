@@ -1,5 +1,5 @@
 import { motion, type MotionValue } from "framer-motion";
-import type { Ref } from "react";
+import type { Ref, RefCallback } from "react";
 import { Link } from "react-router-dom";
 import { useLoopX } from "../../components/motion";
 import { agents, core, launch, type Item } from "../../content/ai";
@@ -30,14 +30,16 @@ function Words({ lit }: { lit: boolean }) {
   );
 }
 
-function Track({ x, skewX, copyRef, lit }: { x: MotionValue<number>; skewX: MotionValue<number> | number; copyRef?: Ref<HTMLDivElement>; lit: boolean }) {
+function Track({ bind, skewX, copyRef, lit }: { bind: RefCallback<HTMLElement>; skewX: MotionValue<number> | number; copyRef?: Ref<HTMLDivElement>; lit: boolean }) {
   return (
-    <motion.div style={{ x, skewX }} className="flex w-max will-change-transform">
-      <div ref={copyRef} className="flex shrink-0">
-        <Words lit={lit} />
-      </div>
-      <div className="flex shrink-0" aria-hidden>
-        <Words lit={lit} />
+    <motion.div style={{ skewX }}>
+      <div ref={bind} className="flex w-max will-change-transform">
+        <div ref={copyRef} className="flex shrink-0">
+          <Words lit={lit} />
+        </div>
+        <div className="flex shrink-0" aria-hidden>
+          <Words lit={lit} />
+        </div>
       </div>
     </motion.div>
   );
@@ -45,15 +47,15 @@ function Track({ x, skewX, copyRef, lit }: { x: MotionValue<number>; skewX: Moti
 
 /** Big service words drifting past a light beam: dim everywhere, lit where they cross the center. */
 function BeamRow() {
-  const { x, skewX, copyRef, slow } = useLoopX(70);
+  const { bind, skewX, copyRef, slow } = useLoopX(70);
   return (
     <div className="relative py-4" onPointerEnter={() => slow(true)} onPointerLeave={() => slow(false)} dir="ltr" style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}>
       <span className="sr-only">{WORDS.join(", ")}</span>
       <div aria-hidden className="overflow-hidden py-2">
-        <Track x={x} skewX={skewX} copyRef={copyRef} lit={false} />
+        <Track bind={bind} skewX={skewX} copyRef={copyRef} lit={false} />
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden py-6" style={{ maskImage: BEAM, WebkitMaskImage: BEAM }}>
-        <Track x={x} skewX={skewX} lit />
+        <Track bind={bind} skewX={skewX} lit />
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-[34%] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,rgba(8,155,251,.16),transparent_70%)]" />
     </div>
@@ -79,11 +81,11 @@ function Chip({ item }: { item: Item }) {
 
 /** Agents and products as clickable chips, drifting the other way. */
 function ChipRow() {
-  const { x, copyRef, slow } = useLoopX(-38);
+  const { bind, copyRef, slow } = useLoopX(-38);
   const items = [...agents, ...core, ...launch];
   return (
     <div className="overflow-hidden py-1" onPointerEnter={() => slow(true)} onPointerLeave={() => slow(false)} dir="ltr" style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}>
-      <motion.div style={{ x }} className="flex w-max will-change-transform">
+      <div ref={bind} className="flex w-max will-change-transform">
         <div ref={copyRef} className="flex shrink-0">
           {items.map((it) => (
             <Chip key={it.key} item={it} />
@@ -94,7 +96,7 @@ function ChipRow() {
             <Chip key={it.key} item={it} />
           ))}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

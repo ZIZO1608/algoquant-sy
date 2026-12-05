@@ -289,5 +289,18 @@ html.lite .spot-card::before, html.lite .spot-card::after { display: none; }
 /* the glowing text reveal repaints a 3-layer text-shadow on every letter; lite mode fades the letters in instead */
 html.lite .glow-text.is-on .glow-unit { animation-name: glow-fade; }
 html.lite :is(.h-display, .h-section) .glow-word:hover .glow-unit { filter: none; }
+/* ---------- Phones ----------
+   A background blur has to be redrawn every frame the content behind it moves, which on a phone
+   means every scroll frame. Use solid backgrounds instead; the hover-only card glows are off too. */
+@media (pointer: coarse) {
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .header-solid { background-color: rgb(5 11 24 / 0.96); }
+  .spot-card::before, .spot-card::after { display: none; }
+}
 /* reveal finished: plain text again, no animation holding a GPU layer per letter (see GlowText) */
 .glow-text.is-done .glow-unit { animation: none !important; opacity: 1; }
+
+/* very narrow phones: header keeps the logo icon only, so bell, language and menu fit */
+@media (max-width: 374px) {
+  header .logo-link span { display: none; }
+}

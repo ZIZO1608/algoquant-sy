@@ -68,10 +68,67 @@ CREATE INDEX IF NOT EXISTS events_time ON events (created_at);
 CREATE INDEX IF NOT EXISTS events_type_time ON events (type, created_at);
 `);
 
-// Answers from the quote questions, stored as JSON [{ q, a }]. Added after launch, so add it to old databases too.
-if (!db.prepare("PRAGMA table_info(leads)").all().some((c) => c.name === "details")) {
-  db.exec("ALTER TABLE leads ADD COLUMN details TEXT NOT NULL DEFAULT '[]'");
+// Columns added after launch: add them to old databases too.
+function addColumn(table, name, ddl) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
 }
+// Answers from the quote questions, stored as JSON [{ q, a }].
+addColumn("leads", "details", "details TEXT NOT NULL DEFAULT '[]'");
+// Simple pipeline for each lead, managed from the admin.
+addColumn("leads", "status", "status TEXT NOT NULL DEFAULT 'new'");
+addColumn("leads", "notes", "notes TEXT NOT NULL DEFAULT ''");
+addColumn("leads", "updated_at", "updated_at TEXT");
+
+db.exec(`
+-- Web Push subscriptions. One browser can be both a visitor and the admin on the same site, so the key is (endpoint, audience).
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  endpoint TEXT NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  audience TEXT NOT NULL CHECK (audience IN ('admin', 'visitor')),
+  site TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT '',
+  device TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  last_ok_at TEXT,
+  UNIQUE (endpoint, audience)
+);
+CREATE INDEX IF NOT EXISTS push_subs_audience ON push_subs (audience);
+-- Admin inbox: new leads, new chats, system messages. Shown under the bell in the admin.
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  link TEXT NOT NULL DEFAULT '',
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS notifications_read ON notifications (read, id);
+-- Push messages the admin sent to visitors.
+CREATE TABLE IF NOT EXISTS broadcasts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title_en TEXT NOT NULL DEFAULT '',
+  title_ar TEXT NOT NULL DEFAULT '',
+  body_en TEXT NOT NULL DEFAULT '',
+  body_ar TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL DEFAULT '/',
+  site TEXT NOT NULL DEFAULT 'all',
+  sent INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+-- What was changed in the admin, and when.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  action TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  ip TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS leads_status ON leads (status);
+`);
 
 // Price slots the website shows. Empty value = "Contact us" on the site.
 const PRICE_KEYS = [
@@ -86,6 +143,8 @@ for (const k of PRICE_KEYS) seed.run(k);
 const seedSetting = db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)");
 seedSetting.run("practice_trades", "4");
 seedSetting.run("email", "info@algoquant-sy.com");
+seedSetting.run("notify_lead", "1");
+seedSetting.run("notify_chat", "1");
 
 export function getSettings() {
   return Object.fromEntries(db.prepare("SELECT key, value FROM settings").all().map((r) => [r.key, r.value]));

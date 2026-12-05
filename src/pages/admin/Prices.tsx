@@ -1,0 +1,110 @@
+import { RotateCcw, Save } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Panel, Skeleton, useAction } from "./kit";
+import { api, send, type Json } from "./lib";
+
+const GROUPS: { title: string; keys: [string, string][] }[] = [
+  {
+    title: "AI Agents",
+    keys: [
+      ["agent_dine", "Dine Agent"],
+      ["agent_stay", "Stay Agent"],
+      ["agent_route", "Route Agent"],
+      ["agent_care", "Care Agent"],
+      ["agent_retail", "Retail Agent"],
+      ["agent_persona", "Persona Agent"],
+    ],
+  },
+  {
+    title: "Core Systems",
+    keys: [
+      ["core_crm", "Core CRM"],
+      ["core_erp", "Core ERP"],
+      ["core_pos", "Core POS"],
+    ],
+  },
+  {
+    title: "Websites",
+    keys: [
+      ["launch_landing", "Landing Page"],
+      ["launch_company", "Company Website"],
+      ["launch_store", "E-commerce Store"],
+      ["launch_menu", "Digital Menu"],
+    ],
+  },
+  {
+    title: "Automations",
+    keys: [
+      ["reach_comment_dm", "Comment-to-DM"],
+      ["reach_auto_replies", "Auto Replies"],
+      ["reach_lead_capture", "Lead Capture"],
+      ["reach_followups", "Follow-up Flows"],
+      ["social_agent", "Social Agent"],
+    ],
+  },
+];
+
+export function Prices() {
+  const [saved, setSaved] = useState<Record<string, Json> | null>(null);
+  const [rows, setRows] = useState<Record<string, Json>>({});
+  const { run, busy } = useAction();
+  useEffect(() => {
+    run(() =>
+      api<Json[]>("/prices").then((list) => {
+        const m = Object.fromEntries(list.map((r) => [r.key, r]));
+        setSaved(m);
+        setRows(m);
+      }),
+    );
+  }, [run]);
+
+  const dirty = useMemo(() => !!saved && Object.keys(rows).some((k) => rows[k].value_en !== saved[k]?.value_en || rows[k].value_ar !== saved[k]?.value_ar), [rows, saved]);
+  const set = (key: string, field: "value_en" | "value_ar", v: string) => setRows((r) => ({ ...r, [key]: { ...(r[key] ?? { key, value_en: "", value_ar: "" }), [field]: v } }));
+  const save = () =>
+    run(async () => {
+      await api("/prices", send("PUT", Object.values(rows)));
+      setSaved(rows);
+    }, "Prices saved");
+
+  if (!saved) return <Skeleton className="h-96" />;
+  const filled = Object.values(rows).filter((r) => r.value_en || r.value_ar).length;
+
+  return (
+    <div className="space-y-5 pb-20">
+      <p className="text-sm text-mute">
+        Shown as “From …” on each service card. Leave empty to show “Ask for a quote”. <b className="text-white">{filled}</b> of {Object.keys(rows).length} have a price.
+      </p>
+      {GROUPS.map((g) => (
+        <Panel key={g.title} title={g.title} pad={false}>
+          <div className="divide-y divide-ink-line/60">
+            {g.keys.map(([key, label]) => {
+              const r = rows[key] ?? { value_en: "", value_ar: "" };
+              return (
+                <div key={key} className="grid items-center gap-2 px-5 py-3 sm:grid-cols-[180px_1fr_1fr] sm:gap-4">
+                  <p className="text-sm font-semibold">
+                    {label}
+                    {!r.value_en && !r.value_ar && <span className="ms-2 text-[11px] font-normal text-mute">quote</span>}
+                  </p>
+                  <input className="input py-2" dir="ltr" value={r.value_en} onChange={(e) => set(key, "value_en", e.target.value)} placeholder="$150 / month" aria-label={`${label} price in English`} />
+                  <input className="input py-2" dir="rtl" value={r.value_ar} onChange={(e) => set(key, "value_ar", e.target.value)} placeholder="150$ / شهرياً" aria-label={`${label} price in Arabic`} />
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+      ))}
+
+      <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-ink-line bg-ink-2/95 backdrop-blur transition lg:start-[264px] ${dirty ? "translate-y-0" : "translate-y-full"}`}>
+        <div className="flex items-center gap-3 px-5 py-3 sm:px-8">
+          <p className="flex-1 text-sm font-semibold">You have unsaved price changes</p>
+          <button className="btn-ghost px-4 py-2.5 text-xs" onClick={() => setRows(saved)}>
+            <RotateCcw size={14} /> Discard
+          </button>
+          <button className="btn-primary px-4 py-2.5 text-xs" onClick={save} disabled={busy}>
+            <Save size={14} /> Save prices
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

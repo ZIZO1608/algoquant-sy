@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isLite } from "../lib/perf";
+import { isLite, isLowPower } from "../lib/perf";
 
 type Node = { x: number; y: number; vx: number; vy: number; r: number };
 type Pulse = { a: number; b: number; t: number; speed: number };
@@ -27,10 +27,12 @@ export function NeuralField({ className = "" }: { className?: string }) {
     let raf = 0;
     let visible = true;
     const lite = isLite();
+    // phones redraw at about 30fps: the motion looks the same and the CPU has time left for scrolling
+    const halfRate = isLowPower();
     let last = 0;
 
     const resize = () => {
-      const dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, halfRate ? 1.5 : 2);
       const rect = canvas.getBoundingClientRect();
       w = rect.width;
       h = rect.height;
@@ -49,8 +51,7 @@ export function NeuralField({ className = "" }: { className?: string }) {
     };
 
     const frame = (now = 0) => {
-      // lite: draw every other frame (about 30fps)
-      if (lite && !still && now - last < 30) {
+      if (halfRate && !still && now - last < 30) {
         if (visible) raf = requestAnimationFrame(frame);
         return;
       }

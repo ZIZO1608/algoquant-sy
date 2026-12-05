@@ -4,8 +4,11 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { db, getSettings, setSetting } from "./db.mjs";
+import { notifyAdmin, parseSubscription, removeSubscription, saveSubscription, sendToRows, vapidKeys } from "./push.mjs";
 import { buildSystemPrompt } from "./prompt.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
@@ -119,16 +122,23 @@ app.post("/api/leads", async (c) => {
     .slice(0, 20)
     .map((d) => ({ q: clean(d?.q, 200), a: clean(d?.a, 1000) }))
     .filter((d) => d.q && d.a);
-  db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
+  const service = clean(b.service, 120);
+  const r = db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
     siteOf(c),
     name,
     contact,
-    clean(b.service, 120),
+    service,
     clean(b.message, 2000),
     clean(b.lang, 4),
     JSON.stringify(details),
     now(),
   );
+  notifyAdmin({
+    type: "lead",
+    title: `New lead: ${name}`,
+    body: [service, contact].filter(Boolean).join(" · "),
+    link: `/admin?tab=leads&lead=${r.lastInsertRowid}`,
+  });
   return c.json({ ok: true });
 });
 
@@ -171,7 +181,16 @@ app.post("/api/chat", async (c) => {
   if (!last || last.role !== "user") return c.text("No message.", 400);
 
   const insert = db.prepare("INSERT INTO chats (session_id, site, role, content, created_at) VALUES (?, ?, ?, ?, ?)");
+  const isNew = !db.prepare("SELECT 1 FROM chats WHERE session_id = ? LIMIT 1").get(sessionId);
   insert.run(sessionId, site, "user", last.content, now());
+  if (isNew) {
+    notifyAdmin({
+      type: "chat",
+      title: `New Algo chat · ${site === "trading" ? "Trading" : "AI"}`,
+      body: last.content.slice(0, 140),
+      link: `/admin?tab=chats&chat=${encodeURIComponent(sessionId)}`,
+    });
+  }
 
   const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -236,14 +255,41 @@ app.post("/api/chat", async (c) => {
   });
 });
 
+// Web Push for visitors: they opt in from the bell in the site header.
+app.get("/api/push/key", (c) => c.json({ publicKey: vapidKeys().publicKey }));
+app.post("/api/push/subscribe", async (c) => {
+  if (limited(`push:${ipOf(c)}`, 10, 60 * 60_000)) return c.json({ error: "slow down" }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const sub = parseSubscription(b.subscription);
+  if (!sub) return c.json({ error: "invalid subscription" }, 400);
+  saveSubscription(sub, "visitor", {
+    site: ["ai", "trading"].includes(b.site) ? b.site : siteOf(c),
+    lang: b.lang === "ar" ? "ar" : "en",
+    device: clean(b.device, 16),
+  });
+  return c.json({ ok: true });
+});
+app.post("/api/push/unsubscribe", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  removeSubscription(clean(b.endpoint, 1000), "visitor");
+  return c.json({ ok: true });
+});
+
 // ---------- admin API ----------
+const audit = (c, action, detail = "") =>
+  db.prepare("INSERT INTO audit_log (action, detail, ip, created_at) VALUES (?, ?, ?, ?)").run(action, String(detail).slice(0, 500), ipOf(c), now());
+
 app.post("/api/admin/login", async (c) => {
   if (limited(`login:${ipOf(c)}`, 8, 15 * 60_000)) return c.json({ error: "too many attempts" }, 429);
   if (!ADMIN_PASSWORD) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
   const { password } = await c.req.json().catch(() => ({}));
   const a = Buffer.from(String(password || ""));
   const e = Buffer.from(ADMIN_PASSWORD);
-  if (a.length !== e.length || !timingSafeEqual(a, e)) return c.json({ error: "wrong password" }, 401);
+  if (a.length !== e.length || !timingSafeEqual(a, e)) {
+    audit(c, "login.failed");
+    return c.json({ error: "wrong password" }, 401);
+  }
+  audit(c, "login");
   setCookie(c, "aq_admin", makeToken(), {
     httpOnly: true,
     secure: IS_PROD,
@@ -262,17 +308,35 @@ const admin = new Hono();
 admin.use("*", requireAdmin);
 admin.get("/me", (c) => c.json({ ok: true }));
 
-const SETTING_KEYS = ["orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model"];
+// Badge counts for the sidebar and the bell.
+admin.get("/summary", (c) =>
+  c.json({
+    newLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'").get().n,
+    unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
+  }),
+);
+
+// ----- settings -----
+const SETTING_KEYS = ["orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat"];
 admin.get("/settings", (c) => {
   const s = getSettings();
   return c.json(Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])));
 });
 admin.put("/settings", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  for (const k of SETTING_KEYS) if (k in b) setSetting(k, clean(String(b[k] ?? ""), 1000));
+  const changed = [];
+  const s = getSettings();
+  for (const k of SETTING_KEYS) {
+    if (!(k in b)) continue;
+    const v = clean(String(b[k] ?? ""), 1000);
+    if ((s[k] ?? "") !== v) changed.push(k);
+    setSetting(k, v);
+  }
+  if (changed.length) audit(c, "settings.update", changed.join(", "));
   return c.json({ ok: true });
 });
 
+// ----- bots -----
 admin.get("/bots", (c) => c.json(db.prepare("SELECT * FROM bots ORDER BY sort, id").all()));
 const botFields = (b) => ({
   name: clean(b.name, 120),
@@ -293,6 +357,7 @@ admin.post("/bots", async (c) => {
       "INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, created_at) VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @created_at)",
     )
     .run({ ...f, created_at: now() });
+  audit(c, "bot.create", f.name);
   return c.json({ id: r.lastInsertRowid });
 });
 admin.put("/bots/:id", async (c) => {
@@ -301,13 +366,17 @@ admin.put("/bots/:id", async (c) => {
   db.prepare(
     "UPDATE bots SET name=@name, platform=@platform, market=@market, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url, visible=@visible, sort=@sort WHERE id=@id",
   ).run({ ...f, id: Number(c.req.param("id")) });
+  audit(c, "bot.update", f.name);
   return c.json({ ok: true });
 });
 admin.delete("/bots/:id", (c) => {
+  const bot = db.prepare("SELECT name FROM bots WHERE id = ?").get(Number(c.req.param("id")));
   db.prepare("DELETE FROM bots WHERE id = ?").run(Number(c.req.param("id")));
+  if (bot) audit(c, "bot.delete", bot.name);
   return c.json({ ok: true });
 });
 
+// ----- prices -----
 admin.get("/prices", (c) => c.json(db.prepare("SELECT * FROM prices ORDER BY key").all()));
 admin.put("/prices", async (c) => {
   const rows = await c.req.json().catch(() => []);
@@ -317,52 +386,91 @@ admin.put("/prices", async (c) => {
   db.transaction(() => {
     for (const r of Array.isArray(rows) ? rows : []) if (r?.key) up.run(clean(r.key, 60), clean(r.value_en, 80), clean(r.value_ar, 80));
   })();
+  audit(c, "prices.update");
   return c.json({ ok: true });
 });
 
-admin.get("/leads", (c) => c.json(db.prepare("SELECT * FROM leads ORDER BY id DESC LIMIT 500").all()));
+// ----- leads -----
+const LEAD_STATUSES = ["new", "contacted", "qualified", "won", "lost"];
+admin.get("/leads", (c) => c.json(db.prepare("SELECT * FROM leads ORDER BY id DESC LIMIT 2000").all()));
+admin.patch("/leads/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  const b = await c.req.json().catch(() => ({}));
+  const lead = db.prepare("SELECT * FROM leads WHERE id = ?").get(id);
+  if (!lead) return c.json({ error: "not found" }, 404);
+  const status = LEAD_STATUSES.includes(b.status) ? b.status : lead.status;
+  const notes = "notes" in b ? clean(String(b.notes ?? ""), 4000) : lead.notes;
+  db.prepare("UPDATE leads SET status = ?, notes = ?, updated_at = ? WHERE id = ?").run(status, notes, now(), id);
+  if (status !== lead.status) audit(c, "lead.status", `${lead.name}: ${lead.status} → ${status}`);
+  return c.json({ ok: true });
+});
 admin.delete("/leads/:id", (c) => {
+  const lead = db.prepare("SELECT name FROM leads WHERE id = ?").get(Number(c.req.param("id")));
   db.prepare("DELETE FROM leads WHERE id = ?").run(Number(c.req.param("id")));
+  if (lead) audit(c, "lead.delete", lead.name);
   return c.json({ ok: true });
 });
 
+// ----- chats -----
 admin.get("/chats", (c) => {
+  const q = clean(c.req.query("q"), 100);
+  const where = q ? "WHERE session_id IN (SELECT session_id FROM chats WHERE content LIKE ? ESCAPE '\\')" : "";
+  const args = q ? [`%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`] : [];
   const sessions = db
     .prepare(
-      "SELECT session_id, site, MIN(created_at) AS started, MAX(created_at) AS last, COUNT(*) AS messages FROM chats GROUP BY session_id ORDER BY last DESC LIMIT 200",
+      `SELECT session_id, site, MIN(created_at) AS started, MAX(created_at) AS last, COUNT(*) AS messages,
+        (SELECT content FROM chats c2 WHERE c2.session_id = chats.session_id AND c2.role = 'user' ORDER BY id LIMIT 1) AS preview
+       FROM chats ${where} GROUP BY session_id ORDER BY last DESC LIMIT 300`,
     )
-    .all();
+    .all(...args);
   return c.json(sessions);
 });
 admin.get("/chats/:id", (c) =>
   c.json(db.prepare("SELECT role, content, created_at FROM chats WHERE session_id = ? ORDER BY id").all(c.req.param("id"))),
 );
+admin.delete("/chats/:id", (c) => {
+  const n = db.prepare("DELETE FROM chats WHERE session_id = ?").run(c.req.param("id")).changes;
+  if (n) audit(c, "chat.delete", `${n} messages`);
+  return c.json({ ok: true });
+});
 
+// ----- stats -----
 admin.get("/stats", (c) => {
-  const days = Math.min(Number(c.req.query("days") || 30), 365);
+  const days = Math.min(Math.max(Number(c.req.query("days") || 30), 1), 365);
   const since = new Date(Date.now() - days * 864e5).toISOString();
+  const prevSince = new Date(Date.now() - 2 * days * 864e5).toISOString();
   const q = (sql) => db.prepare(sql).all(since);
+  const totalsSql = `SELECT
+      COALESCE(SUM(type = 'pageview'), 0) AS pageviews,
+      COUNT(DISTINCT visitor_id) AS visitors,
+      COALESCE(SUM(type = 'orbex_click'), 0) AS orbex_clicks,
+      COALESCE(SUM(type = 'practice_trade'), 0) AS practice_trades,
+      COALESCE(SUM(type = 'consent' AND meta = 'accepted'), 0) AS consent_accepted,
+      COALESCE(SUM(type = 'consent' AND meta = 'essential'), 0) AS consent_essential
+    FROM events WHERE created_at >= ? AND created_at < ?`;
+  const end = "9999";
+  const totals = db.prepare(totalsSql).get(since, end);
+  const prevTotals = db.prepare(totalsSql).get(prevSince, since);
+  const count = (sql, a, b) => db.prepare(sql).get(a, b).n;
+  totals.leads = count("SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ?", since, end);
+  prevTotals.leads = count("SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ?", prevSince, since);
+  totals.chats = count("SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ?", since, end);
+  prevTotals.chats = count("SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ?", prevSince, since);
   return c.json({
-    totals: db
-      .prepare(
-        `SELECT
-          SUM(type = 'pageview') AS pageviews,
-          COUNT(DISTINCT visitor_id) AS visitors,
-          SUM(type = 'orbex_click') AS orbex_clicks,
-          SUM(type = 'practice_trade') AS practice_trades,
-          SUM(type = 'consent' AND meta = 'accepted') AS consent_accepted,
-          SUM(type = 'consent' AND meta = 'essential') AS consent_essential
-        FROM events WHERE created_at >= ?`,
-      )
-      .get(since),
-    leads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE created_at >= ?").get(since).n,
-    chats: db.prepare("SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ?").get(since).n,
+    days,
+    totals,
+    prevTotals,
+    // kept for older admin builds
+    leads: totals.leads,
+    chats: totals.chats,
     bySite: q("SELECT site, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site"),
     byDay: q(
-      "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY day ORDER BY day",
+      `SELECT substr(created_at, 1, 10) AS day, SUM(type = 'pageview') AS n, COUNT(DISTINCT visitor_id) AS visitors,
+        SUM(type = 'orbex_click') AS orbex FROM events WHERE created_at >= ? GROUP BY day ORDER BY day`,
     ),
+    leadsByDay: q("SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM leads WHERE created_at >= ? GROUP BY day ORDER BY day"),
     topPages: q(
-      "SELECT site, path, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site, path ORDER BY n DESC LIMIT 15",
+      "SELECT site, path, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site, path ORDER BY n DESC LIMIT 12",
     ),
     referrers: q(
       "SELECT ref, COUNT(*) AS n FROM events WHERE type = 'pageview' AND ref IS NOT NULL AND ref != '' AND created_at >= ? GROUP BY ref ORDER BY n DESC LIMIT 10",
@@ -373,7 +481,124 @@ admin.get("/stats", (c) => {
     devices: q(
       "SELECT device, COUNT(DISTINCT visitor_id) AS n FROM events WHERE device IS NOT NULL AND created_at >= ? GROUP BY device ORDER BY n DESC",
     ),
+    langs: q("SELECT lang, COUNT(*) AS n FROM events WHERE type = 'pageview' AND lang IS NOT NULL AND lang != '' AND created_at >= ? GROUP BY lang ORDER BY n DESC"),
+    leadsByStatus: db.prepare("SELECT status, COUNT(*) AS n FROM leads GROUP BY status").all(),
+    leadsByService: q("SELECT service, COUNT(*) AS n FROM leads WHERE created_at >= ? AND service != '' GROUP BY service ORDER BY n DESC LIMIT 8"),
+    recentLeads: db.prepare("SELECT id, name, contact, service, site, status, created_at FROM leads ORDER BY id DESC LIMIT 6").all(),
+    pushSubscribers: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor'").get().n,
   });
+});
+
+// ----- notifications: inbox, devices, broadcasts -----
+admin.get("/notifications", (c) => {
+  const limit = Math.min(Number(c.req.query("limit") || 30), 200);
+  return c.json({
+    unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
+    items: db.prepare("SELECT * FROM notifications ORDER BY id DESC LIMIT ?").all(limit),
+  });
+});
+admin.post("/notifications/read", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  if (Number.isFinite(Number(b.id))) db.prepare("UPDATE notifications SET read = 1 WHERE id = ?").run(Number(b.id));
+  else db.prepare("UPDATE notifications SET read = 1 WHERE read = 0").run();
+  return c.json({ ok: true });
+});
+admin.delete("/notifications", (c) => {
+  db.prepare("DELETE FROM notifications").run();
+  return c.json({ ok: true });
+});
+
+admin.get("/push/status", (c) =>
+  c.json({
+    publicKey: vapidKeys().publicKey,
+    adminDevices: db.prepare("SELECT id, site, device, created_at, last_ok_at FROM push_subs WHERE audience = 'admin' ORDER BY id DESC").all(),
+    visitors: {
+      total: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor'").get().n,
+      bySite: db.prepare("SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY site").all(),
+      byLang: db.prepare("SELECT lang, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY lang").all(),
+    },
+  }),
+);
+admin.post("/push/check", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const row = db.prepare("SELECT id FROM push_subs WHERE endpoint = ? AND audience = 'admin'").get(clean(b.endpoint, 1000));
+  return c.json({ registered: Boolean(row), id: row?.id ?? null });
+});
+admin.post("/push/subscribe", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const sub = parseSubscription(b.subscription);
+  if (!sub) return c.json({ error: "invalid subscription" }, 400);
+  saveSubscription(sub, "admin", { site: siteOf(c), device: clean(b.device, 40) });
+  audit(c, "push.device_added", clean(b.device, 40));
+  return c.json({ ok: true });
+});
+admin.post("/push/unsubscribe", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  if (Number.isFinite(Number(b.id))) db.prepare("DELETE FROM push_subs WHERE id = ? AND audience = 'admin'").run(Number(b.id));
+  else removeSubscription(clean(b.endpoint, 1000), "admin");
+  audit(c, "push.device_removed");
+  return c.json({ ok: true });
+});
+admin.post("/push/test", async (c) => {
+  const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin'").all();
+  if (!rows.length) return c.json({ error: "No devices are set up for alerts yet." }, 400);
+  const r = await sendToRows(rows, () => ({ title: "AlgoQuant Admin", body: "Test alert: notifications are working ✅", url: "/admin?tab=notifications", tag: "aq-test" }));
+  return c.json(r);
+});
+
+admin.get("/broadcasts", (c) => c.json(db.prepare("SELECT * FROM broadcasts ORDER BY id DESC LIMIT 100").all()));
+admin.post("/broadcasts", async (c) => {
+  if (limited("broadcast", 10, 60 * 60_000)) return c.json({ error: "Too many broadcasts this hour." }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const m = {
+    title_en: clean(b.title_en, 80),
+    title_ar: clean(b.title_ar, 80),
+    body_en: clean(b.body_en, 240),
+    body_ar: clean(b.body_ar, 240),
+    url: clean(b.url, 300) || "/",
+    site: ["ai", "trading"].includes(b.site) ? b.site : "all",
+  };
+  if (!m.title_en && !m.title_ar) return c.json({ error: "Write a title in English or Arabic." }, 400);
+  // links must stay on our own sites
+  if (!m.url.startsWith("/") || m.url.startsWith("//")) return c.json({ error: "The link must be a path on the site, like /bots" }, 400);
+  const rows = db
+    .prepare(`SELECT * FROM push_subs WHERE audience = 'visitor' ${m.site === "all" ? "" : "AND site = ?"}`)
+    .all(...(m.site === "all" ? [] : [m.site]));
+  const pick = (ar, en, lang) => (lang === "ar" ? ar || en : en || ar);
+  const r = await sendToRows(rows, (row) => ({
+    title: pick(m.title_ar, m.title_en, row.lang),
+    body: pick(m.body_ar, m.body_en, row.lang),
+    url: m.url,
+    tag: `aq-broadcast-${Date.now()}`,
+  }));
+  db.prepare(
+    "INSERT INTO broadcasts (title_en, title_ar, body_en, body_ar, url, site, sent, failed, created_at) VALUES (@title_en, @title_ar, @body_en, @body_ar, @url, @site, @sent, @failed, @created_at)",
+  ).run({ ...m, ...r, created_at: now() });
+  audit(c, "broadcast.send", `${m.title_en || m.title_ar} → ${r.sent} sent`);
+  return c.json(r);
+});
+
+// ----- activity log & backup -----
+admin.get("/audit", (c) => c.json(db.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 300").all()));
+
+admin.get("/backup", async (c) => {
+  const dir = mkdtempSync(join(tmpdir(), "aq-backup-"));
+  const file = join(dir, "algoquant.db");
+  try {
+    await db.backup(file);
+    const data = readFileSync(file);
+    audit(c, "backup.download");
+    const stamp = new Date().toISOString().slice(0, 10);
+    return new Response(data, {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename="algoquant-backup-${stamp}.db"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 app.route("/api/admin", admin);
@@ -385,6 +610,11 @@ if (existsSync("./dist/index.html")) {
   // precompressed: sends the .br/.gz copies made by scripts/compress.mjs when the browser accepts them
   app.use("/assets/*", serveStatic({ root: "./dist", precompressed: true, onFound: (_p, c) => c.header("Cache-Control", "public, max-age=31536000, immutable") }));
   app.use("/brand/*", serveStatic({ root: "./dist", precompressed: true, onFound: (_p, c) => c.header("Cache-Control", "public, max-age=604800") }));
+  // the service worker and manifests must always be fresh, or phones keep an old version
+  const fresh = (_p, c) => c.header("Cache-Control", "no-cache");
+  app.use("/sw.js", serveStatic({ root: "./dist", onFound: (_p, c) => (fresh(_p, c), c.header("Service-Worker-Allowed", "/")) }));
+  app.use("/manifest.webmanifest", serveStatic({ root: "./dist", onFound: fresh }));
+  app.use("/admin.webmanifest", serveStatic({ root: "./dist", onFound: fresh }));
   app.use("*", serveStatic({ root: "./dist", precompressed: true }));
   app.get("*", (c) => c.html(indexHtml));
 }

@@ -8,6 +8,7 @@ import { l, useI18n, type L } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
+import { NotifyButton } from "./NotifyButton";
 import { ScrollProgress } from "./motion";
 import { Logo, OrbexBadge } from "./ui";
 
@@ -118,6 +119,7 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
           )}
         </nav>
         <div className="ms-auto flex items-center gap-2">
+          <NotifyButton site={site} />
           <LangToggle />
           <div className="hidden sm:block">{cta}</div>
           <button className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu">

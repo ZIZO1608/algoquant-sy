@@ -1,7 +1,7 @@
-import { motion, stagger, useAnimate, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, animate, type MotionValue } from "framer-motion";
-import { useEffect, useRef, useState, type ElementType, type MouseEvent, type ReactNode } from "react";
+import { motion, stagger, useAnimate, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, animate, type MotionValue } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, type ElementType, type MouseEvent, type ReactNode } from "react";
 import { GlowText } from "./GlowText";
-import { isLite } from "../lib/perf";
+import { isLite, isLowPower } from "../lib/perf";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -155,11 +155,16 @@ export function ScrollLine({ progress }: { progress: MotionValue<number> }) {
 /**
  * Endless horizontal loop for marquees. Moves on its own at `speed` px/s (negative = other way),
  * runs faster and flips direction with page scroll, and eases down while `slow` is set (hover).
- * Render the content twice inside the track and put `copyRef` on the first copy.
+ * Render the content twice inside each track, put `bind` on every track that should move together
+ * and `copyRef` on the first copy.
+ *
+ * The movement is a browser (Web Animations) animation, so the GPU runs it without JavaScript on
+ * every frame. Scrolling and hover only change its playback rate.
  */
 export function useLoopX(speed: number) {
-  const x = useMotionValue(0);
   const copyRef = useRef<HTMLDivElement>(null);
+  const tracks = useRef(new Set<HTMLElement>());
+  const anims = useRef<Animation[]>([]);
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
@@ -167,36 +172,88 @@ export function useLoopX(speed: number) {
   const skewX = useTransform(velocity, [-2500, 2500], [7, -7]);
   const dir = useRef(1);
   const pace = useRef(1);
-  const target = useRef(1);
-  // reading offsetWidth every frame forces a layout pass while scrolling, so keep it cached
-  const width = useRef(0);
-  const onScreen = useInView(copyRef, { margin: "100px" });
-  useEffect(() => {
-    const el = copyRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => (width.current = el.offsetWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
+  const paceAnim = useRef<{ stop: () => void } | null>(null);
+  const visible = useRef(true);
+
+  const bind = useCallback((el: HTMLElement | null) => {
+    if (el) tracks.current.add(el);
   }, []);
 
-  useAnimationFrame((_, delta) => {
-    const w = width.current;
-    if (reduce || !w || !onScreen) return;
-    pace.current += (target.current - pace.current) * 0.06;
-    const b = boost.get();
-    if (b < -0.05) dir.current = -1;
-    else if (b > 0.05) dir.current = 1;
-    const step = dir.current * speed * (Math.min(delta, 64) / 1000) * (1 + Math.abs(b)) * pace.current;
-    const next = x.get() - step;
-    x.set(-((((-next) % w) + w) % w));
-  });
+  const applyRate = useCallback(() => {
+    // round so the tail of the scroll spring doesn't send hundreds of tiny changes
+    const rate = Math.round(dir.current * (1 + Math.abs(boost.get())) * pace.current * 20) / 20;
+    for (const a of anims.current) if (a.playbackRate !== rate) a.updatePlaybackRate(rate);
+  }, [boost]);
+
+  // (re)build the loop whenever the content width changes
+  useEffect(() => {
+    const el = copyRef.current;
+    if (!el || reduce) return;
+    let lastWidth = 0;
+    const build = () => {
+      const w = el.offsetWidth;
+      if (!w || w === lastWidth) return;
+      lastWidth = w;
+      const progress = anims.current[0] ? Number(anims.current[0].currentTime ?? 0) / Number(anims.current[0].effect?.getTiming().duration ?? 1) : 0;
+      anims.current.forEach((a) => a.cancel());
+      const duration = (w / Math.abs(speed)) * 1000;
+      const keyframes = speed > 0 ? [{ transform: "translateX(0)" }, { transform: `translateX(${-w}px)` }] : [{ transform: `translateX(${-w}px)` }, { transform: "translateX(0)" }];
+      anims.current = [...tracks.current].map((t) => {
+        const a = t.animate(keyframes, { duration, iterations: Infinity });
+        a.currentTime = (progress % 1) * duration;
+        if (!visible.current) a.pause();
+        return a;
+      });
+      applyRate();
+    };
+    build();
+    const ro = new ResizeObserver(build);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      anims.current.forEach((a) => a.cancel());
+      anims.current = [];
+    };
+  }, [speed, reduce, applyRate]);
+
+  // stop when off screen. Watch the row's frame, not the moving copy, which slides out of view by design.
+  useEffect(() => {
+    const frame = copyRef.current?.parentElement?.parentElement;
+    if (!frame) return;
+    const io = new IntersectionObserver(([e]) => {
+      visible.current = e.isIntersecting;
+      for (const a of anims.current) (e.isIntersecting ? a.play() : a.pause());
+    }, { rootMargin: "100px" });
+    io.observe(frame);
+    return () => io.disconnect();
+  }, []);
+
+  // page scroll speeds it up and sets the direction; this only runs while the page is scrolling
+  useEffect(
+    () =>
+      boost.on("change", (b) => {
+        if (b < -0.05) dir.current = -1;
+        else if (b > 0.05) dir.current = 1;
+        applyRate();
+      }),
+    [boost, applyRate],
+  );
 
   return {
-    x,
-    skewX: reduce ? 0 : skewX,
+    bind,
+    // the skew is drawn by JavaScript every scroll frame, so phones and lite mode skip it
+    skewX: reduce || isLowPower() ? 0 : skewX,
     copyRef,
     slow: (on: boolean) => {
-      target.current = on ? 0.2 : 1;
+      paceAnim.current?.stop();
+      paceAnim.current = animate(pace.current, on ? 0.2 : 1, {
+        duration: 0.6,
+        ease: "easeOut",
+        onUpdate: (v) => {
+          pace.current = v;
+          applyRate();
+        },
+      });
     },
   };
 }
@@ -265,6 +322,8 @@ export function ScrollText({ text, className = "", total = 2.4, blur = true }: {
   const inView = useInView(scope, { once: true, margin: "-15% 0px" });
   const reduce = useReducedMotion();
   const words = text.split(/\s+/).filter(Boolean);
+  // a blur on every word is repainted each frame of the reveal, which phones can't keep up with
+  const [soft] = useState(() => blur && !isLowPower());
 
   useEffect(() => {
     if (!inView) return;
@@ -273,10 +332,10 @@ export function ScrollText({ text, className = "", total = 2.4, blur = true }: {
       return;
     }
     const gap = Math.min(0.2, Math.max(0.03, (total - 0.8) / words.length));
-    animateWords("span", { opacity: 1, filter: "blur(0px)", y: 0 }, { duration: 0.8, delay: stagger(gap), ease: [0.22, 1, 0.36, 1] });
+    animateWords("span", soft ? { opacity: 1, filter: "blur(0px)", y: 0 } : { opacity: 1, y: 0 }, { duration: 0.8, delay: stagger(gap), ease: [0.22, 1, 0.36, 1] });
     // the blue tint lingers a little longer than the blur, then settles to white
     animateWords("span", { color: "#ffffff" }, { duration: 1.2, delay: stagger(gap, { startDelay: 0.3 }) });
-  }, [inView, reduce, animateWords, total, words.length]);
+  }, [inView, reduce, animateWords, total, words.length, soft]);
 
   return (
     <p ref={scope} className={className} aria-label={text}>
@@ -285,7 +344,7 @@ export function ScrollText({ text, className = "", total = 2.4, blur = true }: {
           key={i}
           aria-hidden
           className="me-[0.28em] inline-block"
-          style={{ opacity: 0, filter: blur ? "blur(10px)" : "none", y: 6, color: "#4cb8ff" }}
+          style={{ opacity: 0, filter: soft ? "blur(10px)" : "none", y: 6, color: "#4cb8ff" }}
         >
           {w}
         </motion.span>

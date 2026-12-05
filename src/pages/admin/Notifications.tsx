@@ -1,0 +1,367 @@
+import { Bell, BellOff, BellRing, CheckCheck, Inbox, MessageSquare, Megaphone, Send, Share, Smartphone, SquarePlus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { currentSubscription, deviceLabel, pushState, subscribe, type PushState } from "../../lib/push";
+import { Empty, Field, Panel, Segmented, Skeleton, Toggle, useAction } from "./kit";
+import { ago, api, fmt, num, send, type Json } from "./lib";
+
+const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare };
+
+// ---------------- this device ----------------
+function DeviceAlerts() {
+  const [state, setState] = useState<PushState | null>(null);
+  const [status, setStatus] = useState<Json | null>(null);
+  const [prefs, setPrefs] = useState<Json | null>(null);
+  const { run, busy } = useAction();
+
+  const isRegistered = useCallback(async (endpoint: string) => (await api<Json>("/push/check", send("POST", { endpoint }))).registered as boolean, []);
+  const refresh = useCallback(async () => {
+    const [st, s] = await Promise.all([api<Json>("/push/status"), api<Json>("/settings")]);
+    setStatus(st);
+    setPrefs({ notify_lead: s.notify_lead !== "0", notify_chat: s.notify_chat !== "0" });
+    setState(await pushState(isRegistered));
+  }, [isRegistered]);
+  useEffect(() => {
+    run(refresh);
+  }, [run, refresh]);
+
+  const enable = () =>
+    run(async () => {
+      const sub = await subscribe(status!.publicKey);
+      await api("/push/subscribe", send("POST", { subscription: sub.toJSON(), device: deviceLabel() }));
+      await refresh();
+    }, "Alerts are on for this device");
+  const disable = () =>
+    run(async () => {
+      const sub = await currentSubscription();
+      if (sub) await api("/push/unsubscribe", send("POST", { endpoint: sub.endpoint }));
+      await refresh();
+    }, "Alerts are off for this device");
+  const removeDevice = (id: number) =>
+    run(async () => {
+      await api("/push/unsubscribe", send("POST", { id }));
+      await refresh();
+    }, "Device removed");
+  const test = () => run(() => api<Json>("/push/test", send("POST")), "Test sent. It should arrive in a few seconds.");
+  const setPref = (key: string, on: boolean) => {
+    setPrefs((p) => ({ ...p, [key]: on }));
+    run(() => api("/settings", send("PUT", { [key]: on ? "1" : "0" })), "Saved");
+  };
+
+  return (
+    <Panel title="Alerts on your phone" action={state === "on" && <span className="chip">Active</span>}>
+      {!state || !status ? (
+        <Skeleton className="h-28" />
+      ) : (
+        <div className="space-y-5">
+          <div className="flex flex-col gap-4 rounded-2xl border border-ink-line bg-ink/60 p-4 sm:flex-row sm:items-center">
+            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${state === "on" ? "bg-emerald-500/15 text-emerald-300" : "bg-aq/10 text-aq-light"}`}>
+              {state === "on" ? <BellRing size={22} /> : state === "denied" ? <BellOff size={22} /> : <Smartphone size={22} />}
+            </span>
+            <div className="flex-1 text-sm">
+              <p className="font-bold">
+                {state === "on" && "This device gets an alert for every new lead and chat."}
+                {state === "off" && "Get a notification on this device the moment a lead comes in."}
+                {state === "denied" && "Notifications are blocked for this site in your browser."}
+                {state === "needs-install" && "On iPhone, add the admin to your Home Screen first."}
+                {state === "unsupported" && "This browser can't receive push notifications."}
+              </p>
+              <p className="mt-0.5 text-xs text-mute">{deviceLabel()}</p>
+            </div>
+            <div className="flex gap-2">
+              {state === "off" && (
+                <button className="btn-primary px-4 py-2.5 text-xs" onClick={enable} disabled={busy}>
+                  <BellRing size={15} /> Enable alerts
+                </button>
+              )}
+              {state === "on" && (
+                <>
+                  <button className="btn-ghost px-4 py-2.5 text-xs" onClick={test} disabled={busy}>
+                    <Send size={14} /> Send test
+                  </button>
+                  <button className="btn-ghost px-4 py-2.5 text-xs" onClick={disable} disabled={busy}>
+                    Turn off
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {state === "needs-install" && (
+            <ol className="grid gap-2 text-sm sm:grid-cols-3">
+              {[
+                [Share, "In Safari, tap Share"],
+                [SquarePlus, "Choose “Add to Home Screen”"],
+                [BellRing, "Open “AQ Admin” from the Home Screen and tap Enable alerts"],
+              ].map(([Icon, text], i) => {
+                const I = Icon as typeof Bell;
+                return (
+                  <li key={i} className="flex items-start gap-2.5 rounded-xl border border-ink-line p-3">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-aq/10 text-aq-light">
+                      <I size={15} />
+                    </span>
+                    <span className="text-[#c9d7ea]">{text as string}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {state === "denied" && <p className="text-xs text-mute">Open the site settings in your browser (the icon next to the address bar), allow Notifications, then reload this page.</p>}
+
+          {prefs && (
+            <div className="space-y-4 border-t border-ink-line/70 pt-5">
+              <Toggle checked={prefs.notify_lead} onChange={(v) => setPref("notify_lead", v)} label="New leads" hint="Quote requests and contact form messages." />
+              <Toggle checked={prefs.notify_chat} onChange={(v) => setPref("notify_chat", v)} label="New Algo chats" hint="When a visitor starts a conversation with the Algo guide." />
+            </div>
+          )}
+
+          {status.adminDevices.length > 0 && (
+            <div className="border-t border-ink-line/70 pt-5">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-mute">Devices with alerts ({status.adminDevices.length})</p>
+              <ul className="space-y-1.5">
+                {(status.adminDevices as Json[]).map((d) => (
+                  <li key={d.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
+                    <Smartphone size={15} className="text-mute" />
+                    <span className="flex-1 truncate">{d.device || "Device"}</span>
+                    <span className="hidden text-xs text-mute sm:block">added {ago(d.created_at)}</span>
+                    <button onClick={() => removeDevice(d.id)} className="text-mute hover:text-rose-300" aria-label="Remove device">
+                      <Trash2 size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+// ---------------- broadcast to visitors ----------------
+const blank = { title_en: "", title_ar: "", body_en: "", body_ar: "", url: "/", site: "all" };
+
+function Broadcast() {
+  const [m, setM] = useState(blank);
+  const [status, setStatus] = useState<Json | null>(null);
+  const [history, setHistory] = useState<Json[] | null>(null);
+  const [preview, setPreview] = useState<"en" | "ar">("en");
+  const { run, busy } = useAction();
+
+  const load = useCallback(() => run(() => Promise.all([api<Json>("/push/status").then(setStatus), api<Json[]>("/broadcasts").then(setHistory)])), [run]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const audience = !status ? 0 : m.site === "all" ? status.visitors.total : (status.visitors.bySite as Json[]).find((r) => r.site === m.site)?.n ?? 0;
+  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setM({ ...m, [k]: e.target.value });
+
+  const sendIt = () => {
+    if (!m.title_en && !m.title_ar) return;
+    if (!confirm(`Send this notification to ${num(audience)} subscriber${audience === 1 ? "" : "s"}?`)) return;
+    run(async () => {
+      const r = await api<Json>("/broadcasts", send("POST", m));
+      setM(blank);
+      load();
+      return r;
+    }).then((r) => r && alert(`Sent to ${r.sent} device${r.sent === 1 ? "" : "s"}${r.failed ? ` · ${r.failed} could not be reached (removed if expired)` : ""}.`));
+  };
+
+  const pTitle = preview === "ar" ? m.title_ar || m.title_en : m.title_en || m.title_ar;
+  const pBody = preview === "ar" ? m.body_ar || m.body_en : m.body_en || m.body_ar;
+
+  return (
+    <>
+      <Panel
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Megaphone size={16} className="text-aq-light" /> Send a push notification to visitors
+          </span>
+        }
+      >
+        <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                ["All subscribers", status?.visitors.total],
+                ["AI site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "ai")?.n ?? 0],
+                ["Trading site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "trading")?.n ?? 0],
+              ].map(([k, v]) => (
+                <div key={k as string} className="rounded-xl border border-ink-line bg-ink/60 p-3">
+                  <p className="text-xl font-extrabold tabular-nums">{status ? num(v) : "…"}</p>
+                  <p className="text-[11px] text-mute">{k}</p>
+                </div>
+              ))}
+            </div>
+            <Field label="Send to">
+              <Segmented
+                value={m.site}
+                onChange={(v) => setM({ ...m, site: v })}
+                options={[
+                  { id: "all", label: "Everyone" },
+                  { id: "ai", label: "AI site" },
+                  { id: "trading", label: "Trading site" },
+                ]}
+              />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Title (English)">
+                <input className="input" maxLength={80} value={m.title_en} onChange={set("title_en")} placeholder="New bot in the Vault" />
+              </Field>
+              <Field label="العنوان (عربي)">
+                <input className="input" dir="rtl" maxLength={80} value={m.title_ar} onChange={set("title_ar")} placeholder="بوت جديد بالـ Vault" />
+              </Field>
+              <Field label="Message (English)" hint={`${m.body_en.length}/240`}>
+                <textarea className="input" rows={3} maxLength={240} value={m.body_en} onChange={set("body_en")} placeholder="Gold scalper for MT5 is live. Try it free on demo." />
+              </Field>
+              <Field label="الرسالة (عربي)" hint={`${m.body_ar.length}/240`}>
+                <textarea className="input" dir="rtl" rows={3} maxLength={240} value={m.body_ar} onChange={set("body_ar")} placeholder="بوت سكالبينغ للذهب على MT5 صار متاح. جرّبه مجاناً عالديمو." />
+              </Field>
+            </div>
+            <Field label="Opens this page" hint="A path on the visitor's site, e.g. / or /bots or /agents">
+              <input className="input" dir="ltr" value={m.url} onChange={set("url")} placeholder="/" />
+            </Field>
+            <p className="text-xs text-mute">Each visitor gets the language they used on the site. If one language is empty, the other is used.</p>
+            <button className="btn-primary px-5 py-3" onClick={sendIt} disabled={busy || (!m.title_en && !m.title_ar) || audience === 0}>
+              <Send size={16} /> {audience === 0 ? "No subscribers yet" : `Send to ${num(audience)}`}
+            </button>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wider text-mute">Preview</p>
+              <Segmented
+                value={preview}
+                onChange={setPreview}
+                options={[
+                  { id: "en", label: "EN" },
+                  { id: "ar", label: "AR" },
+                ]}
+              />
+            </div>
+            <div className="rounded-[2rem] border border-ink-line bg-gradient-to-b from-[#0d2547] to-ink p-4 pt-8">
+              <p className="mb-6 text-center text-4xl font-light tabular-nums text-white/90">9:41</p>
+              <div className="rounded-2xl bg-white/90 p-3 text-ink shadow-xl" dir={preview === "ar" ? "rtl" : "ltr"}>
+                <div className="flex items-start gap-2.5">
+                  <img src="/app/icon-192.png" alt="" className="h-9 w-9 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex justify-between text-[11px] text-ink/60">
+                      <span className="font-semibold uppercase">AlgoQuant</span>
+                      <span>now</span>
+                    </p>
+                    <p className="truncate text-sm font-bold">{pTitle || "Your title"}</p>
+                    <p className="line-clamp-3 text-xs text-ink/80">{pBody || "Your message shows here."}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title="Sent notifications" pad={false}>
+        {!history ? (
+          <Skeleton className="m-4 h-20" />
+        ) : history.length === 0 ? (
+          <p className="p-6 text-center text-sm text-mute">Nothing sent yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="text-xs uppercase tracking-wider text-mute">
+                <tr className="border-b border-ink-line/70">
+                  <th className="px-5 py-3 text-start">Message</th>
+                  <th className="px-3 py-3 text-start">To</th>
+                  <th className="px-3 py-3 text-end">Delivered</th>
+                  <th className="px-5 py-3 text-end">Sent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((b) => (
+                  <tr key={b.id} className="border-b border-ink-line/40">
+                    <td className="max-w-xs px-5 py-3">
+                      <p className="truncate font-semibold">{b.title_en || b.title_ar}</p>
+                      <p className="truncate text-xs text-mute">{b.body_en || b.body_ar}</p>
+                    </td>
+                    <td className="px-3 py-3 text-xs">{b.site === "all" ? "Everyone" : b.site === "ai" ? "AI site" : "Trading site"}</td>
+                    <td className="px-3 py-3 text-end tabular-nums">
+                      {b.sent}
+                      {b.failed > 0 && <span className="ms-1 text-xs text-mute">/ {b.sent + b.failed}</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-end text-xs text-mute">{fmt(b.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+    </>
+  );
+}
+
+// ---------------- inbox ----------------
+export function InboxList({ items, onOpen }: { items: Json[]; onOpen: (n: Json) => void }) {
+  if (!items.length) return <Empty icon={Bell} title="You're all caught up" text="New leads and chats show up here." />;
+  return (
+    <ul className="divide-y divide-ink-line/50">
+      {items.map((n) => {
+        const Icon = typeIcon[n.type] ?? Bell;
+        return (
+          <li key={n.id}>
+            <button onClick={() => onOpen(n)} className={`flex w-full items-start gap-3 px-4 py-3 text-start transition hover:bg-white/[0.04] ${n.read ? "" : "bg-aq/[0.06]"}`}>
+              <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${n.read ? "bg-white/5 text-mute" : "bg-aq/15 text-aq-light"}`}>
+                <Icon size={15} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-sm ${n.read ? "text-[#c9d7ea]" : "font-bold"}`}>{n.title}</span>
+                {n.body && <span className="line-clamp-2 block text-xs text-mute">{n.body}</span>}
+              </span>
+              <span className="shrink-0 text-[11px] text-mute">{ago(n.created_at)}</span>
+              {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-aq" />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function InboxPanel({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange: () => void }) {
+  const [data, setData] = useState<Json | null>(null);
+  const { run } = useAction();
+  const load = useCallback(() => run(() => api<Json>("/notifications?limit=100").then(setData)), [run]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const readAll = () => run(() => api("/notifications/read", send("POST", {}))).then(() => (load(), onChange()));
+  const clear = () => confirm("Clear all notifications from the inbox?") && run(() => api("/notifications", send("DELETE"))).then(() => (load(), onChange()));
+  return (
+    <Panel
+      title={`Inbox${data?.unread ? ` · ${data.unread} unread` : ""}`}
+      pad={false}
+      action={
+        <div className="flex gap-1">
+          <button onClick={readAll} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-aq-light hover:bg-aq/10">
+            <CheckCheck size={14} /> Mark all read
+          </button>
+          <button onClick={clear} className="rounded-lg px-2 py-1 text-xs font-bold text-mute hover:bg-white/5 hover:text-white">
+            Clear
+          </button>
+        </div>
+      }
+    >
+      {!data ? <Skeleton className="m-4 h-24" /> : <div className="max-h-[520px] overflow-y-auto"><InboxList items={data.items} onOpen={onOpen} /></div>}
+    </Panel>
+  );
+}
+
+export function Notifications({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange: () => void }) {
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
+        <DeviceAlerts />
+        <InboxPanel onOpen={onOpen} onChange={onChange} />
+      </div>
+      <Broadcast />
+    </div>
+  );
+}

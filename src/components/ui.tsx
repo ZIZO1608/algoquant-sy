@@ -51,7 +51,7 @@ export function SectionHead({ kicker, title, lead, center = false }: { kicker: L
 export function PriceTag({ k }: { k: string }) {
   const { prices } = useConfig();
   const { lang } = useI18n();
-  const p = prices[k];
+  const p = prices?.[k];
   const v = p ? (lang === "ar" ? p.value_ar || p.value_en : p.value_en) : "";
   return (
     <span className="mt-auto inline-flex items-baseline gap-1.5 border-t border-ink-line pt-4 text-sm text-mute">
