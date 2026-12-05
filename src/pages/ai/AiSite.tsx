@@ -3,7 +3,7 @@ import { ArrowRight, Check, CheckCircle2, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
-import { Aurora, CountUp, Magnetic, Parallax, ScrollLine, ScrollMarquee, SplitWords, SpotCard } from "../../components/motion";
+import { Aurora, CountUp, HorizontalScroll, Magnetic, Parallax, ScrollLine, ScrollMarquee, ScrollText, SplitWords, SpotCard, ZoomReveal } from "../../components/motion";
 import { PageHero, PriceTag, Reveal, SectionHead } from "../../components/ui";
 import { agents, core, launch, reach, serviceGroups, socialPoints, steps, type Item } from "../../content/ai";
 import { useConfig } from "../../lib/config";
@@ -98,7 +98,7 @@ function CtaBand() {
   const { t } = useI18n();
   return (
     <section className="wrap mt-24">
-      <Reveal className="relative overflow-hidden rounded-3xl border border-aq/40 bg-gradient-to-br from-aq/25 via-ink-2 to-ink-2 p-8 sm:p-12">
+      <ZoomReveal className="relative border border-aq/40 bg-gradient-to-br from-aq/25 via-ink-2 to-ink-2 p-8 sm:p-12">
         <div className="grid-bg absolute inset-0 opacity-60" />
         <div className="relative flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div>
@@ -111,7 +111,7 @@ function CtaBand() {
             </Link>
           </Magnetic>
         </div>
-      </Reveal>
+      </ZoomReveal>
     </section>
   );
 }
@@ -161,6 +161,55 @@ function Stats() {
           </Reveal>
         ))}
       </div>
+    </section>
+  );
+}
+
+function AgentShowcase() {
+  const { t } = useI18n();
+  return (
+    <section className="mt-28">
+      <HorizontalScroll
+        header={<SectionHead kicker={l("Algo Agents", "الوكلاء")} title={l("Meet your new *team*", "تعرّف على *فريقك الجديد*")} lead={l("Six AI agents, each trained for one kind of business.", "ستة وكلاء، كل واحد مدرّب لنوع شغل.")} />}
+      >
+        {agents.map((a, i) => {
+          const Icon = a.icon;
+          return (
+            <SpotCard key={a.key} tilt={false} className="flex shrink-0 flex-col p-7 lg:h-[380px] lg:w-[360px]">
+              <div className="mb-8 flex items-start justify-between">
+                <span className="grid h-16 w-16 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/30 to-transparent text-aq-light">
+                  <Icon size={30} />
+                </span>
+                <span className="text-5xl font-extrabold text-ink-line" dir="ltr">0{i + 1}</span>
+              </div>
+              {a.tag && <span className="chip mb-3 self-start">{t(a.tag)}</span>}
+              <h3 className="mb-2 text-2xl font-extrabold">{t(a.name)}</h3>
+              <p className="mb-6 text-sm leading-relaxed text-mute">{t(a.desc)}</p>
+              <Link to="/agents" className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+                {t(l("See details", "التفاصيل"))} <ArrowRight size={15} className="rtl:rotate-180" />
+              </Link>
+            </SpotCard>
+          );
+        })}
+      </HorizontalScroll>
+    </section>
+  );
+}
+
+function Manifesto() {
+  const { t } = useI18n();
+  return (
+    <section className="wrap mt-28 max-w-4xl">
+      <p className="kicker mb-6">{t(l("Why AlgoQuant", "ليش AlgoQuant"))}</p>
+      <ScrollText
+        className="text-2xl font-bold leading-snug sm:text-4xl"
+        text={t(
+          l(
+            "Your customers write at midnight. Your stock changes every hour. Your team can't be everywhere. We build the AI, the systems and the websites that carry the load, in Arabic and English, so you can focus on growing.",
+            "زباينك بيكتبوا نص الليل. مخزونك بيتغيّر كل ساعة. وفريقك ما فيه يكون بكل مكان. نحنا منبني الذكاء الاصطناعي والأنظمة والمواقع اللي بتحمل الحمل عنك، بالعربي والإنكليزي، لتركّز إنت على النمو.",
+          ),
+        )}
+      />
     </section>
   );
 }
@@ -229,7 +278,9 @@ function Home() {
         </div>
       </section>
 
-      <section id="services" className="wrap mt-24">
+      <Manifesto />
+
+      <section id="services" className="wrap mt-28">
         <SectionHead kicker={l("What we build", "شو منبني")} title={l("Four ways to grow with *AlgoQuant*", "أربع طرق لتكبر مع *AlgoQuant*")} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {serviceGroups.map((g, i) => {
@@ -256,6 +307,7 @@ function Home() {
       </section>
 
       <Stats />
+      <AgentShowcase />
       <Process />
       <CtaBand />
     </>

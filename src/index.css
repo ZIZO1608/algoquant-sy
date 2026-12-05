@@ -79,7 +79,7 @@
 
   /* mouse-follow glow on cards (vars set by <SpotCard>) */
   .spot-card {
-    @apply relative rounded-2xl border border-ink-line bg-ink-3/80 p-6 backdrop-blur transition-[border-color,box-shadow] duration-300;
+    @apply relative rounded-2xl border border-ink-line bg-ink-3 p-6 transition-[border-color,box-shadow] duration-300;
     transform-style: preserve-3d;
   }
   .spot-card::before {

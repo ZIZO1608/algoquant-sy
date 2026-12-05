@@ -211,7 +211,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
         </div>
       )}
       <div className="border-t border-ink-line/60">
-        <div className="wrap flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-mute">
+        <div className="wrap flex flex-wrap items-center justify-between gap-2 py-5 pb-24 text-xs text-mute sm:pb-5">
           <span>© {new Date().getFullYear()} AlgoQuant</span>
           <span dir="ltr">algoquant-sy.com</span>
         </div>

@@ -197,3 +197,96 @@ export function ScrollMarquee({ children, speed = 300 }: { children: ReactNode; 
     </div>
   );
 }
+
+/**
+ * Pinned section that scrolls its children sideways as you scroll down (desktop).
+ * On small screens it becomes a normal vertical list, so nothing overlaps.
+ */
+export function HorizontalScroll({ children, header }: { children: ReactNode; header?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [dist, setDist] = useState(0);
+  const [rtl, setRtl] = useState(false);
+  useEffect(() => {
+    const measure = () => {
+      const t = track.current;
+      if (!t) return;
+      setRtl(document.documentElement.dir === "rtl");
+      setDist(Math.max(0, t.scrollWidth - window.innerWidth + 64));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (track.current) ro.observe(track.current);
+    window.addEventListener("resize", measure);
+    const mo = new MutationObserver(measure);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["dir"] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const x = useTransform(scrollYProgress, [0, 1], [0, rtl ? dist : -dist]);
+  const bar = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  return (
+    <>
+      <div className="wrap lg:hidden">
+        {header}
+        <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+      </div>
+      <section ref={ref} className="relative hidden lg:block" style={{ height: `calc(100vh + ${dist}px)` }}>
+        <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
+          <div className="wrap">{header}</div>
+          <motion.div ref={track} style={{ x }} className="flex w-max gap-5 ps-[max(2rem,calc((100vw-72rem)/2+2rem))] pe-16">
+            {children}
+          </motion.div>
+          <div className="wrap mt-10">
+            <div className="h-[2px] w-full overflow-hidden rounded bg-ink-line">
+              <motion.div style={{ width: bar }} className="h-full bg-gradient-to-r from-aq to-cyan-300" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Paragraph whose words light up one by one as it scrolls through the screen. */
+export function ScrollText({ text, className = "" }: { text: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 45%"] });
+  const words = text.split(/\s+/);
+  return (
+    <p ref={ref} className={`flex flex-wrap ${className}`} aria-label={text}>
+      {words.map((w, i) => (
+        <Word key={i} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]}>
+          {w}
+        </Word>
+      ))}
+    </p>
+  );
+}
+function Word({ children, progress, range }: { children: string; progress: MotionValue<number>; range: [number, number] }) {
+  const opacity = useTransform(progress, range, [0.15, 1]);
+  const color = useTransform(progress, [range[0], range[1]], ["#5b7598", "#ffffff"]);
+  return (
+    <motion.span aria-hidden style={{ opacity, color }} className="me-[0.28em]">
+      {children}
+    </motion.span>
+  );
+}
+
+/** Block that opens from a rounded window to full size while scrolling in. */
+export function ZoomReveal({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center 60%"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [0.86, 1]);
+  const radius = useTransform(scrollYProgress, [0, 1], [64, 24]);
+  const opacity = useTransform(scrollYProgress, [0, 0.5], [0.3, 1]);
+  return (
+    <motion.div ref={ref} style={{ scale, borderRadius: radius, opacity }} className={`overflow-hidden ${className}`}>
+      {children}
+    </motion.div>
+  );
+}

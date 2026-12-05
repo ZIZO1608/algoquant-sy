@@ -115,7 +115,7 @@ export default function Hub() {
           <Panel target="trading" hovered={hovered} setHovered={setHovered} />
         </div>
 
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 text-xs text-mute">
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 pb-20 text-xs text-mute sm:pb-0">
           <span>© {new Date().getFullYear()} AlgoQuant</span>
           <OrbexBadge className="h-5 opacity-80" />
         </footer>

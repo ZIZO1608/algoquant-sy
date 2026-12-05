@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { l, useI18n } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
-import { track } from "../lib/track";
+import { getConsent, track } from "../lib/track";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const STORE = "aq_chat";
@@ -68,6 +68,13 @@ export function AlgoChat({ site }: { site: Site }) {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  // Wait until the cookie bar is answered so the two never sit on top of each other.
+  const [ready, setReady] = useState(() => getConsent() !== null);
+  useEffect(() => {
+    const on = () => setReady(true);
+    window.addEventListener("aq:consent", on);
+    return () => window.removeEventListener("aq:consent", on);
+  }, []);
 
   useEffect(() => {
     try {
@@ -79,9 +86,10 @@ export function AlgoChat({ site }: { site: Site }) {
   }, [msgs]);
 
   useEffect(() => {
+    if (!ready || window.innerWidth < 768) return;
     const id = setTimeout(() => setHint(true), 6000);
     return () => clearTimeout(id);
-  }, []);
+  }, [ready]);
 
   const go = (s: Site, p: string) => {
     track(site, "algo_link", p, { target: s });
@@ -135,6 +143,8 @@ export function AlgoChat({ site }: { site: Site }) {
     send(input);
   };
 
+  if (!ready) return null;
+
   return (
     <>
       <AnimatePresence>
@@ -158,7 +168,7 @@ export function AlgoChat({ site }: { site: Site }) {
         }}
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
-        className="fixed bottom-5 end-5 z-40 grid h-16 w-16 place-items-center rounded-2xl border border-aq/50 bg-ink-2 shadow-[0_10px_40px_-8px_rgba(8,155,251,.7)]"
+        className="fixed bottom-4 end-4 z-40 grid h-14 w-14 place-items-center rounded-2xl sm:bottom-5 sm:end-5 sm:h-16 sm:w-16 border border-aq/50 bg-ink-2 shadow-[0_10px_40px_-8px_rgba(8,155,251,.7)]"
         aria-label={open ? "Close Algo" : "Open Algo assistant"}
       >
         {open ? <X /> : <img src="/brand/algoquant-icon.png" alt="" className="h-9 w-9" />}
@@ -172,7 +182,7 @@ export function AlgoChat({ site }: { site: Site }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             transition={{ type: "spring", damping: 26, stiffness: 320 }}
-            className="fixed bottom-24 end-3 z-50 flex h-[min(600px,calc(100dvh-120px))] w-[calc(100vw-24px)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-ink-line bg-ink-2/95 shadow-2xl backdrop-blur-xl sm:end-5"
+            className="fixed bottom-20 end-3 z-50 flex h-[min(600px,calc(100dvh-110px))] sm:bottom-24 w-[calc(100vw-24px)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-ink-line bg-ink-2/95 shadow-2xl backdrop-blur-xl sm:end-5"
             aria-label="Algo assistant"
           >
             <header className="flex items-center gap-3 border-b border-ink-line bg-gradient-to-r from-aq/20 to-transparent px-5 py-4">

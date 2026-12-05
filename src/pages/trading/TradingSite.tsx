@@ -1,11 +1,11 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BarChart3, Bot, ChevronDown, Download, GraduationCap, LineChart, ShieldCheck, Target, UserPlus, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { PracticeSim } from "../../components/PracticeSim";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
-import { Aurora, CountUp, Magnetic, Parallax, SplitWords, SpotCard } from "../../components/motion";
+import { Aurora, CountUp, HorizontalScroll, Magnetic, Parallax, ScrollText, SplitWords, SpotCard, ZoomReveal } from "../../components/motion";
 import { OrbexBadge, PageHero, Reveal, SectionHead } from "../../components/ui";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -115,6 +115,41 @@ function TradeStats() {
   );
 }
 
+function Journey() {
+  const { t } = useI18n();
+  const steps = [
+    { to: "/markets", icon: LineChart, title: l("Watch the markets", "تابع الأسواق"), desc: l("Live charts, heatmaps and the calendar of big events.", "شارتات مباشرة، خريطة حرارية، ومواعيد الأحداث الكبيرة.") },
+    { to: "/practice", icon: Target, title: l("Practice for free", "جرّب ببلاش"), desc: l("4 practice trades with live prices and virtual money.", "4 صفقات تجريبية بأسعار مباشرة وأموال افتراضية.") },
+    { to: "/bots", icon: Bot, title: l("Pick a bot", "اختار بوت"), desc: l("MetaTrader bots for MT4 and MT5, ready to install.", "بوتات MetaTrader لـ MT4 و MT5، جاهزة للتركيب.") },
+    { to: "/orbex", icon: UserPlus, title: l("Open your Orbex account", "افتح حسابك على Orbex"), desc: l("Register, verify and fund through our partner link.", "سجّل، وثّق، وموّل عن طريق رابط الشراكة.") },
+    { to: "/risk", icon: ShieldCheck, title: l("Trade with care", "تداول بوعي"), desc: l("Know the risks and only trade what you can afford to lose.", "اعرف المخاطر وتداول بس بالمال اللي بتتحمّل خسارته.") },
+  ];
+  return (
+    <section className="mt-28">
+      <HorizontalScroll header={<SectionHead kicker={l("Your path", "طريقك")} title={l("From first look to *first trade*", "من أول نظرة لـ *أول صفقة*")} />}>
+        {steps.map((s, i) => {
+          const Icon = s.icon;
+          return (
+            <SpotCard key={s.to} tilt={false} className="flex shrink-0 flex-col p-7 lg:h-[340px] lg:w-[340px]">
+              <div className="mb-8 flex items-start justify-between">
+                <span className="grid h-16 w-16 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/30 to-transparent text-aq-light">
+                  <Icon size={30} />
+                </span>
+                <span className="text-5xl font-extrabold text-ink-line" dir="ltr">0{i + 1}</span>
+              </div>
+              <h3 className="mb-2 text-2xl font-extrabold">{t(s.title)}</h3>
+              <p className="mb-6 text-sm leading-relaxed text-mute">{t(s.desc)}</p>
+              <Link to={s.to} className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+                {t(l("Open", "افتح"))} <ArrowRight size={15} className="rtl:rotate-180" />
+              </Link>
+            </SpotCard>
+          );
+        })}
+      </HorizontalScroll>
+    </section>
+  );
+}
+
 function Home() {
   const { t } = useI18n();
   const features = [
@@ -187,6 +222,20 @@ function Home() {
 
       <TradeStats />
 
+      <section className="wrap mt-28 max-w-4xl">
+        <ScrollText
+          className="text-2xl font-bold leading-snug sm:text-4xl"
+          text={t(
+            l(
+              "Markets move fast. Good traders prepare first: they watch, they practice, they use tools they trust, and they never risk more than they can afford.",
+              "الأسواق بتتحرّك بسرعة. المتداول الشاطر بيتحضّر أول: بيراقب، بيتمرّن، بيستخدم أدوات بيوثق فيها، وما بيخاطر بأكتر من اللي بيتحمّله.",
+            ),
+          )}
+        />
+      </section>
+
+      <Journey />
+
       <section className="wrap mt-24">
         <SectionHead kicker={l("Our partner", "شريكنا")} title={l("Powered by Orbex", "بالشراكة مع Orbex")} />
         <div className="grid gap-4 md:grid-cols-3">
@@ -207,13 +256,13 @@ function Home() {
             );
           })}
         </div>
-        <Reveal className="mt-6 flex flex-col items-start gap-4 rounded-3xl border border-aq/40 bg-gradient-to-br from-aq/20 to-ink-2 p-8 sm:flex-row sm:items-center sm:justify-between">
+        <ZoomReveal className="mt-6 flex flex-col items-start gap-4 border border-aq/40 bg-gradient-to-br from-aq/20 to-ink-2 p-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="mb-1 text-2xl font-extrabold">{t(l("Ready for real markets?", "جاهز للأسواق الحقيقية؟"))}</h3>
             <p className="text-mute">{t(l("Open your Orbex account through AlgoQuant.", "افتح حسابك على Orbex عن طريق AlgoQuant."))}</p>
           </div>
           <OrbexCta from="/home-band" big />
-        </Reveal>
+        </ZoomReveal>
         <RiskLine />
       </section>
     </>
@@ -410,9 +459,13 @@ function Risk() {
                 {t(f.q)}
                 <ChevronDown size={18} className={`shrink-0 transition ${open === i ? "rotate-180 text-aq-light" : "text-mute"}`} />
               </button>
-              <motion.div initial={false} animate={{ height: open === i ? "auto" : 0, opacity: open === i ? 1 : 0 }} className="overflow-hidden">
-                <p className="px-5 pb-5 text-sm leading-relaxed text-mute">{t(f.a)}</p>
-              </motion.div>
+              <AnimatePresence initial={false}>
+                {open === i && (
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                    <p className="px-5 pb-5 text-sm leading-relaxed text-mute">{t(f.a)}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </Reveal>
           ))}
         </div>

@@ -52,6 +52,7 @@ export function track(site: Site, type: string, path = window.location.pathname,
 export function setConsent(site: Site, value: Exclude<Consent, null>) {
   write("aq_consent", value);
   track(site, "consent", window.location.pathname, value);
+  window.dispatchEvent(new Event("aq:consent"));
 }
 
 /** Link to the Orbex referral redirect, tagged so clicks are counted. */
