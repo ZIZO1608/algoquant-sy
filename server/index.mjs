@@ -1,0 +1,375 @@
+// AlgoQuant server: serves the built site and the API for all three hostnames.
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono } from "hono";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { readFileSync, existsSync } from "node:fs";
+import { db, getSettings, setSetting } from "./db.mjs";
+import { buildSystemPrompt } from "./prompt.mjs";
+
+const PORT = Number(process.env.PORT || 3000);
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const SESSION_SECRET = process.env.SESSION_SECRET || "dev-secret-change-me";
+const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || "";
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
+const IS_PROD = process.env.NODE_ENV === "production";
+
+if (IS_PROD && (!ADMIN_PASSWORD || SESSION_SECRET === "dev-secret-change-me")) {
+  console.warn("[warn] Set ADMIN_PASSWORD and SESSION_SECRET in production. Admin login is disabled until then.");
+}
+
+const app = new Hono();
+
+// ---------- helpers ----------
+const now = () => new Date().toISOString();
+const clean = (v, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const siteOf = (c) => {
+  const host = (c.req.header("host") || "").toLowerCase();
+  if (host.startsWith("ai.")) return "ai";
+  if (host.startsWith("trading.")) return "trading";
+  return "hub";
+};
+
+// tiny in-memory rate limiter: `limit` hits per `windowMs` per key
+const buckets = new Map();
+function limited(key, limit, windowMs) {
+  const t = Date.now();
+  const b = buckets.get(key);
+  if (!b || t > b.reset) {
+    buckets.set(key, { n: 1, reset: t + windowMs });
+    return false;
+  }
+  b.n += 1;
+  return b.n > limit;
+}
+const ipOf = (c) =>
+  (c.req.header("x-forwarded-for") || "").split(",")[0].trim() || c.req.header("x-real-ip") || "local";
+
+// ---------- admin session (signed cookie) ----------
+const sign = (payload) => createHmac("sha256", SESSION_SECRET).update(payload).digest("hex");
+function makeToken() {
+  const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
+  const payload = `admin.${exp}`;
+  return `${payload}.${sign(payload)}`;
+}
+function validToken(token) {
+  if (!token) return false;
+  const i = token.lastIndexOf(".");
+  const payload = token.slice(0, i);
+  const sig = token.slice(i + 1);
+  const expected = sign(payload);
+  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
+  return Number(payload.split(".")[1]) > Date.now();
+}
+const requireAdmin = async (c, next) => {
+  if (!validToken(getCookie(c, "aq_admin"))) return c.json({ error: "unauthorized" }, 401);
+  await next();
+};
+
+// ---------- public API ----------
+app.get("/api/health", (c) => c.json({ ok: true }));
+
+app.get("/api/public/config", (c) => {
+  const s = getSettings();
+  const bots = db
+    .prepare("SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url FROM bots WHERE visible = 1 ORDER BY sort, id")
+    .all();
+  const prices = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
+  return c.json({
+    orbexReady: Boolean(s.orbex_referral_url),
+    whatsapp: s.whatsapp || "",
+    email: s.email || "",
+    instagram: s.instagram || "",
+    practiceTrades: Number(s.practice_trades || 4),
+    bots,
+    prices,
+  });
+});
+
+// Every Orbex button links here, so clicks are counted and the referral link can change from the admin.
+app.get("/go/orbex", (c) => {
+  const url = getSettings().orbex_referral_url;
+  db.prepare("INSERT INTO events (visitor_id, site, type, path, created_at) VALUES (?, ?, 'orbex_click', ?, ?)").run(
+    clean(c.req.query("v"), 64) || null,
+    clean(c.req.query("s"), 16) || "trading",
+    clean(c.req.query("from"), 200),
+    now(),
+  );
+  return c.redirect(url || "/", 302);
+});
+
+app.post("/api/leads", async (c) => {
+  if (limited(`lead:${ipOf(c)}`, 5, 60_000)) return c.json({ error: "slow down" }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const name = clean(b.name, 120);
+  const contact = clean(b.contact, 160);
+  if (!name || !contact) return c.json({ error: "name and contact are required" }, 400);
+  db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+    siteOf(c),
+    name,
+    contact,
+    clean(b.service, 120),
+    clean(b.message, 2000),
+    clean(b.lang, 4),
+    now(),
+  );
+  return c.json({ ok: true });
+});
+
+// Visitor analytics. A visitor id is only sent after the visitor accepts cookies;
+// without consent we store an anonymous page view with no id.
+app.post("/api/track", async (c) => {
+  if (limited(`track:${ipOf(c)}`, 120, 60_000)) return c.json({ ok: true });
+  const b = await c.req.json().catch(() => ({}));
+  const consent = b.consent === true;
+  db.prepare(
+    "INSERT INTO events (visitor_id, site, type, path, ref, lang, device, country, meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).run(
+    consent ? clean(b.visitorId, 64) || null : null,
+    clean(b.site, 16) || siteOf(c),
+    clean(b.type, 32) || "pageview",
+    clean(b.path, 200),
+    consent ? clean(b.ref, 300) : null,
+    clean(b.lang, 4),
+    consent ? clean(b.device, 16) : null,
+    consent ? clean(c.req.header("cf-ipcountry"), 4) || null : null,
+    consent ? clean(typeof b.meta === "string" ? b.meta : JSON.stringify(b.meta ?? ""), 500) : null,
+    now(),
+  );
+  return c.json({ ok: true });
+});
+
+// Algo guide agent: streams plain text from OpenRouter and saves the conversation.
+app.post("/api/chat", async (c) => {
+  if (limited(`chat:${ipOf(c)}`, 20, 60_000)) return c.text("Too many messages, please wait a minute.", 429);
+  if (!OPENROUTER_KEY) return c.text("The Algo assistant is not configured yet.", 503);
+  const b = await c.req.json().catch(() => ({}));
+  const sessionId = clean(b.sessionId, 64) || randomUUID();
+  const site = ["ai", "trading", "hub"].includes(b.site) ? b.site : siteOf(c);
+  const lang = b.lang === "ar" ? "ar" : "en";
+  const history = (Array.isArray(b.messages) ? b.messages : [])
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .slice(-12)
+    .map((m) => ({ role: m.role, content: clean(m.content, 1500) }));
+  const last = history[history.length - 1];
+  if (!last || last.role !== "user") return c.text("No message.", 400);
+
+  const insert = db.prepare("INSERT INTO chats (session_id, site, role, content, created_at) VALUES (?, ?, ?, ?, ?)");
+  insert.run(sessionId, site, "user", last.content, now());
+
+  const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": `https://${process.env.ROOT_DOMAIN || "algoquant-sy.com"}`,
+      "X-Title": "AlgoQuant",
+    },
+    body: JSON.stringify({
+      model: getSettings().openrouter_model || OPENROUTER_MODEL,
+      stream: true,
+      max_tokens: 600,
+      temperature: 0.5,
+      messages: [{ role: "system", content: buildSystemPrompt({ site, lang }) }, ...history],
+    }),
+  }).catch(() => null);
+
+  if (!upstream || !upstream.ok || !upstream.body) {
+    const detail = upstream ? await upstream.text().catch(() => "") : "network error";
+    console.error("[chat] OpenRouter error", upstream?.status, detail.slice(0, 300));
+    return c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+  }
+
+  let full = "";
+  const decoder = new TextDecoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const reader = upstream.body.getReader();
+      let buf = "";
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const line of lines) {
+            const t = line.trim();
+            if (!t.startsWith("data:")) continue;
+            const data = t.slice(5).trim();
+            if (data === "[DONE]") continue;
+            try {
+              const delta = JSON.parse(data).choices?.[0]?.delta?.content;
+              if (delta) {
+                full += delta;
+                controller.enqueue(new TextEncoder().encode(delta));
+              }
+            } catch {
+              /* keep-alive comments and partial lines */
+            }
+          }
+        }
+      } finally {
+        if (full) insert.run(sessionId, site, "assistant", full, now());
+        controller.close();
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache", "X-Session-Id": sessionId },
+  });
+});
+
+// ---------- admin API ----------
+app.post("/api/admin/login", async (c) => {
+  if (limited(`login:${ipOf(c)}`, 8, 15 * 60_000)) return c.json({ error: "too many attempts" }, 429);
+  if (!ADMIN_PASSWORD) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
+  const { password } = await c.req.json().catch(() => ({}));
+  const a = Buffer.from(String(password || ""));
+  const e = Buffer.from(ADMIN_PASSWORD);
+  if (a.length !== e.length || !timingSafeEqual(a, e)) return c.json({ error: "wrong password" }, 401);
+  setCookie(c, "aq_admin", makeToken(), {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: "Lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+  return c.json({ ok: true });
+});
+app.post("/api/admin/logout", (c) => {
+  deleteCookie(c, "aq_admin", { path: "/" });
+  return c.json({ ok: true });
+});
+
+const admin = new Hono();
+admin.use("*", requireAdmin);
+admin.get("/me", (c) => c.json({ ok: true }));
+
+const SETTING_KEYS = ["orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model"];
+admin.get("/settings", (c) => {
+  const s = getSettings();
+  return c.json(Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])));
+});
+admin.put("/settings", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  for (const k of SETTING_KEYS) if (k in b) setSetting(k, clean(String(b[k] ?? ""), 1000));
+  return c.json({ ok: true });
+});
+
+admin.get("/bots", (c) => c.json(db.prepare("SELECT * FROM bots ORDER BY sort, id").all()));
+const botFields = (b) => ({
+  name: clean(b.name, 120),
+  platform: b.platform === "MQL4" ? "MQL4" : "MQL5",
+  market: clean(b.market, 80),
+  desc_en: clean(b.desc_en, 1500),
+  desc_ar: clean(b.desc_ar, 1500),
+  file_url: clean(b.file_url, 500),
+  image_url: clean(b.image_url, 500),
+  visible: b.visible ? 1 : 0,
+  sort: Number.isFinite(Number(b.sort)) ? Number(b.sort) : 0,
+});
+admin.post("/bots", async (c) => {
+  const f = botFields(await c.req.json().catch(() => ({})));
+  if (!f.name) return c.json({ error: "name is required" }, 400);
+  const r = db
+    .prepare(
+      "INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, created_at) VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @created_at)",
+    )
+    .run({ ...f, created_at: now() });
+  return c.json({ id: r.lastInsertRowid });
+});
+admin.put("/bots/:id", async (c) => {
+  const f = botFields(await c.req.json().catch(() => ({})));
+  if (!f.name) return c.json({ error: "name is required" }, 400);
+  db.prepare(
+    "UPDATE bots SET name=@name, platform=@platform, market=@market, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url, visible=@visible, sort=@sort WHERE id=@id",
+  ).run({ ...f, id: Number(c.req.param("id")) });
+  return c.json({ ok: true });
+});
+admin.delete("/bots/:id", (c) => {
+  db.prepare("DELETE FROM bots WHERE id = ?").run(Number(c.req.param("id")));
+  return c.json({ ok: true });
+});
+
+admin.get("/prices", (c) => c.json(db.prepare("SELECT * FROM prices ORDER BY key").all()));
+admin.put("/prices", async (c) => {
+  const rows = await c.req.json().catch(() => []);
+  const up = db.prepare(
+    "INSERT INTO prices (key, value_en, value_ar) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_en = excluded.value_en, value_ar = excluded.value_ar",
+  );
+  db.transaction(() => {
+    for (const r of Array.isArray(rows) ? rows : []) if (r?.key) up.run(clean(r.key, 60), clean(r.value_en, 80), clean(r.value_ar, 80));
+  })();
+  return c.json({ ok: true });
+});
+
+admin.get("/leads", (c) => c.json(db.prepare("SELECT * FROM leads ORDER BY id DESC LIMIT 500").all()));
+admin.delete("/leads/:id", (c) => {
+  db.prepare("DELETE FROM leads WHERE id = ?").run(Number(c.req.param("id")));
+  return c.json({ ok: true });
+});
+
+admin.get("/chats", (c) => {
+  const sessions = db
+    .prepare(
+      "SELECT session_id, site, MIN(created_at) AS started, MAX(created_at) AS last, COUNT(*) AS messages FROM chats GROUP BY session_id ORDER BY last DESC LIMIT 200",
+    )
+    .all();
+  return c.json(sessions);
+});
+admin.get("/chats/:id", (c) =>
+  c.json(db.prepare("SELECT role, content, created_at FROM chats WHERE session_id = ? ORDER BY id").all(c.req.param("id"))),
+);
+
+admin.get("/stats", (c) => {
+  const days = Math.min(Number(c.req.query("days") || 30), 365);
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const q = (sql) => db.prepare(sql).all(since);
+  return c.json({
+    totals: db
+      .prepare(
+        `SELECT
+          SUM(type = 'pageview') AS pageviews,
+          COUNT(DISTINCT visitor_id) AS visitors,
+          SUM(type = 'orbex_click') AS orbex_clicks,
+          SUM(type = 'practice_trade') AS practice_trades,
+          SUM(type = 'consent' AND meta = 'accepted') AS consent_accepted,
+          SUM(type = 'consent' AND meta = 'essential') AS consent_essential
+        FROM events WHERE created_at >= ?`,
+      )
+      .get(since),
+    leads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE created_at >= ?").get(since).n,
+    chats: db.prepare("SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ?").get(since).n,
+    bySite: q("SELECT site, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site"),
+    byDay: q(
+      "SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY day ORDER BY day",
+    ),
+    topPages: q(
+      "SELECT site, path, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site, path ORDER BY n DESC LIMIT 15",
+    ),
+    referrers: q(
+      "SELECT ref, COUNT(*) AS n FROM events WHERE type = 'pageview' AND ref IS NOT NULL AND ref != '' AND created_at >= ? GROUP BY ref ORDER BY n DESC LIMIT 10",
+    ),
+    countries: q(
+      "SELECT country, COUNT(DISTINCT visitor_id) AS n FROM events WHERE country IS NOT NULL AND created_at >= ? GROUP BY country ORDER BY n DESC LIMIT 10",
+    ),
+    devices: q(
+      "SELECT device, COUNT(DISTINCT visitor_id) AS n FROM events WHERE device IS NOT NULL AND created_at >= ? GROUP BY device ORDER BY n DESC",
+    ),
+  });
+});
+
+app.route("/api/admin", admin);
+app.all("/api/*", (c) => c.json({ error: "not found" }, 404));
+
+// ---------- static site (production) ----------
+if (existsSync("./dist/index.html")) {
+  const indexHtml = readFileSync("./dist/index.html", "utf8");
+  app.use("/assets/*", serveStatic({ root: "./dist", onFound: (_p, c) => c.header("Cache-Control", "public, max-age=31536000, immutable") }));
+  app.use("*", serveStatic({ root: "./dist" }));
+  app.get("*", (c) => c.html(indexHtml));
+}
+
+serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));
