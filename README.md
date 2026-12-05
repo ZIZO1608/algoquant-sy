@@ -47,12 +47,33 @@ For live editing: `npm run dev` and open `http://localhost:5173/?site=ai`.
 
 ## Admin panel
 
-- **Overview:** page views, visitors, Orbex clicks, practice trades, leads, chats, top pages, referrers, countries, devices
-- **Settings & Orbex link:** referral link, WhatsApp, email, Instagram, number of free practice trades, AI model
-- **Bots:** add, edit, hide or delete bots; choose MQL4 or MQL5; download and image links
-- **Prices:** price shown on each service card (English and Arabic); empty shows “Ask for a quote”
-- **Leads:** messages from the contact form
-- **Algo chats:** every conversation with the Algo guide
+Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ Admin”).
+
+- **Overview:** page views, visitors, leads, chats, Orbex clicks and practice trades, each compared with the previous period; traffic chart; conversion rates; latest leads; top pages, sites, referrers, countries, devices and languages
+- **Leads:** a small CRM. Status (New → Contacted → Qualified → Won / Lost), private notes, search, filters, WhatsApp / email / call buttons, CSV export (opens in Excel with Arabic intact)
+- **Algo chats:** search every conversation, read it, delete it
+- **Bots:** cards with image preview, show/hide in one click, edit in a dialog
+- **Prices:** grouped by service type, with an unsaved-changes bar
+- **Notifications:** phone alerts for you, the inbox, and push messages to visitors (see below)
+- **Settings:** Orbex link, contact details, AI model, database backup download
+- **Activity log:** sign-ins (including failed attempts) and every change made in the admin
+
+## Notifications
+
+Built on standard Web Push, so no app store and no extra service.
+
+**Alerts for you (new leads, new chats)**
+1. On your phone open `https://ai.algoquant-sy.com/admin` and sign in.
+   - **iPhone (iOS 16.4+):** in Safari tap Share → *Add to Home Screen*, then open **AQ Admin** from the Home Screen. iPhones only allow notifications from Home Screen apps.
+   - **Android:** works straight from Chrome. Installing (menu → *Install app*) is optional.
+2. Go to **Notifications → Enable alerts**, allow, then **Send test**.
+3. Choose which alerts you want (new leads, new chats). Every alert also lands in the bell in the admin.
+
+**Push messages to visitors**
+- Visitors turn notifications on from the bell in the site header (same iPhone rule: Home Screen app).
+- In **Notifications → Send a push notification to visitors**, write the title and message in English and/or Arabic, choose the site and the page it opens, and send. Each visitor gets their language. Sent messages and delivery counts are listed underneath.
+
+The keys that sign push messages (VAPID) are created on first start and kept in the database, so keep `/data` on a volume. To pin your own, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`). Changing keys means everyone has to turn notifications on again.
 
 ## Notes
 
