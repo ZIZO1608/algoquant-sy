@@ -20,7 +20,7 @@ export function Loader() {
       } catch {
         /* storage blocked */
       }
-    }, 1900);
+    }, 1200);
     return () => clearTimeout(id);
   }, [show]);
 
@@ -48,7 +48,7 @@ export function Loader() {
               animate={{ scale: [1, 1.35], opacity: [0.8, 0] }}
               transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
             />
-            <img src="/brand/algoquant-icon.png" alt="" className="h-24 w-24 drop-shadow-[0_0_30px_rgba(8,155,251,.8)]" />
+            <img src="/brand/algoquant-icon-192.png" alt="" className="h-24 w-24 drop-shadow-[0_0_30px_rgba(8,155,251,.8)]" />
           </motion.div>
           <div className="relative mt-8 flex overflow-hidden text-3xl font-extrabold tracking-tight" dir="ltr">
             {letters.map((ch, i) => (

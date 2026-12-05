@@ -68,6 +68,11 @@ CREATE INDEX IF NOT EXISTS events_time ON events (created_at);
 CREATE INDEX IF NOT EXISTS events_type_time ON events (type, created_at);
 `);
 
+// Answers from the quote questions, stored as JSON [{ q, a }]. Added after launch, so add it to old databases too.
+if (!db.prepare("PRAGMA table_info(leads)").all().some((c) => c.name === "details")) {
+  db.exec("ALTER TABLE leads ADD COLUMN details TEXT NOT NULL DEFAULT '[]'");
+}
+
 // Price slots the website shows. Empty value = "Contact us" on the site.
 const PRICE_KEYS = [
   "agent_dine", "agent_stay", "agent_route", "agent_care", "agent_retail", "agent_persona",

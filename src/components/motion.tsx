@@ -1,20 +1,19 @@
-import { motion, useInView, useMotionValue, useScroll, useSpring, useTransform, animate, type MotionValue } from "framer-motion";
+import { motion, stagger, useAnimate, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, animate, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState, type ElementType, type MouseEvent, type ReactNode } from "react";
+import { GlowText } from "./GlowText";
+import { isLite } from "../lib/perf";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Splits a heading into words that rise out of a mask one after another.
- * Words (not letters) so Arabic letters keep their joined shapes.
- * Wrap a phrase in *asterisks* to give it the brand gradient.
+ * Heading with the glow-on-arrival reveal (see <GlowText>).
+ * Wrap a phrase in *asterisks* to give it the accent color.
  */
 export function SplitWords({
   text,
-  as: Tag = "h1",
+  as = "h1",
   className = "",
   delay = 0,
-  stagger = 0.06,
-  onView = false,
 }: {
   text: string;
   as?: ElementType;
@@ -23,38 +22,7 @@ export function SplitWords({
   stagger?: number;
   onView?: boolean;
 }) {
-  const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  const show = onView ? inView : true;
-  const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean);
-  let i = 0;
-  return (
-    <Tag ref={ref} className={className} aria-label={text.replace(/\*/g, "")}>
-      {parts.map((part, pi) => {
-        const accent = part.startsWith("*");
-        const words = part.replace(/\*/g, "").split(/\s+/).filter(Boolean);
-        return (
-          <span key={pi} className={accent ? "text-gradient" : undefined} aria-hidden>
-            {words.map((w) => {
-              const n = i++;
-              return (
-                <span key={n} className="inline-block overflow-hidden pb-[0.12em] align-bottom" style={{ marginInlineEnd: "0.26em" }}>
-                  <motion.span
-                    className={`inline-block ${accent ? "text-gradient" : ""}`}
-                    initial={{ y: "105%", rotate: 4, opacity: 0 }}
-                    animate={show ? { y: 0, rotate: 0, opacity: 1 } : undefined}
-                    transition={{ duration: 0.8, delay: delay + n * stagger, ease: EASE }}
-                  >
-                    {w}
-                  </motion.span>
-                </span>
-              );
-            })}
-          </span>
-        );
-      })}
-    </Tag>
-  );
+  return <GlowText text={text} as={as} className={className} delay={delay} />;
 }
 
 /** Thin brand-colored bar at the top that fills as the page scrolls. */
@@ -81,7 +49,7 @@ export function Parallax({ children, speed = 0.25, className = "" }: { children:
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], [`${speed * 100}px`, `${-speed * 100}px`]);
   return (
-    <motion.div ref={ref} style={{ y }} className={className}>
+    <motion.div ref={ref} style={isLite() ? undefined : { y }} className={className}>
       {children}
     </motion.div>
   );
@@ -184,18 +152,53 @@ export function ScrollLine({ progress }: { progress: MotionValue<number> }) {
   );
 }
 
-/** Text that scrolls horizontally at a speed tied to scroll position. */
-export function ScrollMarquee({ children, speed = 300 }: { children: ReactNode; speed?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const x = useTransform(scrollYProgress, [0, 1], [0, -speed]);
-  return (
-    <div ref={ref} className="overflow-hidden" dir="ltr">
-      <motion.div style={{ x }} className="flex w-max gap-10">
-        {children}
-      </motion.div>
-    </div>
-  );
+/**
+ * Endless horizontal loop for marquees. Moves on its own at `speed` px/s (negative = other way),
+ * runs faster and flips direction with page scroll, and eases down while `slow` is set (hover).
+ * Render the content twice inside the track and put `copyRef` on the first copy.
+ */
+export function useLoopX(speed: number) {
+  const x = useMotionValue(0);
+  const copyRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollY } = useScroll();
+  const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
+  const boost = useTransform(velocity, [-1500, 0, 1500], [-4, 0, 4], { clamp: false });
+  const skewX = useTransform(velocity, [-2500, 2500], [7, -7]);
+  const dir = useRef(1);
+  const pace = useRef(1);
+  const target = useRef(1);
+  // reading offsetWidth every frame forces a layout pass while scrolling, so keep it cached
+  const width = useRef(0);
+  const onScreen = useInView(copyRef, { margin: "100px" });
+  useEffect(() => {
+    const el = copyRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => (width.current = el.offsetWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useAnimationFrame((_, delta) => {
+    const w = width.current;
+    if (reduce || !w || !onScreen) return;
+    pace.current += (target.current - pace.current) * 0.06;
+    const b = boost.get();
+    if (b < -0.05) dir.current = -1;
+    else if (b > 0.05) dir.current = 1;
+    const step = dir.current * speed * (Math.min(delta, 64) / 1000) * (1 + Math.abs(b)) * pace.current;
+    const next = x.get() - step;
+    x.set(-((((-next) % w) + w) % w));
+  });
+
+  return {
+    x,
+    skewX: reduce ? 0 : skewX,
+    copyRef,
+    slow: (on: boolean) => {
+      target.current = on ? 0.2 : 1;
+    },
+  };
 }
 
 /**
@@ -252,28 +255,42 @@ export function HorizontalScroll({ children, header }: { children: ReactNode; he
   );
 }
 
-/** Paragraph whose words light up one by one as it scrolls through the screen. */
-export function ScrollText({ text, className = "" }: { text: string; className?: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 45%"] });
-  const words = text.split(/\s+/);
+/**
+ * "Text generate" reveal for statement paragraphs: when the text scrolls into view, each word
+ * fades in from a blur, one after another, arriving in brand blue and settling to white.
+ * The gap between words adapts so any length finishes in about `total` seconds.
+ */
+export function ScrollText({ text, className = "", total = 2.4, blur = true }: { text: string; className?: string; total?: number; blur?: boolean }) {
+  const [scope, animateWords] = useAnimate();
+  const inView = useInView(scope, { once: true, margin: "-15% 0px" });
+  const reduce = useReducedMotion();
+  const words = text.split(/\s+/).filter(Boolean);
+
+  useEffect(() => {
+    if (!inView) return;
+    if (reduce) {
+      animateWords("span", { opacity: 1, filter: "blur(0px)", color: "#ffffff" }, { duration: 0.3 });
+      return;
+    }
+    const gap = Math.min(0.2, Math.max(0.03, (total - 0.8) / words.length));
+    animateWords("span", { opacity: 1, filter: "blur(0px)", y: 0 }, { duration: 0.8, delay: stagger(gap), ease: [0.22, 1, 0.36, 1] });
+    // the blue tint lingers a little longer than the blur, then settles to white
+    animateWords("span", { color: "#ffffff" }, { duration: 1.2, delay: stagger(gap, { startDelay: 0.3 }) });
+  }, [inView, reduce, animateWords, total, words.length]);
+
   return (
-    <p ref={ref} className={`flex flex-wrap ${className}`} aria-label={text}>
+    <p ref={scope} className={className} aria-label={text}>
       {words.map((w, i) => (
-        <Word key={i} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]}>
+        <motion.span
+          key={i}
+          aria-hidden
+          className="me-[0.28em] inline-block"
+          style={{ opacity: 0, filter: blur ? "blur(10px)" : "none", y: 6, color: "#4cb8ff" }}
+        >
           {w}
-        </Word>
+        </motion.span>
       ))}
     </p>
-  );
-}
-function Word({ children, progress, range }: { children: string; progress: MotionValue<number>; range: [number, number] }) {
-  const opacity = useTransform(progress, range, [0.15, 1]);
-  const color = useTransform(progress, [range[0], range[1]], ["#5b7598", "#ffffff"]);
-  return (
-    <motion.span aria-hidden style={{ opacity, color }} className="me-[0.28em]">
-      {children}
-    </motion.span>
   );
 }
 

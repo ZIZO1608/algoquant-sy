@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Globe, Menu, X, ArrowUpRight } from "lucide-react";
+import { RollText } from "./RollText";
+import { ChevronDown, Globe, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
@@ -44,7 +45,7 @@ function Dropdown({ item }: { item: NavItem }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
-        {t(item.label)}
+        <RollText text={t(item.label)} />
         <ChevronDown size={15} className={`transition ${open ? "rotate-180 text-aq-light" : ""}`} />
       </button>
       <AnimatePresence>
@@ -83,14 +84,13 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
-  const other: Site = site === "ai" ? "trading" : "ai";
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 transition duration-300 ${scrolled ? "bg-ink/80 backdrop-blur-xl border-b border-ink-line/70" : ""}`}>
+    <header className={`fixed inset-x-0 top-0 z-40 transition duration-300 ${scrolled ? "header-solid bg-ink/85 backdrop-blur-md border-b border-ink-line/70" : ""}`}>
       <div className="wrap flex h-[72px] items-center gap-4">
-        <a href={siteHref("hub", "/", site)} className="shrink-0" aria-label="AlgoQuant home">
+        <Link to="/" className="logo-link shrink-0" aria-label="AlgoQuant home">
           <Logo size={32} />
-        </a>
+        </Link>
         <span className="hidden rounded-md border border-aq/30 bg-aq/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-aq-light sm:inline">
           {site === "ai" ? "AI" : "Trading"}
         </span>
@@ -109,7 +109,7 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
               >
                 {({ isActive }) => (
                   <>
-                    {t(n.label)}
+                    <RollText text={t(n.label)} />
                     {isActive && <motion.span layoutId="nav-dot" className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded bg-aq" />}
                   </>
                 )}
@@ -118,12 +118,6 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
           )}
         </nav>
         <div className="ms-auto flex items-center gap-2">
-          <a
-            href={siteHref(other, "/", site)}
-            className="hidden h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-mute hover:text-white md:inline-flex"
-          >
-            {other === "ai" ? "AI" : "Trading"} <ArrowUpRight size={15} />
-          </a>
           <LangToggle />
           <div className="hidden sm:block">{cta}</div>
           <button className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu">
@@ -145,9 +139,6 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
                   {t(n.label)}
                 </Link>
               ))}
-              <a href={siteHref(other, "/", site)} className="rounded-xl px-3 py-3 font-semibold text-aq-light">
-                {other === "ai" ? t(l("Go to AI services →", "روح لخدمات الذكاء الاصطناعي ←")) : t(l("Go to Trading →", "روح للتداول ←"))}
-              </a>
               <div className="mt-2">{cta}</div>
             </div>
           </motion.div>
@@ -182,7 +173,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
             {links.map((n) => (
               <li key={n.to}>
                 <Link to={n.to} className="text-[#c9d7ea] hover:text-aq-light">
-                  {t(n.label)}
+                  <RollText text={t(n.label)} />
                 </Link>
               </li>
             ))}
@@ -238,7 +229,7 @@ export function ConsentBar({ site }: { site: Site }) {
           className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-ink-line bg-ink-2/95 p-4 shadow-2xl backdrop-blur-xl sm:inset-x-6 sm:p-5"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <img src="/brand/algoquant-icon.png" alt="" className="hidden h-10 w-10 sm:block" />
+            <img src="/brand/algoquant-icon-192.png" alt="" className="hidden h-10 w-10 sm:block" />
             <p className="flex-1 text-sm leading-relaxed text-[#c9d7ea]">
               {t(
                 l(
@@ -249,10 +240,10 @@ export function ConsentBar({ site }: { site: Site }) {
             </p>
             <div className="flex gap-2">
               <button className="btn-ghost px-4 py-2.5 text-xs" onClick={() => choose("essential")}>
-                {t(l("Essential only", "الأساسي بس"))}
+                <RollText text={t(l("Essential only", "الأساسي بس"))} />
               </button>
               <button className="btn-primary px-4 py-2.5 text-xs" onClick={() => choose("accepted")}>
-                {t(l("Accept", "موافق"))}
+                <RollText text={t(l("Accept", "موافق"))} />
               </button>
             </div>
           </div>

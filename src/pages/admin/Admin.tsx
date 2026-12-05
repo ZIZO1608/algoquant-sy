@@ -336,6 +336,27 @@ function PricesTab({ toast }: { toast: (m: string) => void }) {
 }
 
 // ---------------- Leads ----------------
+/** Answers to the quote questions, as question → answer rows. */
+function LeadDetails({ raw }: { raw?: string }) {
+  let rows: { q: string; a: string }[] = [];
+  try {
+    rows = JSON.parse(raw || "[]");
+  } catch {
+    return null;
+  }
+  if (!rows.length) return null;
+  return (
+    <dl className="mt-3 grid gap-x-4 gap-y-1.5 rounded-xl border border-ink-line bg-ink-2/60 p-3 text-sm sm:grid-cols-[minmax(0,14rem)_1fr]">
+      {rows.map((d, i) => (
+        <div key={i} className="contents">
+          <dt className="text-mute">{d.q}</dt>
+          <dd className="whitespace-pre-wrap text-[#c9d7ea]">{d.a}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function LeadsTab({ toast }: { toast: (m: string) => void }) {
   const [rows, setRows] = useState<Json[]>([]);
   const load = useCallback(() => api("/leads").then(setRows), []);
@@ -360,6 +381,7 @@ function LeadsTab({ toast }: { toast: (m: string) => void }) {
             <p className="text-xs text-mute">
               {fmt(r.created_at)} · {r.site} · {r.service || "—"} · {r.lang}
             </p>
+            <LeadDetails raw={r.details} />
             {r.message && <p className="mt-2 whitespace-pre-wrap text-sm text-[#c9d7ea]">{r.message}</p>}
           </div>
           <button className="text-mute hover:text-white" onClick={() => del(r.id)} aria-label="Delete lead">

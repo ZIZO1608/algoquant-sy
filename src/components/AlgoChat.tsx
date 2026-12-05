@@ -171,7 +171,7 @@ export function AlgoChat({ site }: { site: Site }) {
         className="fixed bottom-4 end-4 z-40 grid h-14 w-14 place-items-center rounded-2xl sm:bottom-5 sm:end-5 sm:h-16 sm:w-16 border border-aq/50 bg-ink-2 shadow-[0_10px_40px_-8px_rgba(8,155,251,.7)]"
         aria-label={open ? "Close Algo" : "Open Algo assistant"}
       >
-        {open ? <X /> : <img src="/brand/algoquant-icon.png" alt="" className="h-9 w-9" />}
+        {open ? <X /> : <img src="/brand/algoquant-icon-192.png" alt="" className="h-9 w-9" />}
         {!open && <span className="absolute -end-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-ink bg-emerald-400" />}
       </motion.button>
 
@@ -186,7 +186,7 @@ export function AlgoChat({ site }: { site: Site }) {
             aria-label="Algo assistant"
           >
             <header className="flex items-center gap-3 border-b border-ink-line bg-gradient-to-r from-aq/20 to-transparent px-5 py-4">
-              <img src="/brand/algoquant-icon.png" alt="" className="h-9 w-9" />
+              <img src="/brand/algoquant-icon-192.png" alt="" className="h-9 w-9" />
               <div className="flex-1">
                 <p className="font-extrabold">Algo</p>
                 <p className="text-xs text-mute">{t(l("Your AlgoQuant guide", "دليلك بـ AlgoQuant"))}</p>

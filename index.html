@@ -6,6 +6,16 @@
     <meta name="theme-color" content="#050b18" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>AlgoQuant · Powered by Orbex</title>
+    <script>
+      // Lite mode for slow connections and low-memory phones: same design, fewer always-on effects.
+      // ?lite=1 / ?lite=0 forces it for testing.
+      (function () {
+        var n = navigator, c = n.connection || {}, q = location.search.match(/[?&]lite=([01])/);
+        var lite = q ? q[1] === "1" : !!(c.saveData || /2g|3g/.test(c.effectiveType || "") || (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4));
+        if (lite) document.documentElement.classList.add("lite");
+      })();
+    </script>
+    <link rel="preload" href="/brand/algoquant-icon-192.png" as="image" />
     <meta name="description" content="AlgoQuant: AI agents, business systems and trading tools. Powered by Orbex." />
   </head>
   <body class="bg-ink text-white">

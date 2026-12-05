@@ -26,10 +26,20 @@ const now = () => new Date().toISOString();
 const clean = (v, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const siteOf = (c) => {
   const host = (c.req.header("host") || "").toLowerCase();
-  if (host.startsWith("ai.")) return "ai";
   if (host.startsWith("trading.")) return "trading";
-  return "hub";
+  return "ai";
 };
+
+// The bare domain has no page of its own any more: send it to the AI site.
+const ROOT_DOMAIN = (process.env.ROOT_DOMAIN || "").toLowerCase();
+app.use("*", async (c, next) => {
+  const host = (c.req.header("host") || "").toLowerCase().split(":")[0];
+  if (ROOT_DOMAIN && (host === ROOT_DOMAIN || host === `www.${ROOT_DOMAIN}`) && !c.req.path.startsWith("/api/")) {
+    const url = new URL(c.req.url);
+    return c.redirect(`https://ai.${ROOT_DOMAIN}${url.pathname}${url.search}`, 301);
+  }
+  await next();
+});
 
 // tiny in-memory rate limiter: `limit` hits per `windowMs` per key
 const buckets = new Map();
@@ -105,13 +115,18 @@ app.post("/api/leads", async (c) => {
   const name = clean(b.name, 120);
   const contact = clean(b.contact, 160);
   if (!name || !contact) return c.json({ error: "name and contact are required" }, 400);
-  db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+  const details = (Array.isArray(b.details) ? b.details : [])
+    .slice(0, 20)
+    .map((d) => ({ q: clean(d?.q, 200), a: clean(d?.a, 1000) }))
+    .filter((d) => d.q && d.a);
+  db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
     siteOf(c),
     name,
     contact,
     clean(b.service, 120),
     clean(b.message, 2000),
     clean(b.lang, 4),
+    JSON.stringify(details),
     now(),
   );
   return c.json({ ok: true });
@@ -367,8 +382,10 @@ app.all("/api/*", (c) => c.json({ error: "not found" }, 404));
 // ---------- static site (production) ----------
 if (existsSync("./dist/index.html")) {
   const indexHtml = readFileSync("./dist/index.html", "utf8");
-  app.use("/assets/*", serveStatic({ root: "./dist", onFound: (_p, c) => c.header("Cache-Control", "public, max-age=31536000, immutable") }));
-  app.use("*", serveStatic({ root: "./dist" }));
+  // precompressed: sends the .br/.gz copies made by scripts/compress.mjs when the browser accepts them
+  app.use("/assets/*", serveStatic({ root: "./dist", precompressed: true, onFound: (_p, c) => c.header("Cache-Control", "public, max-age=31536000, immutable") }));
+  app.use("/brand/*", serveStatic({ root: "./dist", precompressed: true, onFound: (_p, c) => c.header("Cache-Control", "public, max-age=604800") }));
+  app.use("*", serveStatic({ root: "./dist", precompressed: true }));
   app.get("*", (c) => c.html(indexHtml));
 }
 
