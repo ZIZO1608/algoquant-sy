@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { db, getSettings, setSetting } from "./db.mjs";
 import { notifyAdmin, parseSubscription, removeSubscription, saveSubscription, sendToRows, vapidKeys } from "./push.mjs";
 import { buildSystemPrompt } from "./prompt.mjs";
+import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -192,6 +193,19 @@ app.post("/api/chat", async (c) => {
     });
   }
 
+  const res = await streamCompletion({
+    messages: [{ role: "system", content: buildSystemPrompt({ site, lang }) }, ...history],
+    maxTokens: 600,
+    temperature: 0.5,
+    onDone: (full) => insert.run(sessionId, site, "assistant", full, now()),
+  });
+  if (!res) return c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+  res.headers.set("X-Session-Id", sessionId);
+  return res;
+});
+
+/** Calls OpenRouter and streams the reply back as plain text. Returns null if the call fails. */
+async function streamCompletion({ messages, maxTokens, temperature, onDone }) {
   const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -203,16 +217,16 @@ app.post("/api/chat", async (c) => {
     body: JSON.stringify({
       model: getSettings().openrouter_model || OPENROUTER_MODEL,
       stream: true,
-      max_tokens: 600,
-      temperature: 0.5,
-      messages: [{ role: "system", content: buildSystemPrompt({ site, lang }) }, ...history],
+      max_tokens: maxTokens,
+      temperature,
+      messages,
     }),
   }).catch(() => null);
 
   if (!upstream || !upstream.ok || !upstream.body) {
     const detail = upstream ? await upstream.text().catch(() => "") : "network error";
-    console.error("[chat] OpenRouter error", upstream?.status, detail.slice(0, 300));
-    return c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+    console.error("[ai] OpenRouter error", upstream?.status, detail.slice(0, 300));
+    return null;
   }
 
   let full = "";
@@ -245,14 +259,35 @@ app.post("/api/chat", async (c) => {
           }
         }
       } finally {
-        if (full) insert.run(sessionId, site, "assistant", full, now());
+        if (full && onDone) onDone(full);
         controller.close();
       }
     },
   });
-  return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache", "X-Session-Id": sessionId },
+  return new Response(stream, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" } });
+}
+
+// Live agent demo on the AI home page. Short replies and tight limits keep the cost small.
+app.post("/api/demo", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const lang = b.lang === "ar" ? "ar" : "en";
+  const busy = lang === "ar" ? "جرّبت كتير اليوم 🙂 كمّل معنا عالواتساب أو اطلب عرض سعر." : "That's a lot of demo for today 🙂 Carry on with us on WhatsApp or get a quote.";
+  if (limited(`demo:${ipOf(c)}`, 12, 10 * 60_000) || limited(`demo-day:${ipOf(c)}`, 40, 24 * 60 * 60_000)) return c.text(busy, 429);
+  if (!OPENROUTER_KEY) return c.text("The demo is not configured yet.", 503);
+  const agent = DEMO_AGENTS.includes(b.agent) ? b.agent : null;
+  if (!agent) return c.text("Unknown agent.", 400);
+  const history = (Array.isArray(b.messages) ? b.messages : [])
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .slice(-10)
+    .map((m) => ({ role: m.role, content: clean(m.content, 400) }));
+  if (history[history.length - 1]?.role !== "user") return c.text("No message.", 400);
+
+  const res = await streamCompletion({
+    messages: [{ role: "system", content: demoPrompt(agent, lang) }, ...history],
+    maxTokens: 250,
+    temperature: 0.6,
   });
+  return res ?? c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
 });
 
 // Web Push for visitors: they opt in from the bell in the site header.

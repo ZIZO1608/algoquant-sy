@@ -1,12 +1,12 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, ChefHat, Check, CheckCircle2, MessageCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, CheckCircle2 } from "lucide-react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Select } from "../../components/Select";
 import { Shell, type NavItem } from "../../components/Shell";
-import { HorizontalScroll, Magnetic, Parallax, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
+import { HorizontalScroll, Magnetic, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
 import { PageHero, PriceTag, Reveal, SectionHead } from "../../components/ui";
+import { AgentDemo } from "./AgentDemo";
 import { AiHero } from "./AiHero";
 import { ProcessTimeline } from "./ProcessTimeline";
 import { QuoteForm } from "./QuoteForm";
@@ -45,62 +45,6 @@ function ItemCard({ item, i }: { item: Item; i: number }) {
         </Link>
       </SpotCard>
     </Reveal>
-  );
-}
-
-/** Animated agent conversation for the hero. */
-function ChatDemo() {
-  const { lang } = useI18n();
-  const script =
-    lang === "ar"
-      ? [
-          { me: false, text: "مرحبا! بدي اطلب شاورما لشخصين 🌯" },
-          { me: true, text: "أكيد! بدك عادي ولا سبايسي؟ والتوصيل لوين؟" },
-          { me: false, text: "سبايسي، عالعزيزية" },
-          { me: true, text: "تم ✅ طلبك جاهز خلال 25 دقيقة. المجموع 85,000 ل.س" },
-        ]
-      : [
-          { me: false, text: "Hi! Can I book a table for 4 tonight? 🍽️" },
-          { me: true, text: "Sure. We have 8:00 or 9:30, which suits you?" },
-          { me: false, text: "8:00 please" },
-          { me: true, text: "Done ✅ Table for 4 at 8:00. See you tonight!" },
-        ];
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    setN(0);
-    const id = setInterval(() => setN((x) => (x >= script.length + 2 ? 0 : x + 1)), 1400);
-    return () => clearInterval(id);
-  }, [lang, script.length]);
-  return (
-    <div className="relative mx-auto w-full max-w-sm">
-      <div className="absolute -inset-10 rounded-full bg-aq/20 blur-3xl" />
-      <div className="relative rounded-[28px] border border-ink-line bg-ink-2/90 p-4 shadow-2xl backdrop-blur">
-        <div className="mb-4 flex items-center gap-3 border-b border-ink-line pb-3">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-aq/20 text-aq-light"><ChefHat size={18} /></span>
-          <div className="flex-1">
-            <p className="text-sm font-bold">Dine Agent</p>
-            <p className="flex items-center gap-1 text-xs text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> online 24/7
-            </p>
-          </div>
-          <MessageCircle size={18} className="text-mute" />
-        </div>
-        <div className="flex h-[260px] flex-col gap-2.5 overflow-hidden">
-          <AnimatePresence initial={false}>
-            {script.slice(0, Math.min(n, script.length)).map((m, i) => (
-              <motion.div
-                key={`${lang}-${i}`}
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm ${m.me ? "self-end rounded-ee-sm bg-aq text-white" : "self-start rounded-es-sm bg-ink-3"}`}
-              >
-                {m.text}
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -180,20 +124,20 @@ function AgentLive() {
     <section className="wrap mt-28 grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
       <div>
         <SectionHead
-          kicker={l("Live demo", "مثال حي")}
-          title={l("A table booked in four messages", "حجز طاولة بأربع رسائل")}
+          kicker={l("Try it now", "جرّبه هلق")}
+          title={l("Talk to an agent. Right now.", "احكي مع وكيل. هلق.")}
           lead={l(
-            "The customer asks, Dine Agent offers two times, the booking is confirmed. Nobody on your team had to pick up the phone.",
-            "الزبون بيسأل، Dine Agent بيعرض وقتين، والحجز بيتأكّد. وما حدا من فريقك اضطر يرد عالتلفون.",
+            "Pick a business and write like one of its customers, in Arabic or English. Ask for the menu, book an appointment, haggle over a phone. These are real AI replies, the same kind your customers would get.",
+            "اختار نوع شغل واكتب كأنك زبون عنده، بالعربي أو بالإنكليزي. اطلب المنيو، احجز موعد، فاصل على سعر موبايل. هي ردود ذكاء اصطناعي حقيقية، متل اللي رح توصل لزباينك.",
           )}
         />
         <Link to="/agents" className="btn-ghost">
           <RollText text={t(l("Meet all six agents", "تعرّف عالوكلاء الستة"))} /> <ArrowRight size={16} className="rtl:rotate-180" />
         </Link>
       </div>
-      <Parallax speed={-0.15}>
-        <ChatDemo />
-      </Parallax>
+      <Reveal>
+        <AgentDemo />
+      </Reveal>
     </section>
   );
 }
