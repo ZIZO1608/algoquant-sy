@@ -41,6 +41,7 @@ For live editing: `npm run dev` and open `http://localhost:5173/?site=ai`.
    - `OPENROUTER_API_KEY` your OpenRouter key
    - `OPENROUTER_MODEL` e.g. `openai/gpt-4o-mini` (can also be changed from the admin)
    - `ROOT_DOMAIN` `algoquant-sy.com`
+   - `SMTP_USER` `info@algoquant-sy.com` and `SMTP_PASS` its mailbox password. With these set, every quote request emails the team, and the client gets a confirmation ("we'll reply within 24–48 hours") when they leave an email. Without them, quotes are still saved; only the emails are off. `SMTP_HOST` and `SMTP_PORT` default to Hostinger (`smtp.hostinger.com`, `465`).
 5. **Storage:** add a persistent volume mounted at `/data`. This keeps the database (bots, prices, leads, chats, stats) across deploys.
 6. **DNS at your domain provider:** create `A` records pointing to the VPS IP for `@`, `ai` and `trading`. Coolify issues the SSL certificates.
 7. Deploy, then open `https://algoquant-sy.com/admin`, sign in, and add the Orbex referral link under **Settings & Orbex link**.

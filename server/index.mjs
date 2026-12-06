@@ -11,6 +11,8 @@ import { db, getSettings, setSetting } from "./db.mjs";
 import { notifyAdmin, parseSubscription, removeSubscription, saveSubscription, sendToRows, vapidKeys } from "./push.mjs";
 import { buildSystemPrompt } from "./prompt.mjs";
 import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
+import { isEmail, sendLeadEmails } from "./mail.mjs";
+import { startBackups } from "./backup.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -117,12 +119,20 @@ app.post("/api/leads", async (c) => {
   if (limited(`lead:${ipOf(c)}`, 5, 60_000)) return c.json({ error: "slow down" }, 429);
   const b = await c.req.json().catch(() => ({}));
   const name = clean(b.name, 120);
-  const contact = clean(b.contact, 160);
+  // the form sends WhatsApp and email separately; older clients send one "contact" field
+  const legacy = clean(b.contact, 160);
+  const email = [clean(b.email, 160), legacy].find(isEmail) || "";
+  const phone = clean(b.phone, 40) || (legacy && !isEmail(legacy) ? legacy : "");
+  const contact = [phone, email].filter(Boolean).join(" · ");
   if (!name || !contact) return c.json({ error: "name and contact are required" }, 400);
-  const details = (Array.isArray(b.details) ? b.details : [])
-    .slice(0, 20)
-    .map((d) => ({ q: clean(d?.q, 200), a: clean(d?.a, 1000) }))
-    .filter((d) => d.q && d.a);
+  const pairs = (v) =>
+    (Array.isArray(v) ? v : [])
+      .slice(0, 20)
+      .map((d) => ({ q: clean(d?.q, 200), a: clean(d?.a, 1000) }))
+      .filter((d) => d.q && d.a);
+  const details = pairs(b.details);
+  // the same answers in the visitor's language, only used for their confirmation email
+  const detailsLocal = pairs(b.detailsLocal);
   const service = clean(b.service, 120);
   const r = db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
     siteOf(c),
@@ -140,7 +150,20 @@ app.post("/api/leads", async (c) => {
     body: [service, contact].filter(Boolean).join(" · "),
     link: `/admin?tab=leads&lead=${r.lastInsertRowid}`,
   });
-  return c.json({ ok: true });
+  sendLeadEmails({
+    id: r.lastInsertRowid,
+    site: siteOf(c),
+    name,
+    email,
+    phone,
+    service: clean(b.serviceLocal, 120) && clean(b.lang, 4) === "ar" ? clean(b.serviceLocal, 120) : service,
+    teamService: service,
+    details,
+    detailsLocal,
+    message: clean(b.message, 2000),
+    lang: clean(b.lang, 4),
+  });
+  return c.json({ ok: true, emailed: Boolean(email) });
 });
 
 // Visitor analytics. A visitor id is only sent after the visitor accepts cookies;
@@ -654,4 +677,5 @@ if (existsSync("./dist/index.html")) {
   app.get("*", (c) => c.html(indexHtml));
 }
 
+startBackups();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

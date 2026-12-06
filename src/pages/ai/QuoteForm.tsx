@@ -29,7 +29,8 @@ export function QuoteForm() {
   // when the service came from a card, its "which one" question is already answered, so start after it
   const [step, setStep] = useState(start.group ? (start.item ? 1 : 0) : -1);
   const [dir, setDir] = useState(1);
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "missing">("idle");
+  const [sentTo, setSentTo] = useState("");
   const cfg = useConfig();
   const waNumber = (cfg.whatsapp || "+963 984 623 568").replace(/\D/g, "");
 
@@ -63,15 +64,32 @@ export function QuoteForm() {
     }
   };
 
-  /** Answers in English for the team, whatever language the visitor used. */
-  const details = () =>
+  /** Answers in English for the team; with `local`, in the visitor's language for their confirmation email. */
+  const details = (local = false) =>
     questions
       .filter((qq) => answers[qq.id] && answers[qq.id].length)
       .map((qq) => {
         const v = answers[qq.id];
-        const label = (val: string) => qq.choices?.find((c) => c.value === val)?.label.en ?? val;
-        return { q: qq.label.en, a: Array.isArray(v) ? v.map(label).join(", ") : qq.kind === "text" ? v : label(v) };
+        const label = (val: string) => {
+          const c = qq.choices?.find((cc) => cc.value === val);
+          return c ? (local ? t(c.label) : c.label.en) : val;
+        };
+        return { q: local ? t(qq.label) : qq.label.en, a: Array.isArray(v) ? v.map(label).join(local && lang === "ar" ? "، " : ", ") : qq.kind === "text" ? v : label(v) };
       });
+
+  const field = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+  const payload = (f: FormData) =>
+    JSON.stringify({
+      name: field(f, "name"),
+      phone: field(f, "phone"),
+      email: field(f, "email"),
+      service: group!.label.en,
+      serviceLocal: t(group!.label),
+      message: field(f, "message"),
+      details: details(),
+      detailsLocal: details(true),
+      lang,
+    });
 
   /** The whole request as one WhatsApp message, in the visitor's language. */
   const whatsappText = (f: FormData) => {
@@ -91,7 +109,7 @@ export function QuoteForm() {
         }),
       "",
       `${t(l("Name", "الاسم"))}: ${f.get("name")}`,
-      `${t(l("Contact", "التواصل"))}: ${f.get("contact")}`,
+      ...[field(f, "phone"), field(f, "email")].filter(Boolean).map((v) => `${t(l("Contact", "التواصل"))}: ${v}`),
     ];
     const msg = String(f.get("message") ?? "").trim();
     if (msg) lines.push(`${t(l("Notes", "ملاحظات"))}: ${msg}`);
@@ -102,6 +120,12 @@ export function QuoteForm() {
     e.preventDefault();
     if (!group) return;
     const f = new FormData(e.currentTarget);
+    // WhatsApp or email, at least one, so we can answer
+    if (!field(f, "phone") && !field(f, "email")) {
+      setState("missing");
+      return;
+    }
+    setSentTo(field(f, "email"));
     const viaWhatsapp = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "whatsapp";
     if (viaWhatsapp) {
       // open WhatsApp right away (inside the click) so the browser doesn't block it as a popup
@@ -111,7 +135,7 @@ export function QuoteForm() {
       fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: f.get("name"), contact: f.get("contact"), service: group.label.en, message: f.get("message"), details: details(), lang }),
+        body: payload(f),
       }).catch(() => null);
       setState("done");
       return;
@@ -120,7 +144,7 @@ export function QuoteForm() {
     const res = await fetch("/api/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: f.get("name"), contact: f.get("contact"), service: group.label.en, message: f.get("message"), details: details(), lang }),
+      body: payload(f),
     }).catch(() => null);
     if (res?.ok) {
       setState("done");
@@ -133,7 +157,12 @@ export function QuoteForm() {
       <div className="flex flex-col items-start gap-4 py-10">
         <CheckCircle2 size={44} className="text-emerald-400" />
         <h2 className="text-2xl font-extrabold">{t(l("Got it. We'll be in touch.", "وصلنا طلبك. رح نحكيك قريباً."))}</h2>
-        <p className="text-mute">{t(l("You'll get a plan and a price within one working day.", "رح يوصلك خطة وسعر خلال يوم عمل."))}</p>
+        <p className="text-mute">{t(l("Our team will reply within 24–48 hours with a plan and a price.", "فريقنا رح يرد عليك خلال ⁦24–48⁩ ساعة بخطة وسعر."))}</p>
+        {sentTo && (
+          <p className="text-sm text-mute">
+            {t(l("We sent a confirmation to", "بعتنالك تأكيد على"))} <span className="font-semibold text-white" dir="ltr">{sentTo}</span>
+          </p>
+        )}
       </div>
     );
 
@@ -240,13 +269,15 @@ export function QuoteForm() {
             <form id="quote-contact" onSubmit={submit} className="grid gap-4">
               <div>
                 <h2 className="text-xl font-extrabold">{t(l("Where do we send the quote?", "لوين نبعتلك العرض؟"))}</h2>
-                <p className="mt-1 text-sm text-mute">{t(l("We reply within one working day.", "منرد خلال يوم عمل."))}</p>
+                <p className="mt-1 text-sm text-mute">{t(l("We reply within 24–48 hours. Leave your WhatsApp, your email, or both.", "منرد خلال ⁦24–48⁩ ساعة. اترك رقم الواتساب أو الإيميل أو الاتنين."))}</p>
               </div>
+              <input name="name" required autoFocus maxLength={120} autoComplete="name" className="input" placeholder={t(l("Your name", "اسمك"))} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <input name="name" required autoFocus maxLength={120} className="input" placeholder={t(l("Your name", "اسمك"))} />
-                <input name="contact" required maxLength={160} className="input" placeholder={t(l("WhatsApp or email", "واتساب أو إيميل"))} />
+                <input name="phone" type="tel" maxLength={40} autoComplete="tel" dir="ltr" className="input rtl:text-right" placeholder={t(l("WhatsApp number", "رقم الواتساب"))} onInput={() => state === "missing" && setState("idle")} />
+                <input name="email" type="email" maxLength={160} autoComplete="email" dir="ltr" className="input rtl:text-right" placeholder={t(l("Email (we'll send a confirmation)", "الإيميل (منبعتلك تأكيد)"))} onInput={() => state === "missing" && setState("idle")} />
               </div>
               <textarea name="message" rows={3} maxLength={2000} className="input" placeholder={t(l("Anything else we should know? (optional)", "في شي تاني لازم نعرفه؟ (اختياري)"))} />
+              {state === "missing" && <p className="text-sm text-amber-300">{t(l("Add your WhatsApp number or your email so we can reply.", "ضيف رقم الواتساب أو الإيميل لنقدر نرد عليك."))}</p>}
               {state === "error" && <p className="text-sm text-amber-300">{t(l("Couldn't send. Please try WhatsApp.", "ما زبط الإرسال. جرّب واتساب."))}</p>}
             </form>
           )}
