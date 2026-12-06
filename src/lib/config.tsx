@@ -23,7 +23,7 @@ export type PublicConfig = {
 
 const fallback: PublicConfig = {
   orbexReady: false,
-  whatsapp: "",
+  whatsapp: "+963 984 623 568",
   email: "info@algoquant-sy.com",
   instagram: "",
   practiceTrades: 4,

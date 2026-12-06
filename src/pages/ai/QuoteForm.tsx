@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, MessageCircle } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { RollText } from "../../components/RollText";
 import { groupFor, quoteGroups, type Question, type QuoteGroup } from "../../content/quote";
+import { useConfig } from "../../lib/config";
 import { l, useI18n } from "../../lib/i18n";
 import { track } from "../../lib/track";
 
@@ -29,6 +30,8 @@ export function QuoteForm() {
   const [step, setStep] = useState(start.group ? (start.item ? 1 : 0) : -1);
   const [dir, setDir] = useState(1);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const cfg = useConfig();
+  const waNumber = (cfg.whatsapp || "+963 984 623 568").replace(/\D/g, "");
 
   const questions = (group?.questions ?? []).filter((q) => {
     if (!q.when) return true;
@@ -70,10 +73,49 @@ export function QuoteForm() {
         return { q: qq.label.en, a: Array.isArray(v) ? v.map(label).join(", ") : qq.kind === "text" ? v : label(v) };
       });
 
+  /** The whole request as one WhatsApp message, in the visitor's language. */
+  const whatsappText = (f: FormData) => {
+    const lines = [
+      t(l("Hi AlgoQuant, I'd like a quote.", "مرحبا AlgoQuant، بدي عرض سعر.")),
+      "",
+      `${t(l("Service", "الخدمة"))}: ${t(group!.label)}`,
+      ...questions
+        .filter((qq) => answers[qq.id] && answers[qq.id].length)
+        .map((qq) => {
+          const v = answers[qq.id];
+          const label = (val: string) => {
+            const c = qq.choices?.find((cc) => cc.value === val);
+            return c ? t(c.label) : val;
+          };
+          return `${t(qq.label)} ${Array.isArray(v) ? v.map(label).join("، ") : qq.kind === "text" ? v : label(v)}`;
+        }),
+      "",
+      `${t(l("Name", "الاسم"))}: ${f.get("name")}`,
+      `${t(l("Contact", "التواصل"))}: ${f.get("contact")}`,
+    ];
+    const msg = String(f.get("message") ?? "").trim();
+    if (msg) lines.push(`${t(l("Notes", "ملاحظات"))}: ${msg}`);
+    return lines.join("\n");
+  };
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!group) return;
     const f = new FormData(e.currentTarget);
+    const viaWhatsapp = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "whatsapp";
+    if (viaWhatsapp) {
+      // open WhatsApp right away (inside the click) so the browser doesn't block it as a popup
+      window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(whatsappText(f))}`, "_blank", "noopener");
+      track("ai", "lead_whatsapp");
+      // still save it in the admin panel; WhatsApp already has it, so a failed save is not an error here
+      fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: f.get("name"), contact: f.get("contact"), service: group.label.en, message: f.get("message"), details: details(), lang }),
+      }).catch(() => null);
+      setState("done");
+      return;
+    }
     setState("sending");
     const res = await fetch("/api/leads", {
       method: "POST",
@@ -221,10 +263,16 @@ export function QuoteForm() {
           <span />
         )}
         {step === contactStep ? (
-          <button form="quote-contact" disabled={state === "sending"} className="btn-primary px-7">
-            <RollText text={state === "sending" ? t(l("Sending…", "عم نبعت…")) : t(l("Send request", "ابعت الطلب"))} />
-            <ArrowRight size={16} className="rtl:rotate-180" />
-          </button>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button form="quote-contact" value="whatsapp" disabled={state === "sending"} className="btn-primary bg-emerald-500 px-6 hover:bg-emerald-400">
+              <MessageCircle size={16} />
+              <RollText text={t(l("Send on WhatsApp", "ابعت عالواتساب"))} />
+            </button>
+            <button form="quote-contact" value="site" disabled={state === "sending"} className="btn-primary px-7">
+              <RollText text={state === "sending" ? t(l("Sending…", "عم نبعت…")) : t(l("Send request", "ابعت الطلب"))} />
+              <ArrowRight size={16} className="rtl:rotate-180" />
+            </button>
+          </div>
         ) : step >= 0 && q && (q.kind !== "one" || q.optional || answers[q.id]) ? (
           <button type="button" disabled={!answered(q, answers)} onClick={() => go(step + 1)} className="btn-primary px-7 disabled:opacity-40">
             <RollText text={q.kind === "text" && !String(answers[q.id] ?? "").trim() ? t(l("Skip", "تخطّي")) : t(l("Next", "التالي"))} />

@@ -91,7 +91,7 @@ app.get("/api/public/config", (c) => {
   const prices = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
   return c.json({
     orbexReady: Boolean(s.orbex_referral_url),
-    whatsapp: s.whatsapp || "",
+    whatsapp: s.whatsapp || "+963 984 623 568",
     email: s.email || "",
     instagram: s.instagram || "",
     practiceTrades: Number(s.practice_trades || 4),
