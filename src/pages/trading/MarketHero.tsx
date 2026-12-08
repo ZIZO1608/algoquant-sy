@@ -369,7 +369,7 @@ function PricePanel({ sym, setSym, last, first, live }: { sym: Sym; setSym: (s: 
     <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/75 p-4 backdrop-blur-xl" dir="ltr">
       <div className="mb-4 flex gap-1 rounded-xl border border-ink-line bg-ink/60 p-1">
         {SYMBOLS.map((s) => (
-          <button key={s.id} onClick={() => setSym(s)} className={`relative flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${s.id === sym.id ? "text-white" : "text-mute hover:text-white"}`}>
+          <button key={s.id} onClick={() => setSym(s)} className={`relative flex-1 rounded-lg px-3 py-2.5 text-xs font-bold transition ${s.id === sym.id ? "text-white" : "text-mute hover:text-white"}`}>
             {s.id === sym.id && <motion.span layoutId="sym-pill" className="absolute inset-0 rounded-lg bg-aq/25 ring-1 ring-aq/50" />}
             <span className="relative">{s.id}</span>
           </button>

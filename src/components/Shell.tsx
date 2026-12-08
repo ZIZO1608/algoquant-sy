@@ -172,10 +172,10 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
         </div>
         <div>
           <p className="kicker mb-4">{site === "ai" ? "AI" : t(l("Trading", "التداول"))}</p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-0.5 text-sm">
             {links.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="text-[#c9d7ea] hover:text-aq-light">
+                <Link to={n.to} className="inline-block py-1.5 text-[#c9d7ea] hover:text-aq-light">
                   <RollText text={t(n.label)} />
                 </Link>
               </li>
@@ -184,10 +184,10 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
         </div>
         <div>
           <p className="kicker mb-4">{t(l("Contact", "تواصل"))}</p>
-          <ul className="space-y-2 text-sm text-[#c9d7ea]" dir="ltr">
-            {cfg.email && <li><a href={`mailto:${cfg.email}`} className="hover:text-aq-light">{cfg.email}</a></li>}
-            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} className="hover:text-aq-light">WhatsApp {cfg.whatsapp}</a></li>}
-            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} className="hover:text-aq-light">{cfg.instagram}</a></li>}
+          <ul className="space-y-0.5 text-sm text-[#c9d7ea]">
+            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-1.5 hover:text-aq-light">{cfg.email}</a></li>}
+            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-1.5 hover:text-aq-light">WhatsApp {cfg.whatsapp}</a></li>}
+            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-1.5 hover:text-aq-light">{cfg.instagram}</a></li>}
           </ul>
           <a href={siteHref(site === "ai" ? "trading" : "ai", "/", site)} className="btn-ghost mt-5 text-xs">
             {site === "ai" ? t(l("Visit AlgoQuant Trading", "زور AlgoQuant للتداول")) : t(l("Visit AlgoQuant AI", "زور AlgoQuant للذكاء الاصطناعي"))}
@@ -229,11 +229,11 @@ export function ConsentBar({ site }: { site: Site }) {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ delay: 2.2, type: "spring", damping: 24 }}
-          className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-ink-line bg-ink-2/95 p-4 shadow-2xl backdrop-blur-xl sm:inset-x-6 sm:p-5"
+          className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-ink-line bg-ink-2/95 p-3.5 shadow-2xl backdrop-blur-xl sm:inset-x-6 sm:p-5"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <img src="/brand/algoquant-icon-192.png" alt="" className="hidden h-10 w-10 sm:block" />
-            <p className="flex-1 text-sm leading-relaxed text-[#c9d7ea]">
+            <p className="flex-1 text-[13px] leading-snug text-[#c9d7ea] sm:text-sm sm:leading-relaxed">
               {t(
                 l(
                   "We use cookies to understand which pages and services you like, so we can improve AlgoQuant. You choose.",
@@ -242,10 +242,10 @@ export function ConsentBar({ site }: { site: Site }) {
               )}
             </p>
             <div className="flex gap-2">
-              <button className="btn-ghost px-4 py-2.5 text-xs" onClick={() => choose("essential")}>
+              <button className="btn-ghost flex-1 px-4 py-2.5 text-xs sm:flex-none" onClick={() => choose("essential")}>
                 <RollText text={t(l("Essential only", "الأساسي بس"))} />
               </button>
-              <button className="btn-primary px-4 py-2.5 text-xs" onClick={() => choose("accepted")}>
+              <button className="btn-primary flex-1 px-4 py-2.5 text-xs sm:flex-none" onClick={() => choose("accepted")}>
                 <RollText text={t(l("Accept", "موافق"))} />
               </button>
             </div>
