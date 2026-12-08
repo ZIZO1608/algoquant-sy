@@ -5,6 +5,7 @@
 // - the public config inline, so prices and bots show without waiting for a second request
 // The renderer itself is src/seo/render.ts, built to dist-seo/render.js.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { getSettings } from "./db.mjs";
 
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN || "").toLowerCase();
 const seo = existsSync("./dist-seo/render.js") ? await import("../dist-seo/render.js") : null;
@@ -63,6 +64,20 @@ function preloadsFor() {
   return out;
 }
 
+/** Ownership tags for Google Search Console and Bing Webmaster Tools, from Settings. Accepts the code or the whole tag. */
+const VERIFY = [
+  ["google_site_verification", "google-site-verification"],
+  ["bing_site_verification", "msvalidate.01"],
+];
+function verificationTags() {
+  const s = getSettings();
+  return VERIFY.map(([key, name]) => {
+    const raw = String(s[key] || "").trim();
+    const code = raw.match(/content=["']([^"']+)["']/)?.[1] ?? raw;
+    return /^[\w-]{8,120}$/.test(code) ? `<meta name="${name}" content="${code}" />` : "";
+  }).join("");
+}
+
 /**
  * @param indexHtml the built dist/index.html
  * @param publicConfig () => the same object /api/public/config returns
@@ -86,7 +101,7 @@ export function createPageRenderer(indexHtml, publicConfig) {
     const page = seo.renderPage({ site, path, lang, origins: origins(c), cfg });
     const html = base
       .replace(/<html lang="en" dir="ltr">/, `<html lang="${page.lang}" dir="${page.dir}">`)
-      .replace("</head>", `    ${page.head}\n    ${preloads[site]}\n    ${inline}\n  </head>`)
+      .replace("</head>", `    ${page.head}${verificationTags()}\n    ${preloads[site]}\n    ${inline}\n  </head>`)
       .replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
     // HTML changes with prices and bots, so let browsers check back but allow a short shared cache
     c.header("Cache-Control", "public, max-age=0, s-maxage=60");

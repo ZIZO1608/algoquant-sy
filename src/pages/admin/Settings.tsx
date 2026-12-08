@@ -1,7 +1,7 @@
-import { Database, Download, ExternalLink, Save } from "lucide-react";
+import { Database, Download, ExternalLink, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, Panel, Skeleton, useAction, useToast } from "./kit";
-import { api, send, type Json } from "./lib";
+import { ago, api, send, type Json } from "./lib";
 
 export function Settings() {
   const [s, setS] = useState<Json | null>(null);
@@ -72,6 +72,21 @@ export function Settings() {
           </div>
         </Panel>
 
+        <Panel title="Search engine verification">
+          <p className="mb-4 text-sm text-mute">
+            Paste the code Google Search Console or Bing Webmaster Tools gives you (the whole <code className="text-xs">&lt;meta …&gt;</code> tag is fine too), save, then press Verify
+            there. Not needed if you verified Google with a DNS record.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Google verification code" hint="Search Console → Add property → URL prefix → HTML tag">
+              <input className="input" dir="ltr" value={s.google_site_verification} onChange={set("google_site_verification")} placeholder="abc123…" />
+            </Field>
+            <Field label="Bing verification code" hint="Bing Webmaster Tools → Add site → HTML Meta Tag">
+              <input className="input" dir="ltr" value={s.bing_site_verification} onChange={set("bing_site_verification")} placeholder="0123ABCD…" />
+            </Field>
+          </div>
+        </Panel>
+
         <Panel title="Algo AI guide">
           <Field label="Model (OpenRouter)" hint="Leave empty to use OPENROUTER_MODEL from the server. Examples: openai/gpt-4o-mini, google/gemini-2.0-flash-001">
             <input className="input" dir="ltr" value={s.openrouter_model} onChange={set("openrouter_model")} />
@@ -98,6 +113,7 @@ export function Settings() {
             <Download size={15} /> Download backup
           </button>
         </Panel>
+        <SearchEngines />
         <Panel title="Sites">
           <ul className="space-y-2 text-sm">
             {[
@@ -119,5 +135,61 @@ export function Settings() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Sitemaps to submit, and the automatic IndexNow pings (Bing, Yandex and the AI search engines that use Bing). */
+function SearchEngines() {
+  const [st, setSt] = useState<Json | null>(null);
+  const { run, busy } = useAction();
+  useEffect(() => {
+    api<Json>("/indexing").then(setSt).catch(() => setSt(null));
+  }, []);
+  if (!st) return null;
+  const submit = () => run(async () => setSt((await api<Json>("/indexing/submit", send("POST"))).status), "All pages sent to search engines");
+  const last = st.last as Json | null;
+  return (
+    <Panel title="Search engines">
+      <div className="space-y-3 text-sm">
+        <p className="flex items-start gap-2 text-[#c9d7ea]">
+          <Search size={16} className="mt-0.5 shrink-0 text-aq-light" /> Submit these in Google Search Console (Sitemaps) and Bing Webmaster Tools:
+        </p>
+        {st.origins ? (
+          <ul className="space-y-1.5">
+            {(["ai", "trading"] as const).map((k) => (
+              <li key={k}>
+                <a href={`${st.origins[k]}/sitemap.xml`} target="_blank" rel="noreferrer" className="block truncate rounded-lg border border-ink-line px-3 py-2 text-xs hover:border-aq/50" dir="ltr">
+                  {st.origins[k].replace("https://", "")}/sitemap.xml
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-mute">Shown on the live server (ROOT_DOMAIN set).</p>
+        )}
+        <div className="border-t border-ink-line/70 pt-3">
+          <p className="font-semibold">Automatic updates (IndexNow)</p>
+          <p className="mt-1 text-xs text-mute">
+            {st.on
+              ? "When you change bots, prices or services, Bing and others are told within a minute. All pages are sent after each update of the site."
+              : "Runs only on the live server."}
+          </p>
+          {last && (
+            <p className="mt-2 text-xs text-mute">
+              Last sent {ago(last.at)}:{" "}
+              {(last.results as Json[]).map((r) => `${r.site === "ai" ? "AI" : "Trading"} ${r.n} pages ${r.ok ? "✓" : `✗ ${r.status}`}`).join(" · ")}
+            </p>
+          )}
+          {st.on && (
+            <button type="button" onClick={submit} disabled={busy} className="btn-ghost mt-3 w-full py-2.5 text-xs">
+              <Send size={15} /> Send all pages now
+            </button>
+          )}
+        </div>
+        <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-aq-light hover:underline">
+          Open Google Search Console <ExternalLink size={12} />
+        </a>
+      </div>
+    </Panel>
   );
 }

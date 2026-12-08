@@ -312,6 +312,10 @@ export function renderPage(input: SeoInput): SeoPage {
   return { status: known ? 200 : 404, lang, dir: lang === "ar" ? "rtl" : "ltr", head, body };
 }
 
+/** Every public address of a site, in both languages, for IndexNow. */
+export const allUrls = (site: SeoSite, origin: string): string[] =>
+  Object.keys(PAGES[site]).flatMap((p) => [`${origin}${p}`, `${origin}${href(p, "ar")}`]);
+
 // ---------- sitemap, robots, llms.txt ----------
 export function sitemap(site: SeoSite, origin: string, lastmod: string): string {
   const urls = Object.keys(PAGES[site])

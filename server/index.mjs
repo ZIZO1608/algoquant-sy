@@ -19,6 +19,7 @@ import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
 import { isEmail, sendLeadEmails } from "./mail.mjs";
 import { startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
+import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -425,6 +426,7 @@ admin.get("/summary", (c) =>
 // ----- settings -----
 const SETTING_KEYS = [
   "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat", "notify_stale",
+  "google_site_verification", "bing_site_verification",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
 ];
 admin.get("/settings", (c) => {
@@ -475,6 +477,7 @@ admin.post("/bots", async (c) => {
     )
     .run({ ...f, results_at: f.profit_pct != null ? now() : null, created_at: now() });
   audit(c, "bot.create", f.name);
+  if (f.visible) pagesChanged("trading", ["/bots"]);
   // a new bot that shows on the site: offer to tell visitors
   return c.json({ id: r.lastInsertRowid, push: f.visible ? draftNewBot(f) : null });
 });
@@ -490,6 +493,7 @@ admin.put("/bots/:id", async (c) => {
        visible=@visible, sort=@sort, profit_pct=@profit_pct, win_rate=@win_rate, max_dd=@max_dd, results_period=@results_period, results_at=@results_at WHERE id=@id`,
   ).run({ ...f, results_at: resultsChanged ? now() : old.results_at, id });
   audit(c, "bot.update", f.name);
+  if (f.visible || old.visible) pagesChanged("trading", ["/bots"]);
   // Offer a notification only for news: the bot just went live, or it has new results. Other edits stay quiet.
   let push = null;
   if (f.visible && !old.visible) push = draftNewBot(f);
@@ -500,6 +504,7 @@ admin.delete("/bots/:id", (c) => {
   const bot = db.prepare("SELECT name FROM bots WHERE id = ?").get(Number(c.req.param("id")));
   db.prepare("DELETE FROM bots WHERE id = ?").run(Number(c.req.param("id")));
   if (bot) audit(c, "bot.delete", bot.name);
+  pagesChanged("trading", ["/bots"]);
   return c.json({ ok: true });
 });
 
@@ -515,6 +520,7 @@ admin.put("/prices", async (c) => {
     for (const r of Array.isArray(rows) ? rows : []) if (r?.key) up.run(clean(r.key, 60), clean(r.value_en, 80), clean(r.value_ar, 80));
   })();
   audit(c, "prices.update");
+  pagesChanged("ai", ["/agents", "/systems", "/websites", "/automations"]);
   // prices that were set or changed (a cleared price is not news)
   const changes = (Array.isArray(rows) ? rows : [])
     .map((r) => ({ key: clean(r?.key, 60), value_en: clean(r?.value_en, 80), value_ar: clean(r?.value_ar, 80) }))
@@ -549,6 +555,7 @@ admin.post("/services", async (c) => {
     )
     .run({ ...f, created_at: now() });
   audit(c, "service.create", f.title_en || f.title_ar);
+  if (f.visible) pagesChanged("ai", [`/${f.category}`]);
   return c.json({ id: r.lastInsertRowid, push: f.visible ? draftNewService(f) : null });
 });
 admin.put("/services/:id", async (c) => {
@@ -562,12 +569,14 @@ admin.put("/services/:id", async (c) => {
        desc_ar=@desc_ar, price_en=@price_en, price_ar=@price_ar, visible=@visible, sort=@sort WHERE id=@id`,
   ).run({ ...f, id });
   audit(c, "service.update", f.title_en || f.title_ar);
+  pagesChanged("ai", [`/${f.category}`]);
   return c.json({ ok: true, push: f.visible && !old.visible ? draftNewService(f) : null });
 });
 admin.delete("/services/:id", (c) => {
   const s = db.prepare("SELECT title_en, title_ar FROM services WHERE id = ?").get(Number(c.req.param("id")));
   db.prepare("DELETE FROM services WHERE id = ?").run(Number(c.req.param("id")));
   if (s) audit(c, "service.delete", s.title_en || s.title_ar);
+  pagesChanged("ai", ["/agents", "/systems", "/websites", "/automations"]);
   return c.json({ ok: true });
 });
 
@@ -770,6 +779,15 @@ admin.post("/market/check", async (c) => {
   return c.json(await marketStatus());
 });
 
+// ----- search engines -----
+admin.get("/indexing", (c) => c.json(indexingStatus()));
+admin.post("/indexing/submit", async (c) => {
+  if (limited("indexing-submit", 3, 60 * 60_000)) return c.json({ error: "Already sent several times this hour. Try later." }, 429);
+  const r = await submitAll();
+  audit(c, "indexing.submit", r.ok ? "all pages" : r.reason);
+  return r.ok ? c.json({ ...r, status: indexingStatus() }) : c.json({ error: r.reason }, 400);
+});
+
 // ----- activity log & backup -----
 admin.get("/audit", (c) => c.json(db.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 300").all()));
 
@@ -801,6 +819,8 @@ app.all("/api/*", (c) => c.json({ error: "not found" }, 404));
 app.get("/robots.txt", seoFiles.robots);
 app.get("/sitemap.xml", seoFiles.sitemap);
 app.get("/llms.txt", (c) => seoFiles.llms(c, publicConfig));
+// IndexNow key file: proves to Bing and others that the pings come from this site
+app.get("/indexnow.txt", (c) => c.text(indexNowKey()));
 
 if (existsSync("./dist/index.html")) {
   const renderPage = createPageRenderer(readFileSync("./dist/index.html", "utf8"), publicConfig);
@@ -824,4 +844,5 @@ if (existsSync("./dist/index.html")) {
 startBackups();
 startMarketWatch();
 startLeadReminders();
+startIndexing();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

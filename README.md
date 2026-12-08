@@ -102,7 +102,10 @@ The app is built with JavaScript, but the server also writes each page as plain 
 - `/robots.txt`, `/sitemap.xml` and `/llms.txt` (a plain summary for AI assistants) are generated per site, always with the current bots, prices and services.
 - Unknown addresses answer 404 and the admin is marked noindex.
 
-After the first deploy, add both sites to [Google Search Console](https://search.google.com/search-console) and submit `https://ai.algoquant-sy.com/sitemap.xml` and `https://trading.algoquant-sy.com/sitemap.xml`.
+- **IndexNow:** when bots, prices or services change, the server tells Bing, Yandex and others within a minute (Bing also feeds ChatGPT search and Copilot), and it sends every page once after each deploy. The key is created on first start and served at `/indexnow.txt`. It runs only in production with `ROOT_DOMAIN` set; `INDEXNOW=off` turns it off. Status and a "Send all pages now" button are under **Settings → Search engines**.
+- **Verification:** Google and Bing verification codes can be pasted under **Settings → Search engine verification**; the site then serves the tags. Not needed when Google is verified with a DNS record.
+
+**Setup once:** add a *Domain* property for `algoquant-sy.com` in [Google Search Console](https://search.google.com/search-console) (verify with the DNS TXT record it gives you), submit `https://ai.algoquant-sy.com/sitemap.xml` and `https://trading.algoquant-sy.com/sitemap.xml` under Sitemaps, then import the property into [Bing Webmaster Tools](https://www.bing.com/webmasters).
 
 ## Notes
 
