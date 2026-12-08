@@ -1,7 +1,12 @@
-import { Bell, BellOff, BellRing, CheckCheck, Inbox, MessageSquare, Megaphone, Send, Share, Smartphone, SquarePlus, Trash2 } from "lucide-react";
+import {
+  Activity, Bell, BellOff, BellRing, CheckCheck, Inbox, MessageSquare, Megaphone, RefreshCw, Save, Send, Share, Smartphone, SquarePlus, Trash2,
+  TrendingDown, TrendingUp,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { currentSubscription, deviceLabel, pushState, subscribe, type PushState } from "../../lib/push";
-import { Empty, Field, Panel, Segmented, Skeleton, Toggle, useAction } from "./kit";
+import { TOPICS, topicLabel } from "../../lib/topics";
+import { Empty, Field, Panel, Skeleton, Toggle, useAction } from "./kit";
+import { blankMsg, PushComposer, useAudience, type PushMsg } from "./push";
 import { ago, api, fmt, num, send, type Json } from "./lib";
 
 const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare };
@@ -138,36 +143,24 @@ function DeviceAlerts() {
 }
 
 // ---------------- broadcast to visitors ----------------
-const blank = { title_en: "", title_ar: "", body_en: "", body_ar: "", url: "/", site: "all" };
-
-function Broadcast() {
-  const [m, setM] = useState(blank);
-  const [status, setStatus] = useState<Json | null>(null);
-  const [history, setHistory] = useState<Json[] | null>(null);
-  const [preview, setPreview] = useState<"en" | "ar">("en");
+function Broadcast({ history, status, reload }: { history: Json[] | null; status: Json | null; reload: () => void }) {
+  const [m, setM] = useState<PushMsg>(blankMsg);
   const { run, busy } = useAction();
-
-  const load = useCallback(() => run(() => Promise.all([api<Json>("/push/status").then(setStatus), api<Json[]>("/broadcasts").then(setHistory)])), [run]);
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const audience = !status ? 0 : m.site === "all" ? status.visitors.total : (status.visitors.bySite as Json[]).find((r) => r.site === m.site)?.n ?? 0;
-  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setM({ ...m, [k]: e.target.value });
+  const aud = useAudience(m);
+  const audience = aud?.n ?? 0;
 
   const sendIt = () => {
     if (!m.title_en && !m.title_ar) return;
     if (!confirm(`Send this notification to ${num(audience)} subscriber${audience === 1 ? "" : "s"}?`)) return;
     run(async () => {
       const r = await api<Json>("/broadcasts", send("POST", m));
-      setM(blank);
-      load();
+      setM(blankMsg);
+      reload();
       return r;
     }).then((r) => r && alert(`Sent to ${r.sent} device${r.sent === 1 ? "" : "s"}${r.failed ? ` · ${r.failed} could not be reached (removed if expired)` : ""}.`));
   };
 
-  const pTitle = preview === "ar" ? m.title_ar || m.title_en : m.title_en || m.title_ar;
-  const pBody = preview === "ar" ? m.body_ar || m.body_en : m.body_en || m.body_ar;
+  const byTopic = (status?.visitors.byTopic ?? {}) as Record<string, Record<string, number>>;
 
   return (
     <>
@@ -178,83 +171,35 @@ function Broadcast() {
           </span>
         }
       >
-        <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {[
-                ["All subscribers", status?.visitors.total],
-                ["AI site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "ai")?.n ?? 0],
-                ["Trading site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "trading")?.n ?? 0],
-              ].map(([k, v]) => (
-                <div key={k as string} className="rounded-xl border border-ink-line bg-ink/60 p-3">
-                  <p className="text-xl font-extrabold tabular-nums">{status ? num(v) : "…"}</p>
-                  <p className="text-[11px] text-mute">{k}</p>
-                </div>
-              ))}
-            </div>
-            <Field label="Send to">
-              <Segmented
-                value={m.site}
-                onChange={(v) => setM({ ...m, site: v })}
-                options={[
-                  { id: "all", label: "Everyone" },
-                  { id: "ai", label: "AI site" },
-                  { id: "trading", label: "Trading site" },
-                ]}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Title (English)">
-                <input className="input" maxLength={80} value={m.title_en} onChange={set("title_en")} placeholder="New bot in the Vault" />
-              </Field>
-              <Field label="العنوان (عربي)">
-                <input className="input" dir="rtl" maxLength={80} value={m.title_ar} onChange={set("title_ar")} placeholder="بوت جديد بالـ Vault" />
-              </Field>
-              <Field label="Message (English)" hint={`${m.body_en.length}/240`}>
-                <textarea className="input" rows={3} maxLength={240} value={m.body_en} onChange={set("body_en")} placeholder="Gold scalper for MT5 is live. Try it free on demo." />
-              </Field>
-              <Field label="الرسالة (عربي)" hint={`${m.body_ar.length}/240`}>
-                <textarea className="input" dir="rtl" rows={3} maxLength={240} value={m.body_ar} onChange={set("body_ar")} placeholder="بوت سكالبينغ للذهب على MT5 صار متاح. جرّبه مجاناً عالديمو." />
-              </Field>
-            </div>
-            <Field label="Opens this page" hint="A path on the visitor's site, e.g. / or /bots or /agents">
-              <input className="input" dir="ltr" value={m.url} onChange={set("url")} placeholder="/" />
-            </Field>
-            <p className="text-xs text-mute">Each visitor gets the language they used on the site. If one language is empty, the other is used.</p>
-            <button className="btn-primary px-5 py-3" onClick={sendIt} disabled={busy || (!m.title_en && !m.title_ar) || audience === 0}>
-              <Send size={16} /> {audience === 0 ? "No subscribers yet" : `Send to ${num(audience)}`}
-            </button>
-          </div>
-
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wider text-mute">Preview</p>
-              <Segmented
-                value={preview}
-                onChange={setPreview}
-                options={[
-                  { id: "en", label: "EN" },
-                  { id: "ar", label: "AR" },
-                ]}
-              />
-            </div>
-            <div className="rounded-[2rem] border border-ink-line bg-gradient-to-b from-[#0d2547] to-ink p-4 pt-8">
-              <p className="mb-6 text-center text-4xl font-light tabular-nums text-white/90">9:41</p>
-              <div className="rounded-2xl bg-white/90 p-3 text-ink shadow-xl" dir={preview === "ar" ? "rtl" : "ltr"}>
-                <div className="flex items-start gap-2.5">
-                  <img src="/app/icon-192.png" alt="" className="h-9 w-9 rounded-lg" />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex justify-between text-[11px] text-ink/60">
-                      <span className="font-semibold uppercase">AlgoQuant</span>
-                      <span>now</span>
-                    </p>
-                    <p className="truncate text-sm font-bold">{pTitle || "Your title"}</p>
-                    <p className="line-clamp-3 text-xs text-ink/80">{pBody || "Your message shows here."}</p>
-                  </div>
-                </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              ["All subscribers", status?.visitors.total],
+              ["AI site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "ai")?.n ?? 0],
+              ["Trading site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "trading")?.n ?? 0],
+            ].map(([k, v]) => (
+              <div key={k as string} className="rounded-xl border border-ink-line bg-ink/60 p-3">
+                <p className="text-xl font-extrabold tabular-nums">{status ? num(v) : "…"}</p>
+                <p className="text-[11px] text-mute">{k}</p>
               </div>
-            </div>
+            ))}
           </div>
+          {status && (
+            <div className="flex flex-wrap gap-2 text-xs">
+              {(Object.keys(TOPICS) as (keyof typeof TOPICS)[]).flatMap((site) =>
+                TOPICS[site].map((t) => (
+                  <span key={t.id} className="rounded-lg border border-ink-line bg-white/[0.03] px-2.5 py-1 text-mute">
+                    {t.admin} <b className="ms-1 tabular-nums text-white">{num(byTopic[site]?.[t.id])}</b>
+                  </span>
+                )),
+              )}
+            </div>
+          )}
+          <PushComposer m={m} onChange={setM} />
+          {aud?.lastSentAt && <p className="text-xs text-mute">Last notification to this site: {ago(aud.lastSentAt)}.</p>}
+          <button className="btn-primary px-5 py-3" onClick={sendIt} disabled={busy || (!m.title_en && !m.title_ar) || audience === 0}>
+            <Send size={16} /> {audience === 0 ? "No subscribers for this yet" : `Send to ${num(audience)}`}
+          </button>
         </div>
       </Panel>
 
@@ -265,11 +210,12 @@ function Broadcast() {
           <p className="p-6 text-center text-sm text-mute">Nothing sent yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="text-xs uppercase tracking-wider text-mute">
                 <tr className="border-b border-ink-line/70">
                   <th className="px-5 py-3 text-start">Message</th>
                   <th className="px-3 py-3 text-start">To</th>
+                  <th className="px-3 py-3 text-start">How</th>
                   <th className="px-3 py-3 text-end">Delivered</th>
                   <th className="px-5 py-3 text-end">Sent</th>
                 </tr>
@@ -281,7 +227,13 @@ function Broadcast() {
                       <p className="truncate font-semibold">{b.title_en || b.title_ar}</p>
                       <p className="truncate text-xs text-mute">{b.body_en || b.body_ar}</p>
                     </td>
-                    <td className="px-3 py-3 text-xs">{b.site === "all" ? "Everyone" : b.site === "ai" ? "AI site" : "Trading site"}</td>
+                    <td className="px-3 py-3 text-xs">
+                      {b.site === "all" ? "Everyone" : b.site === "ai" ? "AI site" : "Trading site"}
+                      {b.topic && <span className="block text-mute">{topicLabel(b.topic)}</span>}
+                    </td>
+                    <td className="px-3 py-3 text-xs">
+                      <span className={`rounded-md border px-1.5 py-0.5 font-bold ${KIND[b.kind]?.tone ?? KIND.manual.tone}`}>{KIND[b.kind]?.label ?? "Manual"}</span>
+                    </td>
                     <td className="px-3 py-3 text-end tabular-nums">
                       {b.sent}
                       {b.failed > 0 && <span className="ms-1 text-xs text-mute">/ {b.sent + b.failed}</span>}
@@ -295,6 +247,129 @@ function Broadcast() {
         )}
       </Panel>
     </>
+  );
+}
+
+const KIND: Record<string, { label: string; tone: string }> = {
+  manual: { label: "Manual", tone: "border-ink-line text-mute" },
+  suggested: { label: "Approved", tone: "border-aq/40 text-aq-light" },
+  auto: { label: "Automatic", tone: "border-emerald-400/40 text-emerald-300" },
+};
+
+// ---------------- market move alerts (automatic) ----------------
+const MARKET_NAMES: Record<string, string> = { BTC: "Bitcoin", ETH: "Ethereum", GOLD: "Gold" };
+
+function MarketAlerts({ onSent }: { onSent: () => void }) {
+  const [st, setSt] = useState<Json | null>(null);
+  const [form, setForm] = useState<Json | null>(null);
+  const { run, busy } = useAction();
+  const load = useCallback(
+    () =>
+      run(() =>
+        api<Json>("/market").then((s) => {
+          setSt(s);
+          setForm({
+            market_alerts: s.on,
+            market_th_BTC: String(s.thresholds.BTC || ""),
+            market_th_ETH: String(s.thresholds.ETH || ""),
+            market_th_GOLD: String(s.thresholds.GOLD || ""),
+            market_cooldown_h: String(s.cooldownH),
+            market_daily_max: String(s.dailyMax),
+          });
+        }),
+      ),
+    [run],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const save = (next: Json, msg = "Saved") =>
+    run(async () => {
+      await api("/settings", send("PUT", { ...next, market_alerts: next.market_alerts ? "1" : "0" }));
+      await load();
+    }, msg);
+  const checkNow = () =>
+    run(async () => {
+      const before = st?.sentLast24h ?? 0;
+      const s = await api<Json>("/market/check", send("POST"));
+      setSt(s);
+      if (s.sentLast24h > before) onSent();
+      return s;
+    }, "Checked the markets");
+
+  const set = (k: string) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+
+  return (
+    <Panel
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Activity size={16} className="text-emerald-300" /> Market move alerts · automatic
+        </span>
+      }
+      action={st && <span className={`chip ${st.on ? "" : "opacity-60"}`}>{st.on ? "On" : "Off"}</span>}
+    >
+      {!st || !form ? (
+        <Skeleton className="h-40" />
+      ) : (
+        <div className="space-y-5">
+          <Toggle
+            checked={!!form.market_alerts}
+            onChange={(v) => {
+              setForm({ ...form, market_alerts: v });
+              save({ ...form, market_alerts: v }, v ? "Market alerts are on" : "Market alerts are off");
+            }}
+            label="Send market alerts on their own"
+            hint={`Checked every 2 minutes. When a market moves more than its level within an hour, trading visitors who follow "Market moves" (${num(st.subscribers)} now) get an alert. No approval needed.`}
+          />
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(st.markets as Json[]).map((mk) => {
+              const hit = mk.pct !== null && mk.threshold > 0 && Math.abs(mk.pct) >= mk.threshold;
+              return (
+                <div key={mk.id} className={`rounded-xl border p-3 ${hit ? "border-amber-400/50 bg-amber-500/5" : "border-ink-line bg-ink/60"}`}>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-bold">{MARKET_NAMES[mk.id] ?? mk.id}</p>
+                    {mk.pct === null ? (
+                      <span className="text-xs text-mute">no data</span>
+                    ) : (
+                      <span className={`inline-flex items-center gap-1 text-sm font-bold tabular-nums ${mk.pct >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                        {mk.pct >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                        {mk.pct >= 0 ? "+" : ""}
+                        {mk.pct.toFixed(2)}%
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-mute">last hour{mk.lastAlertAt ? ` · last alert ${ago(mk.lastAlertAt)}` : ""}</p>
+                  <p className="mb-2 truncate text-[11px] text-mute">{mk.bot ? `Mentions your bot: ${mk.bot}` : "No bot for this market yet"}</p>
+                  <Field label="Alert at ± %">
+                    <input className="input py-2" type="number" min="0.1" step="0.1" value={form[`market_th_${mk.id}`]} onChange={set(`market_th_${mk.id}`)} />
+                  </Field>
+                </div>
+              );
+            })}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Wait between alerts for the same market" hint="Hours. Stops a choppy market from sending alert after alert.">
+              <input className="input py-2" type="number" min="1" max="72" value={form.market_cooldown_h} onChange={set("market_cooldown_h")} />
+            </Field>
+            <Field label="Most alerts in 24 hours" hint={`All markets together. ${st.sentLast24h} sent in the last 24 hours.`}>
+              <input className="input py-2" type="number" min="1" max="20" value={form.market_daily_max} onChange={set("market_daily_max")} />
+            </Field>
+          </div>
+          <p className="text-xs text-mute">
+            Example: “📉 Gold down 1.6% in the last hour. Now at $2,684.20. Our Gold Scalper bot trades gold: see it in the Bot Vault. Not investment advice.” When a visible bot's Market field matches (XAUUSD / gold, BTC, ETH), the alert mentions it and opens the Bot Vault; otherwise it opens the live chart. Arabic visitors get it in Arabic.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary px-4 py-2.5 text-xs" onClick={() => save(form)} disabled={busy}>
+              <Save size={14} /> Save levels
+            </button>
+            <button className="btn-ghost px-4 py-2.5 text-xs" onClick={checkNow} disabled={busy}>
+              <RefreshCw size={14} /> Check now
+            </button>
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }
 
@@ -355,13 +430,21 @@ function InboxPanel({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange:
 }
 
 export function Notifications({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange: () => void }) {
+  const [status, setStatus] = useState<Json | null>(null);
+  const [history, setHistory] = useState<Json[] | null>(null);
+  const { run } = useAction();
+  const load = useCallback(() => run(() => Promise.all([api<Json>("/push/status").then(setStatus), api<Json[]>("/broadcasts").then(setHistory)])), [run]);
+  useEffect(() => {
+    load();
+  }, [load]);
   return (
     <div className="space-y-5">
       <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
         <DeviceAlerts />
         <InboxPanel onOpen={onOpen} onChange={onChange} />
       </div>
-      <Broadcast />
+      <MarketAlerts onSent={load} />
+      <Broadcast history={history} status={status} reload={load} />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { isTab, TABS, type Go, type TabId } from "./nav";
 import { InboxList, Notifications } from "./Notifications";
 import { Overview } from "./Overview";
 import { Prices } from "./Prices";
+import { Services } from "./Services";
 import { Settings } from "./Settings";
 
 function Login({ onDone }: { onDone: () => void }) {
@@ -293,6 +294,7 @@ function AdminApp() {
         {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} onCount={refreshSummary} />}
         {tab === "chats" && <Chats openId={params.get("chat") ?? undefined} />}
         {tab === "bots" && <Bots />}
+        {tab === "services" && <Services />}
         {tab === "prices" && <Prices />}
         {tab === "notifications" && <Notifications onOpen={openNotification} onChange={refreshSummary} />}
         {tab === "settings" && <Settings />}

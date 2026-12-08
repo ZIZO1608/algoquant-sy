@@ -53,7 +53,8 @@ Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ 
 - **Overview:** page views, visitors, leads, chats, Orbex clicks and practice trades, each compared with the previous period; traffic chart; conversion rates; latest leads; top pages, sites, referrers, countries, devices and languages
 - **Leads:** a small CRM. Status (New → Contacted → Qualified → Won / Lost), private notes, search, filters, WhatsApp / email / call buttons, CSV export (opens in Excel with Arabic intact)
 - **Algo chats:** search every conversation, read it, delete it
-- **Bots:** cards with image preview, show/hide in one click, edit in a dialog
+- **Bots:** cards with image preview, show/hide in one click, edit in a dialog, optional results (profit, win rate, drawdown)
+- **AI services:** add new services to the AI site pages (shown with a "New" tag for 30 days)
 - **Prices:** grouped by service type, with an unsaved-changes bar
 - **Notifications:** phone alerts for you, the inbox, and push messages to visitors (see below)
 - **Settings:** Orbex link, contact details, AI model, database backup download
@@ -73,6 +74,20 @@ Built on standard Web Push, so no app store and no extra service.
 **Push messages to visitors**
 - Visitors turn notifications on from the bell in the site header (same iPhone rule: Home Screen app).
 - In **Notifications → Send a push notification to visitors**, write the title and message in English and/or Arabic, choose the site and the page it opens, and send. Each visitor gets their language. Sent messages and delivery counts are listed underneath.
+
+**Topics.** In the bell menu, visitors choose what they follow. Trading: *New bots*, *Bot results*, *Market moves*. AI: *New services*, *Prices & offers*. Unticking everything turns notifications off. Subscriptions made before topics existed follow everything.
+
+**Ask first: drafts after a change.** When you save one of these, a "Tell your visitors?" window opens with the notification already written in English and Arabic. Edit it if you like, then **Send** or **Skip**. Nothing goes out unless you press Send.
+- a new bot that shows on the site, or a hidden bot switched on → *New bots*
+- new or changed bot results (profit %, win rate, max drawdown, period, under **Bots → Results**) → *Bot results*
+- a price set or changed under **Prices** (clearing a price is not announced) → *Prices & offers*
+- a new service under **AI services** → *New services*
+
+Other edits (typos, images, order) never ask. The window warns you if that site already got a notification in the last 6 hours.
+
+**Automatic: market move alerts.** Every 2 minutes the server reads the last hour of BTC, ETH and gold (PAXG) from Binance's public market data. When one moves past its level (defaults: BTC ±3%, ETH ±4%, gold ±1.5%), visitors who follow *Market moves* get an alert such as "📉 Gold down 1.6% in the last hour. Now at $2,684.20. Our Gold Scalper bot trades gold: see it in the Bot Vault. Not investment advice." The bot is mentioned only when a visible bot's Market field matches (XAUUSD/gold, BTC, ETH); otherwise the alert opens the live chart. Each market waits 6 hours before alerting again, with at most 3 alerts per 24 hours in total. Change all of this, or switch it off, under **Notifications → Market move alerts**. Set `MARKET_ALERTS=off` to disable the watcher on a server (e.g. a staging copy).
+
+**Sent notifications** lists everything, marked *Manual*, *Approved* (a draft you sent) or *Automatic*.
 
 The keys that sign push messages (VAPID) are created on first start and kept in the database, so keep `/data` on a volume. To pin your own, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`). Changing keys means everyone has to turn notifications on again.
 

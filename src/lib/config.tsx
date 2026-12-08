@@ -9,6 +9,22 @@ export type Bot = {
   desc_ar: string;
   file_url: string;
   image_url: string;
+  profit_pct: number | null;
+  win_rate: number | null;
+  max_dd: number | null;
+  results_period: string;
+};
+/** A service added from the admin. Its price is in `prices` under svc_<id>. */
+export type Service = {
+  id: number;
+  category: "agents" | "systems" | "websites" | "automations";
+  title_en: string;
+  title_ar: string;
+  tag_en: string;
+  tag_ar: string;
+  desc_en: string;
+  desc_ar: string;
+  created_at: string;
 };
 export type Price = { key: string; value_en: string; value_ar: string };
 export type PublicConfig = {
@@ -19,6 +35,7 @@ export type PublicConfig = {
   practiceTrades: number;
   bots: Bot[];
   prices: Record<string, Price>;
+  services: Service[];
 };
 
 const fallback: PublicConfig = {
@@ -29,6 +46,7 @@ const fallback: PublicConfig = {
   practiceTrades: 4,
   bots: [],
   prices: {},
+  services: [],
 };
 
 const Ctx = createContext<PublicConfig>(fallback);
@@ -38,7 +56,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetch("/api/public/config")
       .then((r) => (r.ok ? r.json() : fallback))
-      .then(setCfg)
+      .then((c) => setCfg({ ...fallback, ...c }))
       .catch(() => setCfg(fallback));
   }, []);
   return <Ctx.Provider value={cfg}>{children}</Ctx.Provider>;

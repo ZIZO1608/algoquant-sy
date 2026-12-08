@@ -128,7 +128,38 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS leads_status ON leads (status);
+-- Extra services for the AI site, added from the admin (the built-in ones live in src/content/ai.ts).
+CREATE TABLE IF NOT EXISTS services (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL CHECK (category IN ('agents', 'systems', 'websites', 'automations')),
+  title_en TEXT NOT NULL DEFAULT '',
+  title_ar TEXT NOT NULL DEFAULT '',
+  tag_en TEXT NOT NULL DEFAULT '',
+  tag_ar TEXT NOT NULL DEFAULT '',
+  desc_en TEXT NOT NULL DEFAULT '',
+  desc_ar TEXT NOT NULL DEFAULT '',
+  price_en TEXT NOT NULL DEFAULT '',
+  price_ar TEXT NOT NULL DEFAULT '',
+  visible INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
 `);
+
+// Topics a visitor follows: 'all' (everything on their site, also every subscription made before topics existed),
+// or a comma list such as 'bots,market'.
+addColumn("push_subs", "topics", "topics TEXT NOT NULL DEFAULT 'all'");
+// Bot results, shown on the bot card and announced to visitors who follow "Bot results".
+addColumn("bots", "profit_pct", "profit_pct REAL");
+addColumn("bots", "win_rate", "win_rate REAL");
+addColumn("bots", "max_dd", "max_dd REAL");
+addColumn("bots", "results_period", "results_period TEXT NOT NULL DEFAULT ''");
+addColumn("bots", "results_at", "results_at TEXT");
+// manual = written in the admin, suggested = drafted after a change and approved, auto = market alert
+addColumn("broadcasts", "topic", "topic TEXT NOT NULL DEFAULT ''");
+addColumn("broadcasts", "kind", "kind TEXT NOT NULL DEFAULT 'manual'");
+addColumn("broadcasts", "ref", "ref TEXT NOT NULL DEFAULT ''");
+db.exec("CREATE INDEX IF NOT EXISTS broadcasts_kind ON broadcasts (kind, ref, id)");
 
 // Price slots the website shows. Empty value = "Contact us" on the site.
 const PRICE_KEYS = [
@@ -145,6 +176,13 @@ seedSetting.run("practice_trades", "4");
 seedSetting.run("email", "info@algoquant-sy.com");
 seedSetting.run("notify_lead", "1");
 seedSetting.run("notify_chat", "1");
+// Market move alerts: a push when a market moves more than this % within an hour.
+seedSetting.run("market_alerts", "1");
+seedSetting.run("market_th_BTC", "3");
+seedSetting.run("market_th_ETH", "4");
+seedSetting.run("market_th_GOLD", "1.5");
+seedSetting.run("market_cooldown_h", "6");
+seedSetting.run("market_daily_max", "3");
 
 export function getSettings() {
   return Object.fromEntries(db.prepare("SELECT key, value FROM settings").all().map((r) => [r.key, r.value]));

@@ -250,6 +250,26 @@ function Bots() {
                   </div>
                   <h3 className="mb-2 text-lg font-bold">{b.name}</h3>
                   <p className="mb-5 text-sm leading-relaxed text-mute">{lang === "ar" ? b.desc_ar || b.desc_en : b.desc_en || b.desc_ar}</p>
+                  {b.profit_pct != null && (
+                    <dl className="mb-5 grid grid-cols-3 gap-2 rounded-xl border border-ink-line bg-white/[0.03] p-3 text-center" dir="ltr">
+                      <div>
+                        <dt className="text-[11px] text-mute">{t(l("Profit", "الربح"))}</dt>
+                        <dd className={`font-extrabold tabular-nums ${b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                          {b.profit_pct > 0 ? "+" : ""}
+                          {b.profit_pct}%
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] text-mute">{t(l("Win rate", "نسبة الربح"))}</dt>
+                        <dd className="font-extrabold tabular-nums">{b.win_rate != null ? `${b.win_rate}%` : "–"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
+                        <dd className="font-extrabold tabular-nums">{b.max_dd != null ? `${b.max_dd}%` : "–"}</dd>
+                      </div>
+                      {b.results_period && <dd className="col-span-3 text-[11px] text-mute">{b.results_period} · {t(l("past results, not a promise", "نتائج سابقة، مو وعد"))}</dd>}
+                    </dl>
+                  )}
                   <div className="mt-auto flex flex-wrap gap-2">
                     {b.file_url && (
                       <a href={b.file_url} onClick={() => track("trading", "bot_download", "/bots", { id: b.id })} className="btn-ghost px-4 py-2.5 text-xs">

@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, Check, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Sparkles } from "lucide-react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Select } from "../../components/Select";
 import { Shell, type NavItem } from "../../components/Shell";
@@ -12,7 +12,7 @@ import { ProcessTimeline } from "./ProcessTimeline";
 import { QuoteForm } from "./QuoteForm";
 import { ServicesMarquee } from "./ServicesMarquee";
 import { agents, core, launch, reach, serviceGroups, socialPoints, type Item } from "../../content/ai";
-import { useConfig } from "../../lib/config";
+import { useConfig, type Service } from "../../lib/config";
 import { l, useI18n } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
 import { track } from "../../lib/track";
@@ -27,7 +27,7 @@ const nav: NavItem[] = [
   { to: "/contact", label: l("Contact", "تواصل") },
 ];
 
-function ItemCard({ item, i }: { item: Item; i: number }) {
+function ItemCard({ item, i, quote = item.key, isNew = false }: { item: Item; i: number; quote?: string; isNew?: boolean }) {
   const { t } = useI18n();
   const Icon = item.icon;
   return (
@@ -36,15 +36,49 @@ function ItemCard({ item, i }: { item: Item; i: number }) {
         <div className="mb-5 grid h-12 w-12 place-items-center rounded-xl border border-aq/40 bg-gradient-to-br from-aq/25 to-aq/5 text-aq-light icon-tile">
           <Icon size={22} />
         </div>
-        {item.tag && <span className="chip mb-3 self-start">{t(item.tag)}</span>}
+        {(item.tag || isNew) && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {isNew && <span className="chip border-emerald-400/40 bg-emerald-500/10 text-emerald-300">{t(l("New", "جديد"))}</span>}
+            {item.tag && <span className="chip">{t(item.tag)}</span>}
+          </div>
+        )}
         <h3 className="mb-2 text-lg font-bold">{t(item.name)}</h3>
         <p className="mb-5 text-sm leading-relaxed text-mute">{t(item.desc)}</p>
         <PriceTag k={item.key} />
-        <Link to={`/contact?service=${item.key}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+        <Link to={`/contact?service=${quote}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
           <RollText text={t(l("Get a quote", "اطلب عرض سعر"))} /> <ArrowRight size={15} className="rtl:rotate-180" />
         </Link>
       </SpotCard>
     </Reveal>
+  );
+}
+
+const NEW_FOR_MS = 30 * 864e5;
+const both = (en: string, ar: string) => l(en || ar, ar || en);
+
+/** Services added from the admin, shown after the built-in cards of the same page. */
+function AddedServices({ category, offset }: { category: Service["category"]; offset: number }) {
+  const { services } = useConfig();
+  return (
+    <>
+      {services
+        .filter((s) => s.category === category)
+        .map((s, i) => (
+          <ItemCard
+            key={`svc_${s.id}`}
+            i={offset + i}
+            quote={category}
+            isNew={Date.now() - new Date(s.created_at).getTime() < NEW_FOR_MS}
+            item={{
+              key: `svc_${s.id}`,
+              icon: Sparkles,
+              name: both(s.title_en, s.title_ar),
+              tag: s.tag_en || s.tag_ar ? both(s.tag_en, s.tag_ar) : undefined,
+              desc: both(s.desc_en, s.desc_ar),
+            }}
+          />
+        ))}
+    </>
   );
 }
 
@@ -200,6 +234,7 @@ function Agents() {
         {agents.map((a, i) => (
           <ItemCard key={a.key} item={a} i={i} />
         ))}
+        <AddedServices category="agents" offset={agents.length} />
       </section>
       <IncludedStrip
         items={[l("Your brand voice", "أسلوب علامتك"), l("Arabic & English", "عربي وإنكليزي"), l("Lead capture", "جمع العملاء"), l("Conversation dashboard", "لوحة المحادثات")]}
@@ -284,6 +319,7 @@ function Systems() {
           {core.map((c, i) => (
             <ItemCard key={c.key} item={c} i={i} />
           ))}
+          <AddedServices category="systems" offset={core.length} />
         </div>
         <DashboardMock />
       </section>
@@ -304,6 +340,7 @@ function Websites() {
         {launch.map((c, i) => (
           <ItemCard key={c.key} item={c} i={i} />
         ))}
+        <AddedServices category="websites" offset={launch.length} />
       </section>
       <CtaBand service="websites" />
     </>
@@ -325,6 +362,7 @@ function Automations() {
           {reach.map((c, i) => (
             <ItemCard key={c.key} item={c} i={i} />
           ))}
+          <AddedServices category="automations" offset={reach.length} />
         </div>
       </section>
       <section className="wrap mt-20">

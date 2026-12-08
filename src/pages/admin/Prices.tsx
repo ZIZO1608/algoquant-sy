@@ -2,6 +2,7 @@ import { RotateCcw, Save } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Panel, Skeleton, useAction } from "./kit";
 import { api, send, type Json } from "./lib";
+import { PushPrompt, type PushDraft } from "./push";
 
 const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
@@ -47,6 +48,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
 export function Prices() {
   const [saved, setSaved] = useState<Record<string, Json> | null>(null);
   const [rows, setRows] = useState<Record<string, Json>>({});
+  const [prompt, setPrompt] = useState<PushDraft | null>(null);
   const { run, busy } = useAction();
   useEffect(() => {
     run(() =>
@@ -62,8 +64,9 @@ export function Prices() {
   const set = (key: string, field: "value_en" | "value_ar", v: string) => setRows((r) => ({ ...r, [key]: { ...(r[key] ?? { key, value_en: "", value_ar: "" }), [field]: v } }));
   const save = () =>
     run(async () => {
-      await api("/prices", send("PUT", Object.values(rows)));
+      const res = await api<Json>("/prices", send("PUT", Object.values(rows)));
       setSaved(rows);
+      if (res.push) setPrompt(res.push);
     }, "Prices saved");
 
   if (!saved) return <Skeleton className="h-96" />;
@@ -105,6 +108,7 @@ export function Prices() {
           </button>
         </div>
       </div>
+      <PushPrompt draft={prompt} onClose={() => setPrompt(null)} />
     </div>
   );
 }

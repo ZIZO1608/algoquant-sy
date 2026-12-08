@@ -1,13 +1,21 @@
-import { Bot, Download, ImageOff, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Bot, Download, ImageOff, Pencil, Plus, Save, Trash2, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Empty, Field, Modal, Skeleton, Toggle, useAction } from "./kit";
 import { api, send, type Json } from "./lib";
+import { PushPrompt, type PushDraft } from "./push";
 
-const emptyBot = { name: "", platform: "MQL5", market: "", desc_en: "", desc_ar: "", file_url: "", image_url: "", visible: true, sort: 0 };
+const emptyBot = {
+  name: "", platform: "MQL5", market: "", desc_en: "", desc_ar: "", file_url: "", image_url: "", visible: true, sort: 0,
+  profit_pct: "", win_rate: "", max_dd: "", results_period: "",
+};
+/** Numbers come back as null when empty; the form works with strings. */
+const toForm = (b: Json) => ({ ...b, visible: !!b.visible, profit_pct: b.profit_pct ?? "", win_rate: b.win_rate ?? "", max_dd: b.max_dd ?? "", results_period: b.results_period ?? "" });
+const signed = (n: number) => `${n > 0 ? "+" : ""}${n}%`;
 
 export function Bots() {
   const [bots, setBots] = useState<Json[] | null>(null);
   const [edit, setEdit] = useState<Json | null>(null);
+  const [prompt, setPrompt] = useState<PushDraft | null>(null);
   const { run, busy } = useAction();
   const load = useCallback(() => run(() => api<Json[]>("/bots").then(setBots)), [run]);
   useEffect(() => {
@@ -17,14 +25,11 @@ export function Bots() {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!edit) return;
-    const ok = await run(async () => {
-      if (edit.id) await api(`/bots/${edit.id}`, send("PUT", edit));
-      else await api("/bots", send("POST", edit));
-      return true;
-    }, "Bot saved");
-    if (ok) {
+    const res = await run(() => (edit.id ? api<Json>(`/bots/${edit.id}`, send("PUT", edit)) : api<Json>("/bots", send("POST", edit))), "Bot saved");
+    if (res) {
       setEdit(null);
       load();
+      if (res.push) setPrompt(res.push);
     }
   };
   const del = (b: Json) => {
@@ -33,7 +38,9 @@ export function Bots() {
   };
   const toggle = (b: Json) => {
     setBots((bs) => bs?.map((x) => (x.id === b.id ? { ...x, visible: b.visible ? 0 : 1 } : x)) ?? null);
-    run(() => api(`/bots/${b.id}`, send("PUT", { ...b, visible: !b.visible })), b.visible ? "Hidden from the site" : "Now showing on the site");
+    run(() => api<Json>(`/bots/${b.id}`, send("PUT", { ...toForm(b), visible: !b.visible })), b.visible ? "Hidden from the site" : "Now showing on the site").then(
+      (res) => res?.push && setPrompt(res.push),
+    );
   };
   const set = (k: string) => (e: { target: { value: string } }) => setEdit({ ...edit, [k]: e.target.value });
 
@@ -81,6 +88,14 @@ export function Bots() {
                 <p className="font-bold">{b.name}</p>
                 <p className="text-xs text-mute">{b.market || "Any market"} · order {b.sort}</p>
                 <p className="mt-2 line-clamp-2 text-sm text-[#c9d7ea]">{b.desc_en || b.desc_ar || "No description yet."}</p>
+                {b.profit_pct != null && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-mute">
+                    <TrendingUp size={13} className={b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"} />
+                    <b className={b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"}>{signed(b.profit_pct)}</b>
+                    {b.results_period && <span>· {b.results_period}</span>}
+                    {b.win_rate != null && <span>· win {b.win_rate}%</span>}
+                  </p>
+                )}
                 <div className="mt-auto flex items-center gap-1 pt-4">
                   <label className="me-auto inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-mute">
                     <input type="checkbox" checked={!!b.visible} onChange={() => toggle(b)} className="h-4 w-4 accent-[#089bfb]" /> Show on site
@@ -90,7 +105,7 @@ export function Bots() {
                       <Download size={16} />
                     </a>
                   )}
-                  <button className="grid h-9 w-9 place-items-center rounded-lg text-aq-light hover:bg-aq/10" onClick={() => setEdit({ ...b, visible: !!b.visible })} aria-label="Edit">
+                  <button className="grid h-9 w-9 place-items-center rounded-lg text-aq-light hover:bg-aq/10" onClick={() => setEdit(toForm(b))} aria-label="Edit">
                     <Pencil size={16} />
                   </button>
                   <button className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-rose-500/10 hover:text-rose-300" onClick={() => del(b)} aria-label="Delete">
@@ -137,6 +152,24 @@ export function Bots() {
               </Field>
             </div>
             {edit.image_url && <img src={edit.image_url} alt="Preview" className="max-h-48 rounded-xl border border-ink-line object-contain" />}
+            <fieldset className="rounded-2xl border border-ink-line p-4">
+              <legend className="px-1 text-xs font-bold uppercase tracking-wider text-mute">Results (optional)</legend>
+              <div className="grid gap-4 sm:grid-cols-4">
+                <Field label="Profit %">
+                  <input className="input py-2" type="number" step="0.01" dir="ltr" value={edit.profit_pct} onChange={set("profit_pct")} placeholder="12.4" />
+                </Field>
+                <Field label="Win rate %">
+                  <input className="input py-2" type="number" step="0.01" min="0" max="100" dir="ltr" value={edit.win_rate} onChange={set("win_rate")} placeholder="68" />
+                </Field>
+                <Field label="Max drawdown %">
+                  <input className="input py-2" type="number" step="0.01" min="0" dir="ltr" value={edit.max_dd} onChange={set("max_dd")} placeholder="6.1" />
+                </Field>
+                <Field label="Period">
+                  <input className="input py-2" dir="ltr" maxLength={40} value={edit.results_period} onChange={set("results_period")} placeholder="Nov 2026" />
+                </Field>
+              </div>
+              <p className="mt-2 text-xs text-mute">Shown on the bot card. When you change them, you'll be asked whether to notify visitors who follow bot results.</p>
+            </fieldset>
             <div className="grid items-end gap-4 sm:grid-cols-[1fr_140px]">
               <Toggle checked={!!edit.visible} onChange={(v) => setEdit({ ...edit, visible: v })} label="Show on website" hint="Hidden bots stay saved here." />
               <Field label="Order">
@@ -154,6 +187,7 @@ export function Bots() {
           </form>
         )}
       </Modal>
+      <PushPrompt draft={prompt} onClose={() => setPrompt(null)} />
     </div>
   );
 }

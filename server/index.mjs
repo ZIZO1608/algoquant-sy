@@ -9,6 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db, getSettings, setSetting } from "./db.mjs";
 import { notifyAdmin, parseSubscription, removeSubscription, saveSubscription, sendToRows, vapidKeys } from "./push.mjs";
+import {
+  checkMarkets, cleanTopics, deliver, draftBotResults, draftNewBot, draftNewService, draftPrices, lastSentAt, marketStatus,
+  siteOfTopic, startMarketWatch, subscribersFor, topicCounts,
+} from "./autopush.mjs";
 import { buildSystemPrompt } from "./prompt.mjs";
 import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
 import { isEmail, sendLeadEmails } from "./mail.mjs";
@@ -89,9 +93,17 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 app.get("/api/public/config", (c) => {
   const s = getSettings();
   const bots = db
-    .prepare("SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url FROM bots WHERE visible = 1 ORDER BY sort, id")
+    .prepare(
+      "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period FROM bots WHERE visible = 1 ORDER BY sort, id",
+    )
     .all();
   const prices = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
+  const services = db
+    .prepare("SELECT id, category, title_en, title_ar, tag_en, tag_ar, desc_en, desc_ar, created_at FROM services WHERE visible = 1 ORDER BY sort, id")
+    .all();
+  // added services use the same price display as the built-in ones, under the key svc_<id>
+  for (const r of db.prepare("SELECT id, price_en, price_ar FROM services WHERE visible = 1").all())
+    prices[`svc_${r.id}`] = { key: `svc_${r.id}`, value_en: r.price_en, value_ar: r.price_ar };
   return c.json({
     orbexReady: Boolean(s.orbex_referral_url),
     whatsapp: s.whatsapp || "+963 984 623 568",
@@ -100,6 +112,7 @@ app.get("/api/public/config", (c) => {
     practiceTrades: Number(s.practice_trades || 4),
     bots,
     prices,
+    services,
   });
 });
 
@@ -320,12 +333,25 @@ app.post("/api/push/subscribe", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const sub = parseSubscription(b.subscription);
   if (!sub) return c.json({ error: "invalid subscription" }, 400);
-  saveSubscription(sub, "visitor", {
-    site: ["ai", "trading"].includes(b.site) ? b.site : siteOf(c),
-    lang: b.lang === "ar" ? "ar" : "en",
-    device: clean(b.device, 16),
-  });
+  const site = ["ai", "trading"].includes(b.site) ? b.site : siteOf(c);
+  saveSubscription(sub, "visitor", { site, lang: b.lang === "ar" ? "ar" : "en", device: clean(b.device, 16) });
+  db.prepare("UPDATE push_subs SET topics = ? WHERE endpoint = ? AND audience = 'visitor'").run(cleanTopics(site, b.topics), sub.endpoint);
   return c.json({ ok: true });
+});
+// What this browser follows. The endpoint is the browser's own secret, so it doubles as the key.
+app.post("/api/push/me", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const row = db.prepare("SELECT site, topics FROM push_subs WHERE endpoint = ? AND audience = 'visitor'").get(clean(b.endpoint, 1000));
+  return c.json(row ? { subscribed: true, site: row.site, topics: row.topics } : { subscribed: false });
+});
+app.post("/api/push/topics", async (c) => {
+  if (limited(`push-topics:${ipOf(c)}`, 60, 60 * 60_000)) return c.json({ error: "slow down" }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const row = db.prepare("SELECT id, site FROM push_subs WHERE endpoint = ? AND audience = 'visitor'").get(clean(b.endpoint, 1000));
+  if (!row) return c.json({ error: "not subscribed" }, 404);
+  const topics = cleanTopics(row.site, b.topics);
+  db.prepare("UPDATE push_subs SET topics = ? WHERE id = ?").run(topics, row.id);
+  return c.json({ ok: true, topics });
 });
 app.post("/api/push/unsubscribe", async (c) => {
   const b = await c.req.json().catch(() => ({}));
@@ -375,7 +401,10 @@ admin.get("/summary", (c) =>
 );
 
 // ----- settings -----
-const SETTING_KEYS = ["orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat"];
+const SETTING_KEYS = [
+  "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat",
+  "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
+];
 admin.get("/settings", (c) => {
   const s = getSettings();
   return c.json(Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])));
@@ -396,6 +425,8 @@ admin.put("/settings", async (c) => {
 
 // ----- bots -----
 admin.get("/bots", (c) => c.json(db.prepare("SELECT * FROM bots ORDER BY sort, id").all()));
+/** A number with up to 2 decimals, or null when empty. */
+const optNum = (v) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
 const botFields = (b) => ({
   name: clean(b.name, 120),
   platform: b.platform === "MQL4" ? "MQL4" : "MQL5",
@@ -406,26 +437,42 @@ const botFields = (b) => ({
   image_url: clean(b.image_url, 500),
   visible: b.visible ? 1 : 0,
   sort: Number.isFinite(Number(b.sort)) ? Number(b.sort) : 0,
+  profit_pct: optNum(b.profit_pct),
+  win_rate: optNum(b.win_rate),
+  max_dd: optNum(b.max_dd),
+  results_period: clean(b.results_period, 40),
 });
+const RESULT_KEYS = ["profit_pct", "win_rate", "max_dd", "results_period"];
 admin.post("/bots", async (c) => {
   const f = botFields(await c.req.json().catch(() => ({})));
   if (!f.name) return c.json({ error: "name is required" }, 400);
   const r = db
     .prepare(
-      "INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, created_at) VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @created_at)",
+      `INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, created_at)
+       VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @profit_pct, @win_rate, @max_dd, @results_period, @results_at, @created_at)`,
     )
-    .run({ ...f, created_at: now() });
+    .run({ ...f, results_at: f.profit_pct != null ? now() : null, created_at: now() });
   audit(c, "bot.create", f.name);
-  return c.json({ id: r.lastInsertRowid });
+  // a new bot that shows on the site: offer to tell visitors
+  return c.json({ id: r.lastInsertRowid, push: f.visible ? draftNewBot(f) : null });
 });
 admin.put("/bots/:id", async (c) => {
+  const id = Number(c.req.param("id"));
   const f = botFields(await c.req.json().catch(() => ({})));
   if (!f.name) return c.json({ error: "name is required" }, 400);
+  const old = db.prepare("SELECT * FROM bots WHERE id = ?").get(id);
+  if (!old) return c.json({ error: "not found" }, 404);
+  const resultsChanged = RESULT_KEYS.some((k) => (old[k] ?? null) !== (f[k] ?? null) && !(k === "results_period" && !old[k] && !f[k]));
   db.prepare(
-    "UPDATE bots SET name=@name, platform=@platform, market=@market, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url, visible=@visible, sort=@sort WHERE id=@id",
-  ).run({ ...f, id: Number(c.req.param("id")) });
+    `UPDATE bots SET name=@name, platform=@platform, market=@market, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url,
+       visible=@visible, sort=@sort, profit_pct=@profit_pct, win_rate=@win_rate, max_dd=@max_dd, results_period=@results_period, results_at=@results_at WHERE id=@id`,
+  ).run({ ...f, results_at: resultsChanged ? now() : old.results_at, id });
   audit(c, "bot.update", f.name);
-  return c.json({ ok: true });
+  // Offer a notification only for news: the bot just went live, or it has new results. Other edits stay quiet.
+  let push = null;
+  if (f.visible && !old.visible) push = draftNewBot(f);
+  else if (f.visible && resultsChanged && f.profit_pct != null) push = draftBotResults(f);
+  return c.json({ ok: true, push });
 });
 admin.delete("/bots/:id", (c) => {
   const bot = db.prepare("SELECT name FROM bots WHERE id = ?").get(Number(c.req.param("id")));
@@ -438,6 +485,7 @@ admin.delete("/bots/:id", (c) => {
 admin.get("/prices", (c) => c.json(db.prepare("SELECT * FROM prices ORDER BY key").all()));
 admin.put("/prices", async (c) => {
   const rows = await c.req.json().catch(() => []);
+  const before = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
   const up = db.prepare(
     "INSERT INTO prices (key, value_en, value_ar) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value_en = excluded.value_en, value_ar = excluded.value_ar",
   );
@@ -445,6 +493,59 @@ admin.put("/prices", async (c) => {
     for (const r of Array.isArray(rows) ? rows : []) if (r?.key) up.run(clean(r.key, 60), clean(r.value_en, 80), clean(r.value_ar, 80));
   })();
   audit(c, "prices.update");
+  // prices that were set or changed (a cleared price is not news)
+  const changes = (Array.isArray(rows) ? rows : [])
+    .map((r) => ({ key: clean(r?.key, 60), value_en: clean(r?.value_en, 80), value_ar: clean(r?.value_ar, 80) }))
+    .filter((r) => r.key && (r.value_en || r.value_ar))
+    .filter((r) => r.value_en !== (before[r.key]?.value_en ?? "") || r.value_ar !== (before[r.key]?.value_ar ?? ""));
+  return c.json({ ok: true, push: changes.length ? draftPrices(changes) : null });
+});
+
+// ----- AI services added from the admin -----
+const SERVICE_CATEGORIES = ["agents", "systems", "websites", "automations"];
+const serviceFields = (b) => ({
+  category: SERVICE_CATEGORIES.includes(b.category) ? b.category : "agents",
+  title_en: clean(b.title_en, 80),
+  title_ar: clean(b.title_ar, 80),
+  tag_en: clean(b.tag_en, 60),
+  tag_ar: clean(b.tag_ar, 60),
+  desc_en: clean(b.desc_en, 600),
+  desc_ar: clean(b.desc_ar, 600),
+  price_en: clean(b.price_en, 80),
+  price_ar: clean(b.price_ar, 80),
+  visible: b.visible ? 1 : 0,
+  sort: Number.isFinite(Number(b.sort)) ? Number(b.sort) : 0,
+});
+admin.get("/services", (c) => c.json(db.prepare("SELECT * FROM services ORDER BY category, sort, id").all()));
+admin.post("/services", async (c) => {
+  const f = serviceFields(await c.req.json().catch(() => ({})));
+  if (!f.title_en && !f.title_ar) return c.json({ error: "Write a name in English or Arabic." }, 400);
+  const r = db
+    .prepare(
+      `INSERT INTO services (category, title_en, title_ar, tag_en, tag_ar, desc_en, desc_ar, price_en, price_ar, visible, sort, created_at)
+       VALUES (@category, @title_en, @title_ar, @tag_en, @tag_ar, @desc_en, @desc_ar, @price_en, @price_ar, @visible, @sort, @created_at)`,
+    )
+    .run({ ...f, created_at: now() });
+  audit(c, "service.create", f.title_en || f.title_ar);
+  return c.json({ id: r.lastInsertRowid, push: f.visible ? draftNewService(f) : null });
+});
+admin.put("/services/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  const f = serviceFields(await c.req.json().catch(() => ({})));
+  if (!f.title_en && !f.title_ar) return c.json({ error: "Write a name in English or Arabic." }, 400);
+  const old = db.prepare("SELECT visible FROM services WHERE id = ?").get(id);
+  if (!old) return c.json({ error: "not found" }, 404);
+  db.prepare(
+    `UPDATE services SET category=@category, title_en=@title_en, title_ar=@title_ar, tag_en=@tag_en, tag_ar=@tag_ar, desc_en=@desc_en,
+       desc_ar=@desc_ar, price_en=@price_en, price_ar=@price_ar, visible=@visible, sort=@sort WHERE id=@id`,
+  ).run({ ...f, id });
+  audit(c, "service.update", f.title_en || f.title_ar);
+  return c.json({ ok: true, push: f.visible && !old.visible ? draftNewService(f) : null });
+});
+admin.delete("/services/:id", (c) => {
+  const s = db.prepare("SELECT title_en, title_ar FROM services WHERE id = ?").get(Number(c.req.param("id")));
+  db.prepare("DELETE FROM services WHERE id = ?").run(Number(c.req.param("id")));
+  if (s) audit(c, "service.delete", s.title_en || s.title_ar);
   return c.json({ ok: true });
 });
 
@@ -574,6 +675,7 @@ admin.get("/push/status", (c) =>
       total: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor'").get().n,
       bySite: db.prepare("SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY site").all(),
       byLang: db.prepare("SELECT lang, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY lang").all(),
+      byTopic: topicCounts(),
     },
   }),
 );
@@ -608,32 +710,38 @@ admin.get("/broadcasts", (c) => c.json(db.prepare("SELECT * FROM broadcasts ORDE
 admin.post("/broadcasts", async (c) => {
   if (limited("broadcast", 10, 60 * 60_000)) return c.json({ error: "Too many broadcasts this hour." }, 429);
   const b = await c.req.json().catch(() => ({}));
+  const topic = siteOfTopic(b.topic) ? b.topic : "";
   const m = {
     title_en: clean(b.title_en, 80),
     title_ar: clean(b.title_ar, 80),
     body_en: clean(b.body_en, 240),
     body_ar: clean(b.body_ar, 240),
     url: clean(b.url, 300) || "/",
-    site: ["ai", "trading"].includes(b.site) ? b.site : "all",
+    // a topic belongs to one site, so it decides where the message goes
+    site: topic ? siteOfTopic(topic) : ["ai", "trading"].includes(b.site) ? b.site : "all",
+    topic,
+    kind: b.kind === "suggested" ? "suggested" : "manual",
   };
   if (!m.title_en && !m.title_ar) return c.json({ error: "Write a title in English or Arabic." }, 400);
   // links must stay on our own sites
   if (!m.url.startsWith("/") || m.url.startsWith("//")) return c.json({ error: "The link must be a path on the site, like /bots" }, 400);
-  const rows = db
-    .prepare(`SELECT * FROM push_subs WHERE audience = 'visitor' ${m.site === "all" ? "" : "AND site = ?"}`)
-    .all(...(m.site === "all" ? [] : [m.site]));
-  const pick = (ar, en, lang) => (lang === "ar" ? ar || en : en || ar);
-  const r = await sendToRows(rows, (row) => ({
-    title: pick(m.title_ar, m.title_en, row.lang),
-    body: pick(m.body_ar, m.body_en, row.lang),
-    url: m.url,
-    tag: `aq-broadcast-${Date.now()}`,
-  }));
-  db.prepare(
-    "INSERT INTO broadcasts (title_en, title_ar, body_en, body_ar, url, site, sent, failed, created_at) VALUES (@title_en, @title_ar, @body_en, @body_ar, @url, @site, @sent, @failed, @created_at)",
-  ).run({ ...m, ...r, created_at: now() });
+  const r = await deliver(m);
   audit(c, "broadcast.send", `${m.title_en || m.title_ar} → ${r.sent} sent`);
   return c.json(r);
+});
+// How many visitors a message would reach, and when that site last got one.
+admin.get("/push/audience", (c) => {
+  const topic = siteOfTopic(c.req.query("topic")) ? c.req.query("topic") : "";
+  const site = topic ? siteOfTopic(topic) : ["ai", "trading"].includes(c.req.query("site")) ? c.req.query("site") : "all";
+  return c.json({ n: subscribersFor(site, topic).length, lastSentAt: site === "all" ? null : lastSentAt(site) });
+});
+
+// ----- market move alerts -----
+admin.get("/market", async (c) => c.json(await marketStatus()));
+admin.post("/market/check", async (c) => {
+  if (limited("market-check", 6, 60_000)) return c.json({ error: "slow down" }, 429);
+  await checkMarkets();
+  return c.json(await marketStatus());
 });
 
 // ----- activity log & backup -----
@@ -678,4 +786,5 @@ if (existsSync("./dist/index.html")) {
 }
 
 startBackups();
+startMarketWatch();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));
