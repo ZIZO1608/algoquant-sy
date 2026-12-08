@@ -32,6 +32,15 @@ export const faq: { q: L; a: L }[] = [
   { q: l("Is AlgoQuant giving financial advice?", "AlgoQuant بتعطي نصيحة مالية؟"), a: l("No. We provide tools, technology and education. Every trading decision is yours.", "لا. منقدّم أدوات وتكنولوجيا وتعليم. كل قرار تداول هو قرارك.") },
 ];
 
+/** Market groups for the Bot Vault filter, matched against each bot's Market field (e.g. XAUUSD, BTCUSD, EURUSD, US30). */
+export const MARKET_GROUPS: { id: string; label: L; match: RegExp }[] = [
+  { id: "gold", label: l("Gold", "الذهب"), match: /XAU|GOLD|ذهب/i },
+  { id: "crypto", label: l("Crypto", "كريبتو"), match: /BTC|\bETH|CRYPTO|بيتكوين|كريبتو/i },
+  { id: "indices", label: l("Indices", "مؤشرات"), match: /US30|US100|US500|NAS|SPX|S&P|DAX|GER|DOW|INDEX|مؤشر/i },
+  { id: "forex", label: l("Forex", "عملات"), match: /(EUR|GBP|USD|JPY|CHF|AUD|CAD|NZD){2}|FOREX|FX|عملات/i },
+];
+export const marketGroup = (market: string) => MARKET_GROUPS.find((g) => g.match.test(market || ""))?.id ?? "other";
+
 export const riskLine = l(
   "Trading CFDs involves a high risk of losing money. Only trade with money you can afford to lose.",
   "تداول عقود الفروقات فيه مخاطرة عالية بخسارة المال. تداول بس بالمال اللي بتقدر تتحمّل خسارته.",

@@ -1,5 +1,5 @@
 import {
-  Activity, Bell, BellOff, BellRing, CheckCheck, Inbox, MessageSquare, Megaphone, RefreshCw, Save, Send, Share, Smartphone, SquarePlus, Trash2,
+  Activity, Bell, BellOff, BellRing, CheckCheck, Clock, Inbox, MessageSquare, Megaphone, RefreshCw, Save, Send, Share, Smartphone, SquarePlus, Trash2,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -9,7 +9,7 @@ import { Empty, Field, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { blankMsg, PushComposer, useAudience, type PushMsg } from "./push";
 import { ago, api, fmt, num, send, type Json } from "./lib";
 
-const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare };
+const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare, stale: Clock };
 
 // ---------------- this device ----------------
 function DeviceAlerts() {
@@ -22,7 +22,7 @@ function DeviceAlerts() {
   const refresh = useCallback(async () => {
     const [st, s] = await Promise.all([api<Json>("/push/status"), api<Json>("/settings")]);
     setStatus(st);
-    setPrefs({ notify_lead: s.notify_lead !== "0", notify_chat: s.notify_chat !== "0" });
+    setPrefs({ notify_lead: s.notify_lead !== "0", notify_chat: s.notify_chat !== "0", notify_stale: s.notify_stale !== "0" });
     setState(await pushState(isRegistered));
   }, [isRegistered]);
   useEffect(() => {
@@ -116,6 +116,12 @@ function DeviceAlerts() {
             <div className="space-y-4 border-t border-ink-line/70 pt-5">
               <Toggle checked={prefs.notify_lead} onChange={(v) => setPref("notify_lead", v)} label="New leads" hint="Quote requests and contact form messages." />
               <Toggle checked={prefs.notify_chat} onChange={(v) => setPref("notify_chat", v)} label="New Algo chats" hint="When a visitor starts a conversation with the Algo guide." />
+              <Toggle
+                checked={prefs.notify_stale}
+                onChange={(v) => setPref("notify_stale", v)}
+                label="Leads waiting over a day"
+                hint="One reminder for each lead still marked New 24 hours after it came in. Not sent between 11 pm and 8 am."
+              />
             </div>
           )}
 
@@ -210,13 +216,14 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
           <p className="p-6 text-center text-sm text-mute">Nothing sent yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead className="text-xs uppercase tracking-wider text-mute">
                 <tr className="border-b border-ink-line/70">
                   <th className="px-5 py-3 text-start">Message</th>
                   <th className="px-3 py-3 text-start">To</th>
                   <th className="px-3 py-3 text-start">How</th>
                   <th className="px-3 py-3 text-end">Delivered</th>
+                  <th className="px-3 py-3 text-end">Opened</th>
                   <th className="px-5 py-3 text-end">Sent</th>
                 </tr>
               </thead>
@@ -237,6 +244,10 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
                     <td className="px-3 py-3 text-end tabular-nums">
                       {b.sent}
                       {b.failed > 0 && <span className="ms-1 text-xs text-mute">/ {b.sent + b.failed}</span>}
+                    </td>
+                    <td className="px-3 py-3 text-end tabular-nums">
+                      {b.clicks ?? 0}
+                      {b.sent > 0 && <span className="ms-1 text-xs text-mute">{Math.round(((b.clicks ?? 0) / b.sent) * 100)}%</span>}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3 text-end text-xs text-mute">{fmt(b.created_at)}</td>
                   </tr>

@@ -17,7 +17,7 @@ self.addEventListener("push", (event) => {
       badge: "/app/badge-96.png",
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),
-      data: { url: data.url || "/" },
+      data: { url: data.url || "/", bid: data.bid || null },
     }),
   );
 });
@@ -25,8 +25,12 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  const bid = event.notification.data?.bid;
   event.waitUntil(
     (async () => {
+      // count the open for the admin (visitor notifications only); never block opening the page on it
+      if (bid)
+        fetch("/api/push/click", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: bid }), keepalive: true }).catch(() => {});
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       // reuse an open tab of the same app (admin or site) if there is one
       const isAdmin = new URL(target).pathname.startsWith("/admin");

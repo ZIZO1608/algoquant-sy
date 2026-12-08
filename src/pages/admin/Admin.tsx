@@ -291,7 +291,7 @@ function AdminApp() {
 
       <main key={`${tab}-${reloadKey}`} className="px-4 py-6 sm:px-8 sm:py-8">
         {tab === "overview" && <Overview go={go} />}
-        {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} onCount={refreshSummary} />}
+        {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} initialStatus={params.get("status") ?? undefined} onCount={refreshSummary} />}
         {tab === "chats" && <Chats openId={params.get("chat") ?? undefined} />}
         {tab === "bots" && <Bots />}
         {tab === "services" && <Services />}

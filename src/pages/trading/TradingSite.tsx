@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
 import { ArrowRight, Bot, ChevronDown, Download } from "lucide-react";
-import { faq, journey, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
+import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { PracticeSim } from "../../components/PracticeSim";
@@ -189,11 +189,17 @@ function Practice() {
   );
 }
 
+const NEW_BOT_MS = 30 * 864e5;
+
 function Bots() {
   const { t, lang } = useI18n();
   const { bots } = useConfig();
   const [filter, setFilter] = useState<"all" | "MQL4" | "MQL5">("all");
-  const list = bots.filter((b) => filter === "all" || b.platform === filter);
+  const [market, setMarket] = useState("all");
+  // only offer the market groups that some bot actually trades
+  const groups = MARKET_GROUPS.filter((g) => bots.some((b) => marketGroup(b.market) === g.id));
+  const list = bots.filter((b) => (filter === "all" || b.platform === filter) && (market === "all" || marketGroup(b.market) === market));
+  const chip = (on: boolean) => `rounded-xl border px-4 py-2 text-sm font-bold transition ${on ? "border-aq bg-aq/15" : "border-ink-line text-mute hover:text-white"}`;
   return (
     <>
       <PageHero
@@ -202,14 +208,37 @@ function Bots() {
         lead={l("Expert Advisors for MT4 and MT5, tested and compiled before release. Run them on your Orbex MetaTrader account.", "Expert Advisors لـ MT4 و MT5، مُختبرة ومُجمّعة قبل النشر. شغّلها على حساب MetaTrader تبعك على Orbex.")}
       />
       <section className="wrap">
-        <div className="mb-6 flex gap-2">
+        <div className="mb-6 flex flex-wrap items-center gap-2">
           {(["all", "MQL4", "MQL5"] as const).map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={`rounded-xl border px-4 py-2 text-sm font-bold ${filter === f ? "border-aq bg-aq/15" : "border-ink-line text-mute"}`}>
-              {f === "all" ? t(l("All", "الكل")) : f}
+            <button key={f} onClick={() => setFilter(f)} className={chip(filter === f)} aria-pressed={filter === f}>
+              {f === "all" ? t(l("All", "الكل")) : f === "MQL4" ? "MT4" : "MT5"}
             </button>
           ))}
+          {groups.length > 1 && (
+            <>
+              <span className="mx-1 hidden h-6 w-px bg-ink-line sm:block" />
+              {[{ id: "all", label: l("All markets", "كل الأسواق") }, ...groups].map((g) => (
+                <button key={g.id} onClick={() => setMarket(g.id)} className={chip(market === g.id)} aria-pressed={market === g.id}>
+                  {t(g.label)}
+                </button>
+              ))}
+            </>
+          )}
         </div>
-        {list.length === 0 ? (
+        {list.length === 0 && bots.length > 0 ? (
+          <Reveal className="card flex flex-col items-center py-12 text-center">
+            <p className="mb-4 text-mute">{t(l("No bots match these filters yet.", "ما في بوتات بهالفلاتر لهلق."))}</p>
+            <button
+              className="btn-ghost px-4 py-2.5 text-xs"
+              onClick={() => {
+                setFilter("all");
+                setMarket("all");
+              }}
+            >
+              {t(l("Show all bots", "اعرض كل البوتات"))}
+            </button>
+          </Reveal>
+        ) : list.length === 0 ? (
           <Reveal className="card flex flex-col items-center py-16 text-center">
             <Bot size={40} className="mb-4 text-aq-light" />
             <h3 className="mb-2 text-xl font-bold">{t(l("New bots are coming soon", "بوتات جديدة جايّة قريباً"))}</h3>
@@ -230,8 +259,11 @@ function Bots() {
                   </div>
                 )}
                 <div className="flex flex-1 flex-col p-6">
-                  <div className="mb-3 flex gap-2">
-                    <span className="chip">{b.platform}</span>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {Date.now() - new Date(b.created_at).getTime() < NEW_BOT_MS && (
+                      <span className="chip border-emerald-400/40 bg-emerald-500/10 text-emerald-300">{t(l("New", "جديد"))}</span>
+                    )}
+                    <span className="chip">{b.platform === "MQL4" ? "MT4" : "MT5"}</span>
                     {b.market && (
                       <span className="chip border-ink-line bg-white/5 text-[#c9d7ea]" dir="ltr">
                         {b.market}

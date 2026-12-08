@@ -62,15 +62,10 @@ const pick = (ar, en, lang) => (lang === "ar" ? ar || en : en || ar);
 /** Sends one bilingual message, records it under Sent notifications, and returns { sent, failed }. */
 export async function deliver(m) {
   const rows = subscribersFor(m.site, m.topic || "");
-  const r = await sendToRows(rows, (row) => ({
-    title: pick(m.title_ar, m.title_en, row.lang),
-    body: pick(m.body_ar, m.body_en, row.lang),
-    url: m.url || "/",
-    tag: m.tag || `aq-${m.topic || "broadcast"}-${Date.now()}`,
-  }));
-  db.prepare(
+  // recorded first so each notification carries its id, which the phone reports back when it's tapped
+  const { lastInsertRowid: id } = db.prepare(
     `INSERT INTO broadcasts (title_en, title_ar, body_en, body_ar, url, site, topic, kind, ref, sent, failed, created_at)
-     VALUES (@title_en, @title_ar, @body_en, @body_ar, @url, @site, @topic, @kind, @ref, @sent, @failed, @created_at)`,
+     VALUES (@title_en, @title_ar, @body_en, @body_ar, @url, @site, @topic, @kind, @ref, 0, 0, @created_at)`,
   ).run({
     title_en: m.title_en || "",
     title_ar: m.title_ar || "",
@@ -81,9 +76,16 @@ export async function deliver(m) {
     topic: m.topic || "",
     kind: m.kind || "manual",
     ref: m.ref || "",
-    ...r,
     created_at: now(),
   });
+  const r = await sendToRows(rows, (row) => ({
+    title: pick(m.title_ar, m.title_en, row.lang),
+    body: pick(m.body_ar, m.body_en, row.lang),
+    url: m.url || "/",
+    tag: m.tag || `aq-${m.topic || "broadcast"}-${Date.now()}`,
+    bid: Number(id),
+  }));
+  db.prepare("UPDATE broadcasts SET sent = ?, failed = ? WHERE id = ?").run(r.sent, r.failed, id);
   return r;
 }
 

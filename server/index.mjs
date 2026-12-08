@@ -18,6 +18,7 @@ import { buildSystemPrompt } from "./prompt.mjs";
 import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
 import { isEmail, sendLeadEmails } from "./mail.mjs";
 import { startBackups } from "./backup.mjs";
+import { startLeadReminders } from "./reminders.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -106,7 +107,7 @@ function publicConfig() {
   const s = getSettings();
   const bots = db
     .prepare(
-      "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period FROM bots WHERE visible = 1 ORDER BY sort, id",
+      "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period, created_at FROM bots WHERE visible = 1 ORDER BY sort, id",
     )
     .all();
   const prices = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
@@ -366,6 +367,14 @@ app.post("/api/push/topics", async (c) => {
   db.prepare("UPDATE push_subs SET topics = ? WHERE id = ?").run(topics, row.id);
   return c.json({ ok: true, topics });
 });
+// The service worker reports a tap on a visitor notification, for the open counts in the admin.
+app.post("/api/push/click", async (c) => {
+  if (limited(`push-click:${ipOf(c)}`, 30, 60 * 60_000)) return c.json({ ok: true });
+  const b = await c.req.json().catch(() => ({}));
+  const id = Number(b.id);
+  if (Number.isInteger(id) && id > 0) db.prepare("UPDATE broadcasts SET clicks = clicks + 1 WHERE id = ?").run(id);
+  return c.json({ ok: true });
+});
 app.post("/api/push/unsubscribe", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   removeSubscription(clean(b.endpoint, 1000), "visitor");
@@ -415,7 +424,7 @@ admin.get("/summary", (c) =>
 
 // ----- settings -----
 const SETTING_KEYS = [
-  "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat",
+  "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat", "notify_stale",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
 ];
 admin.get("/settings", (c) => {
@@ -658,6 +667,10 @@ admin.get("/stats", (c) => {
     leadsByService: q("SELECT service, COUNT(*) AS n FROM leads WHERE created_at >= ? AND service != '' GROUP BY service ORDER BY n DESC LIMIT 8"),
     recentLeads: db.prepare("SELECT id, name, contact, service, site, status, created_at FROM leads ORDER BY id DESC LIMIT 6").all(),
     pushSubscribers: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor'").get().n,
+    pushBySite: db.prepare("SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY site").all(),
+    pushTopics: topicCounts(),
+    recentBroadcasts: db.prepare("SELECT id, title_en, title_ar, site, kind, sent, clicks, created_at FROM broadcasts ORDER BY id DESC LIMIT 5").all(),
+    staleLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new' AND created_at <= ?").get(new Date(Date.now() - 864e5).toISOString()).n,
   });
 });
 
@@ -810,4 +823,5 @@ if (existsSync("./dist/index.html")) {
 
 startBackups();
 startMarketWatch();
+startLeadReminders();
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

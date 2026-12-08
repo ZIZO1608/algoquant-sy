@@ -1,4 +1,5 @@
-import { ArrowRight, BellRing, Eye, Inbox, MessageSquare, MousePointerClick, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, BellRing, Clock, Eye, Inbox, MessageSquare, MousePointerClick, TrendingUp, Users } from "lucide-react";
+import { TOPICS } from "../../lib/topics";
 import { useEffect, useState } from "react";
 import { AreaChart, BarList, Panel, Segmented, Skeleton, StatCard } from "./kit";
 import { ago, api, delta, fillDays, fmtDay, num, statusOf, type Json } from "./lib";
@@ -92,15 +93,10 @@ export function Overview({ go }: { go: Go }) {
               </li>
             ))}
           </ul>
-          <div className="mt-5 rounded-xl border border-ink-line bg-ink/60 p-3 text-xs text-mute">
-            <BellRing size={14} className="me-1.5 inline text-aq-light" />
-            <b className="text-white">{num(s.pushSubscribers)}</b> visitors get your push notifications.{" "}
-            <button onClick={() => go("notifications")} className="font-bold text-aq-light hover:underline">
-              Send one
-            </button>
-          </div>
         </Panel>
       </div>
+
+      <PushCard s={s} go={go} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
@@ -112,6 +108,15 @@ export function Overview({ go }: { go: Go }) {
             </button>
           }
         >
+          {s.staleLeads > 0 && (
+            <button
+              onClick={() => go("leads", { status: "new" })}
+              className="flex w-full items-center gap-2 border-b border-ink-line/60 bg-amber-500/10 px-5 py-2.5 text-start text-xs font-semibold text-amber-200 hover:bg-amber-500/15"
+            >
+              <Clock size={14} /> {s.staleLeads} lead{s.staleLeads === 1 ? " has" : "s have"} been waiting over a day. Reply now
+              <ArrowRight size={13} className="ms-auto" />
+            </button>
+          )}
           {(s.recentLeads as Json[]).length === 0 ? (
             <p className="p-6 text-center text-sm text-mute">No leads yet. They show up here the moment someone sends the quote form.</p>
           ) : (
@@ -166,5 +171,73 @@ export function Overview({ go }: { go: Go }) {
         recorded for visitors who accepted.
       </p>
     </div>
+  );
+}
+
+const SITE_LABEL: Record<string, string> = { ai: "AI site", trading: "Trading site" };
+
+/** Who gets push notifications, what they follow, and how the latest ones did. */
+function PushCard({ s, go }: { s: Json; go: Go }) {
+  const bySite = (site: string) => (s.pushBySite as Json[]).find((r) => r.site === site)?.n ?? 0;
+  const sent = s.recentBroadcasts as Json[];
+  return (
+    <Panel
+      title="Push notifications"
+      action={
+        <button onClick={() => go("notifications")} className="inline-flex items-center gap-1 text-xs font-bold text-aq-light hover:underline">
+          Send one <ArrowRight size={13} />
+        </button>
+      }
+    >
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div>
+          <p className="flex items-baseline gap-2">
+            <BellRing size={16} className="self-center text-aq-light" />
+            <span className="text-3xl font-extrabold tabular-nums">{num(s.pushSubscribers)}</span>
+            <span className="text-sm text-mute">subscribers</span>
+          </p>
+          <div className="mt-4 space-y-4">
+            {(["trading", "ai"] as const).map((site) => (
+              <div key={site}>
+                <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-mute">
+                  {SITE_LABEL[site]} · {num(bySite(site))}
+                </p>
+                <BarList rows={TOPICS[site].map((t) => ({ label: t.admin, value: s.pushTopics?.[site]?.[t.id] ?? 0 }))} empty="No subscribers yet." />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-mute">Latest sent · opened</p>
+          {sent.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-ink-line p-5 text-center text-sm text-mute">Nothing sent yet. Add a bot or a price and we'll offer to tell your subscribers.</p>
+          ) : (
+            <ul className="divide-y divide-ink-line/60">
+              {sent.map((b) => {
+                const rate = b.sent > 0 ? Math.round((b.clicks / b.sent) * 100) : 0;
+                return (
+                  <li key={b.id} className="flex items-center gap-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{b.title_en || b.title_ar}</p>
+                      <p className="text-xs text-mute">
+                        {b.site === "all" ? "Everyone" : SITE_LABEL[b.site]} · {b.kind === "auto" ? "Automatic" : b.kind === "suggested" ? "Approved" : "Manual"} · {ago(b.created_at)}
+                      </p>
+                    </div>
+                    <div className="w-24 text-end">
+                      <p className="text-sm font-extrabold tabular-nums">
+                        {num(b.clicks)} <span className="text-xs font-normal text-mute">/ {num(b.sent)}</span>
+                      </p>
+                      <div className="mt-1 h-1 overflow-hidden rounded bg-ink-line">
+                        <div className="h-full bg-aq" style={{ width: `${Math.min(rate, 100)}%` }} />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </Panel>
   );
 }

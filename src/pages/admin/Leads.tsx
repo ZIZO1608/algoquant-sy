@@ -121,10 +121,11 @@ function LeadDetail({ lead, onChanged, onDeleted }: { lead: Json; onChanged: (pa
   );
 }
 
-export function Leads({ openId, onCount }: { openId?: string; onCount: () => void }) {
+export function Leads({ openId, initialStatus, onCount }: { openId?: string; initialStatus?: string; onCount: () => void }) {
   const [rows, setRows] = useState<Json[] | null>(null);
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<string>("all");
+  // ?status=new comes from the "leads waiting" reminder
+  const [status, setStatus] = useState<string>(() => (initialStatus && LEAD_STATUSES.some((s) => s.id === initialStatus) ? initialStatus : "all"));
   const [site, setSite] = useState<string>("all");
   const [open, setOpen] = useState<number | null>(openId ? Number(openId) : null);
   const { run } = useAction();

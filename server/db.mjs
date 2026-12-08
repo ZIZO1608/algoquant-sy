@@ -78,6 +78,8 @@ addColumn("leads", "details", "details TEXT NOT NULL DEFAULT '[]'");
 addColumn("leads", "status", "status TEXT NOT NULL DEFAULT 'new'");
 addColumn("leads", "notes", "notes TEXT NOT NULL DEFAULT ''");
 addColumn("leads", "updated_at", "updated_at TEXT");
+// when the admin was last reminded about this lead still being New (one reminder per lead)
+addColumn("leads", "reminded_at", "reminded_at TEXT");
 
 db.exec(`
 -- Web Push subscriptions. One browser can be both a visitor and the admin on the same site, so the key is (endpoint, audience).
@@ -159,6 +161,8 @@ addColumn("bots", "results_at", "results_at TEXT");
 addColumn("broadcasts", "topic", "topic TEXT NOT NULL DEFAULT ''");
 addColumn("broadcasts", "kind", "kind TEXT NOT NULL DEFAULT 'manual'");
 addColumn("broadcasts", "ref", "ref TEXT NOT NULL DEFAULT ''");
+// times a visitor tapped the notification (reported by the service worker)
+addColumn("broadcasts", "clicks", "clicks INTEGER NOT NULL DEFAULT 0");
 db.exec("CREATE INDEX IF NOT EXISTS broadcasts_kind ON broadcasts (kind, ref, id)");
 
 // Price slots the website shows. Empty value = "Contact us" on the site.
@@ -176,6 +180,7 @@ seedSetting.run("practice_trades", "4");
 seedSetting.run("email", "info@algoquant-sy.com");
 seedSetting.run("notify_lead", "1");
 seedSetting.run("notify_chat", "1");
+seedSetting.run("notify_stale", "1");
 // Market move alerts: a push when a market moves more than this % within an hour.
 seedSetting.run("market_alerts", "1");
 seedSetting.run("market_th_BTC", "3");

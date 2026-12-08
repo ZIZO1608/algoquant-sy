@@ -13,6 +13,7 @@ export type Bot = {
   win_rate: number | null;
   max_dd: number | null;
   results_period: string;
+  created_at: string;
 };
 /** A service added from the admin. Its price is in `prices` under svc_<id>. */
 export type Service = {

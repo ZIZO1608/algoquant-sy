@@ -53,7 +53,7 @@ Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ 
 - **Overview:** page views, visitors, leads, chats, Orbex clicks and practice trades, each compared with the previous period; traffic chart; conversion rates; latest leads; top pages, sites, referrers, countries, devices and languages
 - **Leads:** a small CRM. Status (New → Contacted → Qualified → Won / Lost), private notes, search, filters, WhatsApp / email / call buttons, CSV export (opens in Excel with Arabic intact)
 - **Algo chats:** search every conversation, read it, delete it
-- **Bots:** cards with image preview, show/hide in one click, edit in a dialog, optional results (profit, win rate, drawdown)
+- **Bots:** cards with image preview (the Bot Vault filters by MT4/MT5 and by market, and marks bots added in the last 30 days as New), show/hide in one click, edit in a dialog, optional results (profit, win rate, drawdown)
 - **AI services:** add new services to the AI site pages (shown with a "New" tag for 30 days)
 - **Prices:** grouped by service type, with an unsaved-changes bar
 - **Notifications:** phone alerts for you, the inbox, and push messages to visitors (see below)
@@ -69,7 +69,9 @@ Built on standard Web Push, so no app store and no extra service.
    - **iPhone (iOS 16.4+):** in Safari tap Share → *Add to Home Screen*, then open **AQ Admin** from the Home Screen. iPhones only allow notifications from Home Screen apps.
    - **Android:** works straight from Chrome. Installing (menu → *Install app*) is optional.
 2. Go to **Notifications → Enable alerts**, allow, then **Send test**.
-3. Choose which alerts you want (new leads, new chats). Every alert also lands in the bell in the admin.
+3. Choose which alerts you want (new leads, new chats, leads waiting over a day). Every alert also lands in the bell in the admin.
+
+**Leads waiting over a day.** If a lead is still marked *New* 24 hours after it came in, your phone gets one reminder for it (several are grouped into one alert). Nothing is sent between 11 pm and 8 am Damascus time; those wait for the morning. The Overview also shows how many leads are waiting.
 
 **Push messages to visitors**
 - Visitors turn notifications on from the bell in the site header (same iPhone rule: Home Screen app).
@@ -87,13 +89,25 @@ Other edits (typos, images, order) never ask. The window warns you if that site 
 
 **Automatic: market move alerts.** Every 2 minutes the server reads the last hour of BTC, ETH and gold (PAXG) from Binance's public market data. When one moves past its level (defaults: BTC ±3%, ETH ±4%, gold ±1.5%), visitors who follow *Market moves* get an alert such as "📉 Gold down 1.6% in the last hour. Now at $2,684.20. Our Gold Scalper bot trades gold: see it in the Bot Vault. Not investment advice." The bot is mentioned only when a visible bot's Market field matches (XAUUSD/gold, BTC, ETH); otherwise the alert opens the live chart. Each market waits 6 hours before alerting again, with at most 3 alerts per 24 hours in total. Change all of this, or switch it off, under **Notifications → Market move alerts**. Set `MARKET_ALERTS=off` to disable the watcher on a server (e.g. a staging copy).
 
-**Sent notifications** lists everything, marked *Manual*, *Approved* (a draft you sent) or *Automatic*.
+**Sent notifications** lists everything, marked *Manual*, *Approved* (a draft you sent) or *Automatic*, with how many devices got it and how many people opened it. The Overview has the same numbers for the latest five, plus subscribers per site and topic.
 
 The keys that sign push messages (VAPID) are created on first start and kept in the database, so keep `/data` on a volume. To pin your own, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`). Changing keys means everyone has to turn notifications on again.
+
+## Search engines and AI assistants
+
+The app is built with JavaScript, but the server also writes each page as plain HTML, so search engines, AI assistants (ChatGPT, Claude, Perplexity) and link previews (WhatsApp, Facebook, X) can read it:
+
+- Each page gets its own title, description, canonical link, link-preview image (`public/og/`) and schema.org data (company, services with prices, FAQ, bots, breadcrumbs). The text lives in `src/seo/pages.ts`.
+- Arabic pages are the same address with `?lang=ar`. Both languages are linked to each other for Google, and the language switch updates the address.
+- `/robots.txt`, `/sitemap.xml` and `/llms.txt` (a plain summary for AI assistants) are generated per site, always with the current bots, prices and services.
+- Unknown addresses answer 404 and the admin is marked noindex.
+
+After the first deploy, add both sites to [Google Search Console](https://search.google.com/search-console) and submit `https://ai.algoquant-sy.com/sitemap.xml` and `https://trading.algoquant-sy.com/sitemap.xml`.
 
 ## Notes
 
 - Every Orbex button goes through `/go/orbex`, which counts the click and redirects to the referral link set in the admin.
 - Visitors choose in the cookie bar. Device, country, referrer and a visitor ID are only stored for visitors who accept; others are counted as anonymous page views.
 - The Orbex logo files in `public/brand` must not be recolored or edited (Orbex brand book).
+- Speed: the server preloads the visitor's site code and main font and sends the site data inside the page; fonts are variable (one file per script).
 - Practice mode uses Binance public price streams (BTC, ETH, PAXG for gold) and switches to simulated prices if they can't be reached.
