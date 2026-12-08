@@ -16,7 +16,8 @@ export function RollText({ text, className = "" }: { text: string; className?: s
     </span>
   );
   return (
-    <span className={`roll ${className}`}>
+    // Latin letters are separate boxes; on Arabic pages they would be laid out right to left ("Orbex" → "xebrO")
+    <span className={`roll ${className}`} dir={arabic ? undefined : "ltr"}>
       {row(false)}
       {row(true)}
     </span>

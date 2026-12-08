@@ -51,9 +51,16 @@ const fallback: PublicConfig = {
 
 const Ctx = createContext<PublicConfig>(fallback);
 
+/** The server puts the config in the page (window.__AQ_CONFIG__), so prices and bots show without a second request. */
+const inlined = (): PublicConfig | null => {
+  const c = (window as { __AQ_CONFIG__?: Partial<PublicConfig> }).__AQ_CONFIG__;
+  return c ? { ...fallback, ...c } : null;
+};
+
 export function ConfigProvider({ children }: { children: ReactNode }) {
-  const [cfg, setCfg] = useState(fallback);
+  const [cfg, setCfg] = useState(() => inlined() ?? fallback);
   useEffect(() => {
+    if (inlined()) return;
     fetch("/api/public/config")
       .then((r) => (r.ok ? r.json() : fallback))
       .then((c) => setCfg({ ...fallback, ...c }))

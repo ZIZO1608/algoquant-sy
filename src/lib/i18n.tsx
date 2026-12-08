@@ -6,7 +6,15 @@ export type L = { en: string; ar: string };
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (l: L) => string; dir: "ltr" | "rtl" };
 const I18n = createContext<Ctx | null>(null);
 
+/** ?lang=ar or ?lang=en in the address (links shared in Arabic, search results) wins over the saved choice. */
+const urlLang = (): Lang | null => {
+  const q = new URLSearchParams(window.location.search).get("lang");
+  return q === "ar" || q === "en" ? q : null;
+};
+
 function initialLang(): Lang {
+  const fromUrl = urlLang();
+  if (fromUrl) return fromUrl;
   try {
     const saved = localStorage.getItem("aq_lang");
     if (saved === "en" || saved === "ar") return saved;
@@ -27,6 +35,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLang = (l: Lang) => {
     setLangState(l);
+    // keep the address in step, so a copied link opens in the same language (Arabic pages are ?lang=ar)
+    const url = new URL(window.location.href);
+    if (l === "ar") url.searchParams.set("lang", "ar");
+    else url.searchParams.delete("lang");
+    window.history.replaceState(window.history.state, "", url);
     try {
       localStorage.setItem("aq_lang", l);
     } catch {

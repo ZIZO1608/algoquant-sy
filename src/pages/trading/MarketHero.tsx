@@ -159,7 +159,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
         const xc = (i: number) => x0 + i * step + step / 2;
 
         // grid + axis labels
-        ctx.font = "11px Montserrat, system-ui, sans-serif";
+        ctx.font = "11px 'Montserrat Variable', system-ui, sans-serif";
         ctx.textBaseline = "middle";
         for (let g = 0; g <= 4; g++) {
           const v = view.lo + ((view.hi - view.lo) * g) / 4;
@@ -242,7 +242,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
           ctx.roundRect(plotW + 4, ly - 11, axis - 8, 22, 6);
           ctx.fill();
           ctx.fillStyle = "#04111f";
-          ctx.font = "bold 11px Montserrat, system-ui, sans-serif";
+          ctx.font = "bold 11px 'Montserrat Variable', system-ui, sans-serif";
           ctx.fillText(fmt(lastC.c, digits), plotW + 10, ly + 0.5);
         }
 
@@ -267,7 +267,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
             ctx.roundRect(plotW + 4, mouse.y - 11, axis - 8, 22, 6);
             ctx.fill();
             ctx.fillStyle = "#fff";
-            ctx.font = "11px Montserrat, system-ui, sans-serif";
+            ctx.font = "11px 'Montserrat Variable', system-ui, sans-serif";
             ctx.fillText(fmt(price, digits), plotW + 10, mouse.y + 0.5);
           }
           // OHLC card
@@ -284,7 +284,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "rgba(142,166,199,0.9)";
-          ctx.font = "11px Montserrat, system-ui, sans-serif";
+          ctx.font = "11px 'Montserrat Variable', system-ui, sans-serif";
           ctx.fillText(time, bx + 12, byy + 16);
           rows.forEach(([k2, v], r) => {
             ctx.fillStyle = "rgba(142,166,199,0.9)";

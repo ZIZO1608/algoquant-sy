@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n web,api \"vite\" \"node --watch server/index.mjs\"",
-    "build": "tsc -b && vite build && node scripts/compress.mjs",
+    "build": "tsc -b && vite build && vite build --ssr src/seo/render.ts --outDir dist-seo && node scripts/compress.mjs",
     "start": "node server/index.mjs",
     "typecheck": "tsc -b"
   },
@@ -13,9 +13,9 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@fontsource/alexandria": "^5.3.0",
-    "@fontsource/montserrat": "^5.3.0",
-    "@fontsource/readex-pro": "^5.3.0",
+    "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource-variable/readex-pro": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "better-sqlite3": "^13.2.0",
     "framer-motion": "^15.0.1",

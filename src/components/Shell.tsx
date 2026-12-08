@@ -6,6 +6,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
+import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
@@ -255,13 +256,17 @@ export function ConsentBar({ site }: { site: Site }) {
   );
 }
 
-/** Tracks page views and scrolls to top on route change. */
+/** Tracks page views, scrolls to top and sets the tab title on route change. */
 function RouteEffects({ site }: { site: Site }) {
   const loc = useLocation();
+  const { lang } = useI18n();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     track(site, "pageview", loc.pathname);
   }, [loc.pathname, site]);
+  useEffect(() => {
+    document.title = pageTitle(site === "trading" ? "trading" : "ai", loc.pathname)[lang];
+  }, [loc.pathname, site, lang]);
   return null;
 }
 

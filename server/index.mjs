@@ -1,4 +1,5 @@
 // AlgoQuant server: serves the built site and the API for all three hostnames.
+import { createPageRenderer, seoFiles } from "./seo.mjs";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
@@ -100,7 +101,8 @@ const requireAdmin = async (c, next) => {
 // ---------- public API ----------
 app.get("/api/health", (c) => c.json({ ok: true }));
 
-app.get("/api/public/config", (c) => {
+/** What the public pages need: contact details, bots, prices and added services. Also sent inline with each page. */
+function publicConfig() {
   const s = getSettings();
   const bots = db
     .prepare(
@@ -114,7 +116,7 @@ app.get("/api/public/config", (c) => {
   // added services use the same price display as the built-in ones, under the key svc_<id>
   for (const r of db.prepare("SELECT id, price_en, price_ar FROM services WHERE visible = 1").all())
     prices[`svc_${r.id}`] = { key: `svc_${r.id}`, value_en: r.price_en, value_ar: r.price_ar };
-  return c.json({
+  return {
     orbexReady: Boolean(s.orbex_referral_url),
     whatsapp: s.whatsapp || "+963 984 623 568",
     email: s.email || "",
@@ -123,8 +125,9 @@ app.get("/api/public/config", (c) => {
     bots,
     prices,
     services,
-  });
-});
+  };
+}
+app.get("/api/public/config", (c) => c.json(publicConfig()));
 
 // Every Orbex button links here, so clicks are counted and the referral link can change from the admin.
 app.get("/go/orbex", (c) => {
@@ -781,8 +784,18 @@ app.route("/api/admin", admin);
 app.all("/api/*", (c) => c.json({ error: "not found" }, 404));
 
 // ---------- static site (production) ----------
+// robots.txt, sitemap.xml and llms.txt are written per site (ai. / trading.)
+app.get("/robots.txt", seoFiles.robots);
+app.get("/sitemap.xml", seoFiles.sitemap);
+app.get("/llms.txt", (c) => seoFiles.llms(c, publicConfig));
+
 if (existsSync("./dist/index.html")) {
-  const indexHtml = readFileSync("./dist/index.html", "utf8");
+  const renderPage = createPageRenderer(readFileSync("./dist/index.html", "utf8"), publicConfig);
+  // build files the browser never needs
+  app.get("/.vite/*", (c) => c.notFound());
+  // the home page must go through the renderer, not the plain index.html file
+  app.get("/", renderPage);
+  app.get("/index.html", renderPage);
   // precompressed: sends the .br/.gz copies made by scripts/compress.mjs when the browser accepts them
   app.use("/assets/*", serveStatic({ root: "./dist", precompressed: true, onFound: (_p, c) => c.header("Cache-Control", "public, max-age=31536000, immutable") }));
   app.use("/brand/*", serveStatic({ root: "./dist", precompressed: true, onFound: (_p, c) => c.header("Cache-Control", "public, max-age=604800") }));
@@ -792,7 +805,7 @@ if (existsSync("./dist/index.html")) {
   app.use("/manifest.webmanifest", serveStatic({ root: "./dist", onFound: fresh }));
   app.use("/admin.webmanifest", serveStatic({ root: "./dist", onFound: fresh }));
   app.use("*", serveStatic({ root: "./dist", precompressed: true }));
-  app.get("*", (c) => c.html(indexHtml));
+  app.get("*", renderPage);
 }
 
 startBackups();

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, BarChart3, Bot, ChevronDown, Download, GraduationCap, LineChart, ShieldCheck, Target, UserPlus, Wallet } from "lucide-react";
+import { ArrowRight, Bot, ChevronDown, Download } from "lucide-react";
+import { faq, journey, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { PracticeSim } from "../../components/PracticeSim";
@@ -51,24 +52,17 @@ function RiskLine() {
   const { t } = useI18n();
   return (
     <p className="mt-4 text-xs leading-relaxed text-mute/80">
-      {t(l("Trading CFDs involves a high risk of losing money. Only trade with money you can afford to lose.", "تداول عقود الفروقات فيه مخاطرة عالية بخسارة المال. تداول بس بالمال اللي بتقدر تتحمّل خسارته."))}
+      {t(riskLine)}
     </p>
   );
 }
 
 function Journey() {
   const { t } = useI18n();
-  const steps = [
-    { to: "/markets", icon: LineChart, title: l("Watch the markets", "تابع الأسواق"), desc: l("Live charts, heatmaps and the calendar of big events.", "شارتات مباشرة، خريطة حرارية، ومواعيد الأحداث الكبيرة.") },
-    { to: "/practice", icon: Target, title: l("Practice for free", "جرّب ببلاش"), desc: l("4 practice trades with live prices and virtual money.", "4 صفقات تجريبية بأسعار مباشرة وأموال افتراضية.") },
-    { to: "/bots", icon: Bot, title: l("Pick a bot", "اختار بوت"), desc: l("MetaTrader bots for MT4 and MT5, ready to install.", "بوتات MetaTrader لـ MT4 و MT5، جاهزة للتركيب.") },
-    { to: "/orbex", icon: UserPlus, title: l("Open your Orbex account", "افتح حسابك على Orbex"), desc: l("Register, verify and fund through our partner link.", "سجّل، وثّق، وموّل عن طريق رابط الشراكة.") },
-    { to: "/risk", icon: ShieldCheck, title: l("Trade with care", "تداول بوعي"), desc: l("Know the risks and only trade what you can afford to lose.", "اعرف المخاطر وتداول بس بالمال اللي بتتحمّل خسارته.") },
-  ];
   return (
     <section className="mt-28">
       <HorizontalScroll header={<SectionHead kicker={l("Your path", "طريقك")} title={l("From first look to first trade", "من أول نظرة لأول صفقة")} />}>
-        {steps.map((s, i) => {
+        {journey.map((s, i) => {
           const Icon = s.icon;
           return (
             <SpotCard key={s.to} tilt={false} className="flex shrink-0 flex-col p-7 lg:h-[340px] lg:w-[340px]">
@@ -118,11 +112,7 @@ function Home() {
       <section className="wrap mt-24">
         <SectionHead kicker={l("Our partner", "شريكنا")} title={l("Powered by Orbex", "بالشراكة مع Orbex")} />
         <div className="grid gap-4 md:grid-cols-3">
-          {[
-            { icon: ShieldCheck, v: l("Multi-regulated", "مرخّصة من عدة جهات"), d: l("A transparent trading environment since 2011.", "بيئة تداول شفافة من 2011.") },
-            { icon: BarChart3, v: l("300+ markets", "+300 سوق"), d: l("Forex, indices, stocks, metals, energies and crypto CFDs.", "عملات، مؤشرات، أسهم، معادن، طاقة وكريبتو.") },
-            { icon: GraduationCap, v: l("Education & research", "تعليم وأبحاث"), d: l("Learning resources and market research for traders.", "مصادر تعليمية وأبحاث سوق للمتداولين.") },
-          ].map((x, i) => {
+          {partnerPoints.map((x, i) => {
             const Icon = x.icon;
             return (
               <Reveal key={i} delay={i * 0.08} className="h-full">
@@ -293,12 +283,6 @@ function Bots() {
 
 function OrbexPage() {
   const { t } = useI18n();
-  const steps = [
-    { icon: UserPlus, title: l("Register", "سجّل"), desc: l("Press the button below and fill in your details on Orbex.", "اضغط الزر تحت وعبّي معلوماتك على Orbex.") },
-    { icon: ShieldCheck, title: l("Verify", "وثّق حسابك"), desc: l("Upload your ID and proof of address as Orbex asks.", "ارفع هويتك وإثبات السكن متل ما بتطلب Orbex.") },
-    { icon: Wallet, title: l("Fund", "موّل"), desc: l("Deposit using one of the payment methods Orbex offers.", "اعمل إيداع بإحدى طرق الدفع اللي بتقدّمها Orbex.") },
-    { icon: BarChart3, title: l("Trade", "تداول"), desc: l("Log in to MT4 / MT5 and add bots from the Bot Vault.", "ادخل على MT4 / MT5 وضيف بوتات من Bot Vault.") },
-  ];
   return (
     <>
       <PageHero
@@ -310,7 +294,7 @@ function OrbexPage() {
       </PageHero>
       <section className="wrap">
         <div className="grid gap-4 md:grid-cols-4">
-          {steps.map((s, i) => {
+          {orbexSteps.map((s, i) => {
             const Icon = s.icon;
             return (
               <Reveal key={i} delay={i * 0.07} className="card relative">
@@ -335,13 +319,6 @@ function OrbexPage() {
 
 function Risk() {
   const { t } = useI18n();
-  const faq: { q: L; a: L }[] = [
-    { q: l("Is the practice mode real money?", "الوضع التجريبي بأموال حقيقية؟"), a: l("No. It uses virtual money and live prices so you can learn how trading works.", "لا. بيستخدم أموال افتراضية وأسعار مباشرة لتتعلّم كيف بيشتغل التداول.") },
-    { q: l("Do the bots guarantee profit?", "البوتات بتضمن ربح؟"), a: l("No bot or strategy can guarantee profit. Past results do not predict future results. Always test on a demo account first.", "ما في بوت أو استراتيجية بتضمن الربح. النتائج السابقة ما بتتنبأ بالمستقبل. جرّب دايماً على حساب تجريبي أول.") },
-    { q: l("Which platforms do the bots run on?", "على أي منصّات بتشتغل البوتات؟"), a: l("MQL4 bots run on MetaTrader 4 and MQL5 bots run on MetaTrader 5.", "بوتات MQL4 بتشتغل على MetaTrader 4 وبوتات MQL5 على MetaTrader 5.") },
-    { q: l("Who holds my money?", "مين بيمسك مصاري؟"), a: l("Your funds are held by Orbex in your own trading account. AlgoQuant never holds client money.", "أموالك عند Orbex بحساب التداول تبعك. AlgoQuant ما بتمسك أموال العملاء أبداً.") },
-    { q: l("Is AlgoQuant giving financial advice?", "AlgoQuant بتعطي نصيحة مالية؟"), a: l("No. We provide tools, technology and education. Every trading decision is yours.", "لا. منقدّم أدوات وتكنولوجيا وتعليم. كل قرار تداول هو قرارك.") },
-  ];
   const [open, setOpen] = useState(0);
   return (
     <>
