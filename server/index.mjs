@@ -63,8 +63,18 @@ function limited(key, limit, windowMs) {
   b.n += 1;
   return b.n > limit;
 }
+// drop expired counters so the map doesn't grow forever
+setInterval(() => {
+  const t = Date.now();
+  for (const [k, b] of buckets) if (t > b.reset) buckets.delete(k);
+}, 10 * 60_000).unref();
+// The client can put anything at the start of X-Forwarded-For; the proxy (Traefik on Coolify) adds the real
+// address at the end. Behind Cloudflare, CF-Connecting-IP holds the visitor's address.
 const ipOf = (c) =>
-  (c.req.header("x-forwarded-for") || "").split(",")[0].trim() || c.req.header("x-real-ip") || "local";
+  c.req.header("cf-connecting-ip") ||
+  (c.req.header("x-forwarded-for") || "").split(",").pop().trim() ||
+  c.req.header("x-real-ip") ||
+  "local";
 
 // ---------- admin session (signed cookie) ----------
 const sign = (payload) => createHmac("sha256", SESSION_SECRET).update(payload).digest("hex");

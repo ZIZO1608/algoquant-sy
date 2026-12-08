@@ -205,7 +205,7 @@ export function draftNewService(s) {
 // `match` finds bots in the Bot Vault that trade this market (from the bot's Market field).
 export const MARKETS = [
   { id: "BTC", pair: "BTCUSDT", en: "Bitcoin", ar: "البيتكوين", digits: 0, match: /BTC|BITCOIN|بيتكوين/i },
-  { id: "ETH", pair: "ETHUSDT", en: "Ethereum", ar: "الإيثيريوم", digits: 2, match: /ETH|إيثيريوم/i },
+  { id: "ETH", pair: "ETHUSDT", en: "Ethereum", ar: "الإيثيريوم", digits: 2, match: /\bETH|ETHEREUM|إيثيريوم/i },
   { id: "GOLD", pair: "PAXGUSDT", en: "Gold", ar: "الذهب", digits: 2, match: /XAU|GOLD|ذهب/i },
 ];
 

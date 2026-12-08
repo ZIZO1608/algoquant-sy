@@ -4,7 +4,7 @@ One app that serves three addresses:
 
 | Address | What it shows |
 |---|---|
-| `algoquant-sy.com` | Front page: choose AI or Trading |
+| `algoquant-sy.com` | Redirects to the AI site |
 | `ai.algoquant-sy.com` | AI & business services (agents, CRM/ERP/POS, websites, automations, contact) |
 | `trading.algoquant-sy.com` | Trading (live markets, practice mode, Bot Vault, Orbex account, risk & FAQ) |
 | `any-of-the-above/admin` | Admin panel for all sites |
