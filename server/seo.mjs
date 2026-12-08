@@ -65,14 +65,15 @@ function preloadsFor() {
 }
 
 /** Ownership tags for Google Search Console and Bing Webmaster Tools, from Settings. Accepts the code or the whole tag. */
+// The Bing code is public (it sits in every page's HTML), so it ships as a default; a value saved in Settings wins.
 const VERIFY = [
-  ["google_site_verification", "google-site-verification"],
-  ["bing_site_verification", "msvalidate.01"],
+  ["google_site_verification", "google-site-verification", ""],
+  ["bing_site_verification", "msvalidate.01", "8DF08099A10C653035877B8F1DDE34BD"],
 ];
 function verificationTags() {
   const s = getSettings();
-  return VERIFY.map(([key, name]) => {
-    const raw = String(s[key] || "").trim();
+  return VERIFY.map(([key, name, fallback]) => {
+    const raw = String(s[key] || fallback).trim();
     const code = raw.match(/content=["']([^"']+)["']/)?.[1] ?? raw;
     return /^[\w-]{8,120}$/.test(code) ? `<meta name="${name}" content="${code}" />` : "";
   }).join("");
