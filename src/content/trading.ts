@@ -1,11 +1,10 @@
-import { BarChart3, Bot, GraduationCap, LineChart, ShieldCheck, Target, UserPlus, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, GraduationCap, LineChart, ShieldCheck, UserPlus, Wallet, type LucideIcon } from "lucide-react";
 import { l, type L } from "../lib/i18n";
 
 // Text shared by the trading pages and the HTML that search engines and AI crawlers read (src/seo).
 
 export const journey: { to: string; icon: LucideIcon; title: L; desc: L }[] = [
   { to: "/markets", icon: LineChart, title: l("Watch the markets", "تابع الأسواق"), desc: l("Live charts, heatmaps and the calendar of big events.", "شارتات مباشرة، خريطة حرارية، ومواعيد الأحداث الكبيرة.") },
-  { to: "/practice", icon: Target, title: l("Practice for free", "جرّب ببلاش"), desc: l("4 practice trades with live prices and virtual money.", "4 صفقات تجريبية بأسعار مباشرة وأموال افتراضية.") },
   { to: "/bots", icon: Bot, title: l("Pick a bot", "اختار بوت"), desc: l("MetaTrader bots for MT4 and MT5, ready to install.", "بوتات MetaTrader لـ MT4 و MT5، جاهزة للتركيب.") },
   { to: "/orbex", icon: UserPlus, title: l("Open your Orbex account", "افتح حسابك على Orbex"), desc: l("Register, verify and fund through our partner link.", "سجّل، وثّق، وموّل عن طريق رابط الشراكة.") },
   { to: "/risk", icon: ShieldCheck, title: l("Trade with care", "تداول بوعي"), desc: l("Know the risks and only trade what you can afford to lose.", "اعرف المخاطر وتداول بس بالمال اللي بتتحمّل خسارته.") },
@@ -25,7 +24,6 @@ export const orbexSteps: { icon: LucideIcon; title: L; desc: L }[] = [
 ];
 
 export const faq: { q: L; a: L }[] = [
-  { q: l("Is the practice mode real money?", "الوضع التجريبي بأموال حقيقية؟"), a: l("No. It uses virtual money and live prices so you can learn how trading works.", "لا. بيستخدم أموال افتراضية وأسعار مباشرة لتتعلّم كيف بيشتغل التداول.") },
   { q: l("Do the bots guarantee profit?", "البوتات بتضمن ربح؟"), a: l("No bot or strategy can guarantee profit. Past results do not predict future results. Always test on a demo account first.", "ما في بوت أو استراتيجية بتضمن الربح. النتائج السابقة ما بتتنبأ بالمستقبل. جرّب دايماً على حساب تجريبي أول.") },
   { q: l("Which platforms do the bots run on?", "على أي منصّات بتشتغل البوتات؟"), a: l("MQL4 bots run on MetaTrader 4 and MQL5 bots run on MetaTrader 5.", "بوتات MQL4 بتشتغل على MetaTrader 4 وبوتات MQL5 على MetaTrader 5.") },
   { q: l("Who holds my money?", "مين بيمسك مصاري؟"), a: l("Your funds are held by Orbex in your own trading account. AlgoQuant never holds client money.", "أموالك عند Orbex بحساب التداول تبعك. AlgoQuant ما بتمسك أموال العملاء أبداً.") },

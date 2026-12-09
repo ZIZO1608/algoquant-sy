@@ -11,7 +11,6 @@ const AI_PAGES = `ai.algoquant-sy.com (AI & business services):
 const TRADING_PAGES = `trading.algoquant-sy.com (trading, powered by Orbex):
 - /           Home: trading intro and the Orbex partnership
 - /markets    Live charts, heatmaps and economic calendar
-- /practice   Practice mode: a few free demo trades with live prices, then open a real Orbex account
 - /bots       Bot Vault: MetaTrader bots (MQL4 / MQL5) that run on MT4/MT5
 - /orbex      How to open an Orbex account
 - /risk       Risk notice and FAQ`;

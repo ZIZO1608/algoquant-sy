@@ -417,17 +417,17 @@ export function MarketHero({ badge }: { badge?: ReactNode }) {
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-6">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("Live prices", "أسعار مباشرة"))}
           </motion.span>
-          <SplitWords text={t(l("Practice on live prices. *Trade when you're ready.*", "تمرّن على أسعار حقيقية. *وتداول لما تكون جاهز.*"))} className="h-display mb-5 max-w-3xl" delay={0.1} />
+          <SplitWords text={t(l("Watch live prices. *Trade when you're ready.*", "تابع الأسعار مباشرة. *وتداول لما تكون جاهز.*"))} className="h-display mb-5 max-w-3xl" delay={0.1} />
           <GlowText as="p" className="lead mb-7 max-w-xl" delay={0.9} text={t(
               l(
-                "That chart is live. Hover it, switch markets, then practice with real prices before you trade with our partner Orbex.",
-                "هالشارت مباشر. مرّق عليه، بدّل السوق، وبعدين جرّب بأسعار حقيقية قبل ما تتداول مع شريكنا Orbex.",
+                "That chart is live. Hover it, switch markets, then trade with our partner Orbex when you're ready.",
+                "هالشارت مباشر. مرّق عليه، بدّل السوق، وتداول مع شريكنا Orbex لما تكون جاهز.",
               ),
             )} />
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="flex flex-wrap gap-3">
             <Magnetic>
-              <Link to="/practice" className="btn-primary px-6 py-3.5">
-                <RollText text={t(l("Try 4 free trades", "جرّب 4 صفقات ببلاش"))} /> <ArrowRight size={17} className="rtl:rotate-180" />
+              <Link to="/markets" className="btn-primary px-6 py-3.5">
+                <RollText text={t(l("Explore the markets", "تصفّح الأسواق"))} /> <ArrowRight size={17} className="rtl:rotate-180" />
               </Link>
             </Magnetic>
             <a href={orbexHref("trading", "/home-hero")} className="btn-ghost px-6 py-3.5">

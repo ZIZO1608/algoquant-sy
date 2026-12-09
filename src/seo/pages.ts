@@ -82,10 +82,10 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     "/": {
       title: TITLES.trading["/"],
       desc: l(
-        "Follow live gold, forex and crypto prices, practice with virtual money, pick MetaTrader bots for MT4 and MT5, and open your Orbex account.",
-        "تابع أسعار الذهب والعملات والكريبتو مباشرة، تمرّن بأموال افتراضية، اختار بوتات MetaTrader لـ MT4 و MT5، وافتح حسابك على Orbex.",
+        "Follow live gold, forex and crypto prices, pick MetaTrader bots for MT4 and MT5, and open your Orbex account.",
+        "تابع أسعار الذهب والعملات والكريبتو مباشرة، اختار بوتات MetaTrader لـ MT4 و MT5، وافتح حسابك على Orbex.",
       ),
-      h1: l("Practice on live prices. Trade when you're ready.", "تمرّن على أسعار حقيقية. وتداول لما تكون جاهز."),
+      h1: l("Watch live prices. Trade when you're ready.", "تابع الأسعار مباشرة. وتداول لما تكون جاهز."),
       lead: l(
         "Markets move fast. The traders who last watch first, practice with virtual money, and never risk what they can't afford to lose.",
         "الأسواق بتتحرّك بسرعة. المتداول اللي بيكمّل بيراقب أول، بيتمرّن بمصاري وهمية، وما بيخاطر بشي ما بيقدر يخسره.",
@@ -101,19 +101,6 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       h1: l("The markets, live", "الأسواق، مباشرة"),
       lead: l("Charts, currency heatmap and the economic calendar, updated in real time.", "شارتات، خريطة العملات، والتقويم الاقتصادي، بتتحدّث لحظياً."),
       crumb: l("Markets", "الأسواق"),
-    },
-    "/practice": {
-      title: TITLES.trading["/practice"],
-      desc: l(
-        "Free practice trades on gold, Bitcoin and Ethereum with live prices and virtual money. Learn how trading works before you risk real money.",
-        "صفقات تجريبية مجانية على الذهب والبيتكوين والإيثيريوم بأسعار مباشرة وأموال افتراضية. تعلّم كيف بيشتغل التداول قبل ما تخاطر بمصاري حقيقية.",
-      ),
-      h1: l("Practice with live prices, for free", "جرّب بأسعار مباشرة، ببلاش"),
-      lead: l(
-        "You get free practice trades with virtual money. When you're ready, open your real Orbex account.",
-        "عندك صفقات تجريبية مجانية بأموال افتراضية. لما تكون جاهز، افتح حسابك الحقيقي على Orbex.",
-      ),
-      crumb: l("Practice", "جرّب"),
     },
     "/bots": {
       title: TITLES.trading["/bots"],
@@ -144,8 +131,8 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     "/risk": {
       title: TITLES.trading["/risk"],
       desc: l(
-        "Straight answers: practice mode uses virtual money, no bot guarantees profit, your funds stay with Orbex, and CFDs carry a high risk of loss.",
-        "أجوبة واضحة: الوضع التجريبي بأموال افتراضية، ما في بوت بيضمن ربح، أموالك بتضل عند Orbex، وعقود الفروقات فيها مخاطرة عالية.",
+        "Straight answers: no bot guarantees profit, your funds stay with Orbex, and CFDs carry a high risk of loss.",
+        "أجوبة واضحة: ما في بوت بيضمن ربح، أموالك بتضل عند Orbex، وعقود الفروقات فيها مخاطرة عالية.",
       ),
       h1: l("Trade with your eyes open", "تداول وعيونك مفتّحة"),
       lead: l(

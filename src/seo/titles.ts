@@ -11,9 +11,8 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
     "/contact": l("Get a quote · AlgoQuant", "اطلب عرض سعر · AlgoQuant"),
   },
   trading: {
-    "/": l("AlgoQuant Trading · Live markets, practice & MetaTrader bots", "AlgoQuant للتداول · أسواق مباشرة وتمرين وبوتات MetaTrader"),
+    "/": l("AlgoQuant Trading · Live markets & MetaTrader bots", "AlgoQuant للتداول · أسواق مباشرة وبوتات MetaTrader"),
     "/markets": l("Live markets: gold, forex & crypto charts · AlgoQuant", "الأسواق مباشرة: الذهب والعملات والكريبتو · AlgoQuant"),
-    "/practice": l("Practice trading for free with live prices · AlgoQuant", "جرّب التداول ببلاش بأسعار مباشرة · AlgoQuant"),
     "/bots": l("Bot Vault: MetaTrader bots for MT4 & MT5 · AlgoQuant", "Bot Vault: بوتات MetaTrader لـ MT4 و MT5 · AlgoQuant"),
     "/orbex": l("Open an Orbex trading account in 4 steps · AlgoQuant", "افتح حساب تداول على Orbex بـ 4 خطوات · AlgoQuant"),
     "/risk": l("Trading risks & FAQ · AlgoQuant", "مخاطر التداول والأسئلة الشائعة · AlgoQuant"),

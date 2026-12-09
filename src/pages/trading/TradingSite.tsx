@@ -4,7 +4,6 @@ import { ArrowRight, Bot, ChevronDown, Download } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
-import { PracticeSim } from "../../components/PracticeSim";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
@@ -18,7 +17,6 @@ import { orbexHref, track } from "../../lib/track";
 const nav: NavItem[] = [
   { to: "/", label: l("Home", "الرئيسية") },
   { to: "/markets", label: l("Markets", "الأسواق") },
-  { to: "/practice", label: l("Practice", "جرّب") },
   { to: "/bots", label: l("Bot Vault", "البوتات") },
   { to: "/orbex", label: l("Orbex", "Orbex") },
   { to: "/risk", label: l("FAQ", "الأسئلة") },
@@ -168,22 +166,6 @@ function Markets() {
         <div className="flex justify-center">
           <OrbexCta from="/markets" />
         </div>
-      </section>
-    </>
-  );
-}
-
-function Practice() {
-  return (
-    <>
-      <PageHero
-        kicker={l("Practice Mode", "الوضع التجريبي")}
-        title={l("Practice with live prices, for free", "جرّب بأسعار مباشرة، ببلاش")}
-        lead={l("You get free practice trades with virtual money. When you're ready, open your real Orbex account.", "عندك صفقات تجريبية مجانية بأموال افتراضية. لما تكون جاهز، افتح حسابك الحقيقي على Orbex.")}
-      />
-      <section className="wrap">
-        <PracticeSim />
-        <RiskLine />
       </section>
     </>
   );
@@ -398,7 +380,6 @@ export default function TradingSite() {
       <Routes location={location}>
         <Route path="/" element={<Home />} />
         <Route path="/markets" element={<Markets />} />
-        <Route path="/practice" element={<Practice />} />
         <Route path="/bots" element={<Bots />} />
         <Route path="/orbex" element={<OrbexPage />} />
         <Route path="/risk" element={<Risk />} />

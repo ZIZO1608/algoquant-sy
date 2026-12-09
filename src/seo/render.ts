@@ -133,11 +133,6 @@ function tradingSections(path: string, cfg: SeoConfig, lang: Lang): string {
       esc(lang === "ar" ? "خريطة حرارية للعملات: EUR، USD، JPY، GBP، CHF، AUD، CAD" : "Currency heatmap: EUR, USD, JPY, GBP, CHF, AUD, CAD"),
       esc(lang === "ar" ? "التقويم الاقتصادي للأحداث المهمة" : "Economic calendar of high-impact events"),
     ])}</section>${risk}`;
-  if (path === "/practice")
-    return `<section>${list([
-      esc(lang === "ar" ? "أسعار مباشرة للذهب والبيتكوين والإيثيريوم" : "Live prices for gold, Bitcoin and Ethereum"),
-      esc(lang === "ar" ? "أموال افتراضية، بدون تسجيل" : "Virtual money, no sign-up"),
-    ])}</section>${risk}`;
   if (path === "/bots") {
     const bots = cfg.bots.length
       ? cfg.bots
@@ -370,7 +365,7 @@ export function llmsTxt(site: SeoSite, origins: Record<SeoSite, string>, cfg: Se
     lines.push(
       "# AlgoQuant Trading",
       "",
-      "> AlgoQuant Trading offers live market charts, free practice trading with virtual money, ready-made MetaTrader bots (Expert Advisors for MT4 and MT5) and account opening with its broker partner Orbex. AlgoQuant does not hold client money and does not give financial advice.",
+      "> AlgoQuant Trading offers live market charts, ready-made MetaTrader bots (Expert Advisors for MT4 and MT5) and account opening with its broker partner Orbex. AlgoQuant does not hold client money and does not give financial advice.",
       "",
       "Every page is also available in Arabic by adding ?lang=ar to the address.",
       "",
