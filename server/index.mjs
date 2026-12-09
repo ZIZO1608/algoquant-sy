@@ -45,12 +45,27 @@ const siteOf = (c) => {
 
 // The bare domain has no page of its own any more: send it to the AI site.
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN || "").toLowerCase();
+// One address per page for search engines, always in a single permanent (301) hop:
+// http:// → https://, www.ai. / www.trading. → ai. / trading., and /agents/ → /agents.
+// Coolify's proxy (Traefik) tells us the visitor's scheme in X-Forwarded-Proto. For http:// to reach this code,
+// "Redirect HTTP to HTTPS" must be off for this app in Coolify (its own redirect is a temporary 302).
+// /api/ is left alone (a redirected POST loses its body); the container's own health check has no header.
 app.use("*", async (c, next) => {
   const host = (c.req.header("host") || "").toLowerCase().split(":")[0];
-  if (ROOT_DOMAIN && (host === ROOT_DOMAIN || host === `www.${ROOT_DOMAIN}`) && !c.req.path.startsWith("/api/")) {
-    const url = new URL(c.req.url);
-    return c.redirect(`https://ai.${ROOT_DOMAIN}${url.pathname}${url.search}`, 301);
+  const url = new URL(c.req.url);
+  const api = c.req.path.startsWith("/api/");
+  if (ROOT_DOMAIN && !api) {
+    if (host === ROOT_DOMAIN || host === `www.${ROOT_DOMAIN}`) return c.redirect(`https://ai.${ROOT_DOMAIN}${url.pathname}${url.search}`, 301);
+    const proto = (c.req.header("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+    const bare = host.replace(/^www\./, "");
+    if (bare.endsWith(`.${ROOT_DOMAIN}`) && (proto === "http" || bare !== host)) {
+      const path = url.pathname.length > 1 && !/^\/admin(\/|$)/.test(url.pathname) ? url.pathname.replace(/\/+$/, "") || "/" : url.pathname;
+      return c.redirect(`https://${bare}${path}${url.search}`, 301);
+    }
   }
+  // a page address with a slash at the end: the same page without it
+  if (!api && (c.req.method === "GET" || c.req.method === "HEAD") && url.pathname.length > 1 && url.pathname.endsWith("/") && !/^\/admin(\/|$)/.test(url.pathname))
+    return c.redirect(`${url.pathname.replace(/\/+$/, "") || "/"}${url.search}`, 301);
   await next();
 });
 
@@ -821,6 +836,12 @@ app.get("/sitemap.xml", seoFiles.sitemap);
 app.get("/llms.txt", (c) => seoFiles.llms(c, publicConfig));
 // IndexNow key file: proves to Bing and others that the pings come from this site
 app.get("/indexnow.txt", (c) => c.text(indexNowKey()));
+// the same key at the standard place, /<key>.txt at the root (where IndexNow looks when no keyLocation is given)
+app.use("*", async (c, next) => {
+  const m = c.req.path.match(/^\/([0-9a-f]{32})\.txt$/);
+  if (m && m[1] === indexNowKey()) return c.text(indexNowKey());
+  await next();
+});
 
 if (existsSync("./dist/index.html")) {
   const renderPage = createPageRenderer(readFileSync("./dist/index.html", "utf8"), publicConfig);
@@ -844,5 +865,5 @@ if (existsSync("./dist/index.html")) {
 startBackups();
 startMarketWatch();
 startLeadReminders();
-startIndexing();
+startIndexing(publicConfig);
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

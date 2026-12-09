@@ -14,8 +14,8 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     "/": {
       title: TITLES.ai["/"],
       desc: l(
-        "AI agents that answer your customers in Arabic and English on WhatsApp, Instagram and your website, plus CRM, ERP and POS systems and fast websites.",
-        "وكلاء ذكاء اصطناعي بيردّوا على زباينك بالعربي والإنكليزي على واتساب وإنستغرام وموقعك، مع أنظمة CRM و ERP و POS ومواقع سريعة.",
+        "AI agents that answer customers in Arabic and English on WhatsApp, Instagram and your website, plus CRM, ERP, POS and websites. From Aleppo, Syria.",
+        "وكلاء ذكاء اصطناعي بيردّوا على زباينك بالعربي والإنكليزي على واتساب وإنستغرام وموقعك، مع أنظمة CRM و ERP و POS ومواقع سريعة. من حلب، سوريا.",
       ),
       h1: l("AI that answers your customers in their dialect", "ذكاء اصطناعي بيرد على زباينك بلهجتهم"),
       lead: l(
@@ -51,7 +51,7 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       title: TITLES.ai["/websites"],
       desc: l(
         "Fast websites in Arabic and English: landing pages, company websites, online stores with payments and QR digital menus for restaurants.",
-        "مواقع سريعة بالعربي والإنكليزي: صفحات هبوط، مواقع شركات، متاجر إلكترونية مع دفع، ومنيو QR للمطاعم.",
+        "مواقع سريعة بالعربي والإنكليزي: صفحات هبوط، مواقع شركات، متاجر إلكترونية مع دفع إلكتروني، ومنيو QR رقمي للمطاعم والكافيهات.",
       ),
       h1: l("Websites that load fast and sell", "مواقع سريعة وبتبيع"),
       lead: l("From a one-page campaign to a full online store, designed for your brand.", "من صفحة حملة وحدة لمتجر إلكتروني كامل، مصمّمة على هوية علامتك."),
@@ -71,7 +71,7 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       title: TITLES.ai["/contact"],
       desc: l(
         "Tell us about your business and get a price for an AI agent, CRM, ERP, POS, website or automation. Or message us on WhatsApp.",
-        "احكيلنا عن شغلك وخود سعر لوكيل ذكاء اصطناعي أو CRM أو ERP أو POS أو موقع أو أتمتة. أو راسلنا على واتساب.",
+        "احكيلنا عن شغلك وخود سعر لوكيل ذكاء اصطناعي أو شات بوت واتساب، أو نظام CRM أو ERP أو POS، أو موقع أو أتمتة. أو راسلنا مباشرة على واتساب.",
       ),
       h1: l("Tell us what you need", "احكيلنا شو بدك"),
       lead: l("A few quick questions so the price we send fits your business.", "كم سؤال سريع لنبعتلك سعر بيناسب شغلك."),

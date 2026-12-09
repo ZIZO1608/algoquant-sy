@@ -4,7 +4,7 @@ import { l, type L } from "../lib/i18n";
 export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
   ai: {
     "/": l("AlgoQuant · AI agents, business systems & websites", "AlgoQuant · وكلاء ذكاء اصطناعي وأنظمة أعمال ومواقع"),
-    "/agents": l("AI agents for restaurants, hotels, clinics & shops · AlgoQuant", "وكلاء ذكاء اصطناعي للمطاعم والفنادق والعيادات والمحلات · AlgoQuant"),
+    "/agents": l("AI agents & WhatsApp chatbots for business · AlgoQuant", "وكلاء ذكاء اصطناعي وشات بوت واتساب للشركات · AlgoQuant"),
     "/systems": l("CRM, ERP & POS systems · AlgoQuant Core", "أنظمة CRM و ERP و POS · AlgoQuant Core"),
     "/websites": l("Websites, online stores & QR menus · AlgoQuant Launch", "مواقع ومتاجر إلكترونية ومنيو QR · AlgoQuant Launch"),
     "/automations": l("Instagram, WhatsApp & Facebook automations · AlgoQuant", "أتمتة إنستغرام وواتساب وفيسبوك · AlgoQuant"),

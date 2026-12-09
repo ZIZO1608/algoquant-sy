@@ -6,6 +6,7 @@
 // The renderer itself is src/seo/render.ts, built to dist-seo/render.js.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { getSettings } from "./db.mjs";
+import { lastmodOf } from "./indexing.mjs";
 
 const ROOT_DOMAIN = (process.env.ROOT_DOMAIN || "").toLowerCase();
 const seo = existsSync("./dist-seo/render.js") ? await import("../dist-seo/render.js") : null;
@@ -115,7 +116,9 @@ export const seoFiles = {
   sitemap: (c) => {
     if (!seo) return c.notFound();
     c.header("Content-Type", "application/xml; charset=utf-8");
-    return c.body(seo.sitemap(requestSite(c), origins(c)[requestSite(c)], new Date().toISOString().slice(0, 10)));
+    // each page's real last-modified date (server/indexing.mjs updates it only when the page's content changes)
+    const site = requestSite(c);
+    return c.body(seo.sitemap(site, origins(c)[site], (path, lang) => lastmodOf(site, path, lang)));
   },
   llms: (c, publicConfig) => (seo ? c.text(seo.llmsTxt(requestSite(c), origins(c), publicConfig())) : c.notFound()),
 };

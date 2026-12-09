@@ -91,7 +91,13 @@ function aiSections(path: string, cfg: SeoConfig, lang: Lang): string {
       cfg.whatsapp && `WhatsApp: <a href="https://wa.me/${esc(cfg.whatsapp.replace(/\D/g, ""))}">${esc(cfg.whatsapp)}</a>`,
       cfg.email && `Email: <a href="mailto:${esc(cfg.email)}">${esc(cfg.email)}</a>`,
     ].filter(Boolean) as string[];
-    return `<section><h2>${esc(lang === "ar" ? "تواصل معنا" : "Contact us")}</h2>${list(rows)}</section>`;
+    // what a quote can cover, with a link to each service page (the form itself only exists in the app)
+    const services = list(serviceGroups.map((g) => `<a href="${href(g.to, lang)}">${esc(t(g.label))}</a>: ${esc(t(g.desc))}`));
+    return (
+      `<section><h2>${esc(lang === "ar" ? "شو فينا نسعّرلك" : "What we can quote for")}</h2>${services}</section>` +
+      `<section><h2>${esc(lang === "ar" ? "كيف منشتغل" : "How we work")}</h2><ol>${steps.map((s) => `<li><strong>${esc(t(s.name))}</strong>: ${esc(t(s.desc))}</li>`).join("")}</ol></section>` +
+      `<section><h2>${esc(lang === "ar" ? "تواصل معنا" : "Contact us")}</h2>${list(rows)}</section>`
+    );
   }
   const items = entriesFor(path, cfg, lang);
   return `<section>${items
@@ -164,6 +170,12 @@ const money = (v: string) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+// where the services are offered, in the page's language
+const areaServed = (lang: Lang) => [
+  { "@type": "Country", name: lang === "ar" ? "سوريا" : "Syria" },
+  { "@type": "City", name: lang === "ar" ? "حلب" : "Aleppo" },
+];
+
 function structuredData(input: SeoInput, url: string): object[] {
   const { site, path, lang, origins, cfg } = input;
   const meta = pageMeta(site, path)!;
@@ -178,7 +190,10 @@ function structuredData(input: SeoInput, url: string): object[] {
       logo: `${origins.ai}/brand/algoquant-icon.png`,
       email: cfg.email || undefined,
       ...(ig ? { sameAs: [ig] } : {}),
-      contactPoint: cfg.whatsapp ? [{ "@type": "ContactPoint", telephone: cfg.whatsapp, contactType: "customer service", availableLanguage: ["Arabic", "English"] }] : undefined,
+      areaServed: areaServed(lang),
+      contactPoint: cfg.whatsapp
+        ? [{ "@type": "ContactPoint", telephone: cfg.whatsapp, contactType: "customer service", areaServed: "SY", availableLanguage: ["Arabic", "English"] }]
+        : undefined,
     },
     {
       "@type": "WebSite",
@@ -210,6 +225,18 @@ function structuredData(input: SeoInput, url: string): object[] {
       ],
     });
   if (site === "ai" && CATEGORY_ITEMS[path]) {
+    // the page itself is one service (e.g. "Business systems"); the list below holds each offer in it
+    graph.push({
+      "@type": "Service",
+      "@id": `${url}#service`,
+      name: tr(meta.crumb, lang),
+      serviceType: tr(meta.crumb, lang),
+      description: tr(meta.desc, lang),
+      url,
+      provider: { "@id": org },
+      areaServed: areaServed(lang),
+      availableChannel: { "@type": "ServiceChannel", serviceUrl: `${origins.ai}${href("/contact", lang)}` },
+    });
     graph.push({
       "@type": "ItemList",
       name: tr(meta.h1, lang),
@@ -223,6 +250,7 @@ function structuredData(input: SeoInput, url: string): object[] {
             name: e.name,
             description: e.desc,
             provider: { "@id": org },
+            areaServed: areaServed(lang),
             ...(n ? { offers: { "@type": "Offer", price: n, priceCurrency: "USD", description: cfg.prices[e.key]?.value_en } } : {}),
           },
         };
@@ -312,14 +340,20 @@ export const allUrls = (site: SeoSite, origin: string): string[] =>
   Object.keys(PAGES[site]).flatMap((p) => [`${origin}${p}`, `${origin}${href(p, "ar")}`]);
 
 // ---------- sitemap, robots, llms.txt ----------
-export function sitemap(site: SeoSite, origin: string, lastmod: string): string {
+/** Every public page of a site as { path, lang }, in sitemap order. */
+export const allPages = (site: SeoSite): { path: string; lang: Lang }[] =>
+  Object.keys(PAGES[site]).flatMap((path) => (["en", "ar"] as Lang[]).map((lang) => ({ path, lang })));
+
+/** lastmod: one date for every URL, or a function giving each page's own date (server/indexing.mjs keeps them). */
+export function sitemap(site: SeoSite, origin: string, lastmod: string | ((path: string, lang: Lang) => string)): string {
+  const dateOf = typeof lastmod === "function" ? lastmod : () => lastmod;
   const urls = Object.keys(PAGES[site])
     .map((p) => {
       const alt = (["en", "ar"] as Lang[])
         .map((lg) => `<xhtml:link rel="alternate" hreflang="${lg}" href="${esc(`${origin}${href(p, lg)}`)}"/>`)
         .join("");
       return (["en", "ar"] as Lang[])
-        .map((lg) => `<url><loc>${esc(`${origin}${href(p, lg)}`)}</loc><lastmod>${lastmod}</lastmod>${alt}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${origin}${p}`)}"/></url>`)
+        .map((lg) => `<url><loc>${esc(`${origin}${href(p, lg)}`)}</loc><lastmod>${dateOf(p, lg)}</lastmod>${alt}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${origin}${p}`)}"/></url>`)
         .join("");
     })
     .join("\n");
