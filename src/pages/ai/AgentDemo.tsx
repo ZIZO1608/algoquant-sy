@@ -1,3 +1,4 @@
+import { play } from "../../lib/sound";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Building2, ChefHat, HeartPulse, RotateCcw, Send, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -84,6 +85,7 @@ export function AgentDemo() {
     setMsgs(agent.key, [...next, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
+    play("send");
     if (turns === 0) track("ai", "demo_start", undefined, { agent: agent.key });
     try {
       const res = await fetch("/api/demo", {
@@ -101,6 +103,7 @@ export function AgentDemo() {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        if (!acc) play("receive");
         acc += dec.decode(value, { stream: true });
         setMsgs(agent.key, [...next, { role: "assistant", content: acc }]);
       }
@@ -217,7 +220,7 @@ export function AgentDemo() {
                 maxLength={300}
                 enterKeyHint="send"
               />
-              <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 p-0" aria-label={t(l("Send", "إرسال"))}>
+              <button type="submit" data-sound="none" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 p-0" aria-label={t(l("Send", "إرسال"))}>
                 <Send size={16} className="rtl:-scale-x-100" />
               </button>
             </form>

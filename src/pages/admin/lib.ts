@@ -48,19 +48,6 @@ export function fillDays<T extends { day: string }>(rows: T[], days: number, emp
   return out;
 }
 
-export function downloadCsv(name: string, header: string[], rows: (string | number)[][]) {
-  const esc = (v: string | number) => {
-    const s = String(v ?? "");
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  // BOM so Excel opens Arabic text correctly
-  const csv = "﻿" + [header, ...rows].map((r) => r.map(esc).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** Link that opens a chat with the lead: WhatsApp for numbers, mail for emails. */
 export function contactLinks(contact: string) {
   const c = contact.trim();
@@ -84,3 +71,9 @@ export const LEAD_STATUSES = [
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number]["id"];
 export const statusOf = (id: string) => LEAD_STATUSES.find((s) => s.id === id) ?? LEAD_STATUSES[0];
+
+/** Same check as the server's isEmail(). */
+export const isEmail = (s: string) => /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[a-z]{2,}$/i.test(s.trim());
+
+/** The email inside a lead's contact ("+963 9… · name@mail.com"), or "" when there is none. */
+export const emailOf = (contact = "") => contact.split(/[\s·,;]+/).find(isEmail) ?? "";

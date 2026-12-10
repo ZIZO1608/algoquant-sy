@@ -1,3 +1,4 @@
+import { play } from "../../lib/sound";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, MessageCircle } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -123,6 +124,7 @@ export function QuoteForm() {
     // WhatsApp or email, at least one, so we can answer
     if (!field(f, "phone") && !field(f, "email")) {
       setState("missing");
+      play("error");
       return;
     }
     setSentTo(field(f, "email"));
@@ -138,6 +140,7 @@ export function QuoteForm() {
         body: payload(f),
       }).catch(() => null);
       setState("done");
+      play("success");
       return;
     }
     setState("sending");
@@ -148,8 +151,12 @@ export function QuoteForm() {
     }).catch(() => null);
     if (res?.ok) {
       setState("done");
+      play("success");
       track("ai", "lead_submitted");
-    } else setState("error");
+    } else {
+      setState("error");
+      play("error");
+    }
   }
 
   if (state === "done")

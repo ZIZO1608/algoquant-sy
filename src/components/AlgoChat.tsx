@@ -1,3 +1,4 @@
+import { play } from "../lib/sound";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -106,6 +107,7 @@ export function AlgoChat({ site }: { site: Site }) {
     setMsgs([...next, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
+    play("send");
     track(site, "algo_message");
     try {
       const res = await fetch("/api/chat", {
@@ -120,6 +122,7 @@ export function AlgoChat({ site }: { site: Site }) {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        if (!acc) play("receive");
         acc += dec.decode(value, { stream: true });
         setMsgs([...next, { role: "assistant", content: acc }]);
       }
@@ -248,7 +251,7 @@ export function AlgoChat({ site }: { site: Site }) {
                 className="input flex-1 py-2.5"
                 maxLength={1000}
               />
-              <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 p-0" aria-label="Send">
+              <button type="submit" data-sound="none" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 p-0" aria-label="Send">
                 <Send size={16} className="rtl:-scale-x-100" />
               </button>
             </form>

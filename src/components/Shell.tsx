@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "./RollText";
-import { ChevronDown, Globe, Menu, X } from "lucide-react";
+import { ChevronDown, Globe, Menu, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
@@ -8,6 +8,7 @@ import { l, useI18n, type L } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
 import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
+import { installSounds, setSound, useSoundOn } from "../lib/sound";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
 import { ScrollProgress } from "./motion";
@@ -15,10 +16,36 @@ import { Logo, OrbexBadge } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
 
+function SoundToggle({ wide = false }: { wide?: boolean }) {
+  const { t } = useI18n();
+  const on = useSoundOn();
+  const label = on ? t(l("Sound on", "الصوت شغّال")) : t(l("Sound off", "الصوت مطفي"));
+  const Icon = on ? Volume2 : VolumeX;
+  if (wide)
+    return (
+      <button data-sound="none" onClick={() => setSound(!on)} className="flex items-center gap-2 rounded-xl px-3 py-3 text-start font-semibold hover:bg-aq/10" aria-pressed={on}>
+        <Icon size={17} className={on ? "text-aq-light" : "text-mute"} /> {label}
+      </button>
+    );
+  return (
+    <button
+      data-sound="none"
+      onClick={() => setSound(!on)}
+      className={`grid h-10 w-10 place-items-center rounded-xl border bg-white/5 transition hover:border-aq/60 ${on ? "border-ink-line text-aq-light" : "border-ink-line text-mute"}`}
+      aria-label={label}
+      aria-pressed={on}
+      title={label}
+    >
+      <Icon size={17} />
+    </button>
+  );
+}
+
 function LangToggle() {
   const { lang, setLang } = useI18n();
   return (
     <button
+      data-sound="toggle"
       onClick={() => setLang(lang === "ar" ? "en" : "ar")}
       className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ink-line bg-white/5 px-3 text-sm font-semibold hover:border-aq/60"
       aria-label="Switch language"
@@ -120,6 +147,9 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
           )}
         </nav>
         <div className="ms-auto flex items-center gap-2">
+          <div className="hidden sm:block">
+            <SoundToggle />
+          </div>
           <NotifyButton site={site} />
           <LangToggle />
           <div className="hidden sm:block">{cta}</div>
@@ -142,6 +172,9 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
                   {t(n.label)}
                 </Link>
               ))}
+              <div className="sm:hidden">
+                <SoundToggle wide />
+              </div>
               <div className="mt-2">{cta}</div>
             </div>
           </motion.div>
@@ -272,6 +305,7 @@ function RouteEffects({ site }: { site: Site }) {
 
 export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]; cta: ReactNode; children: ReactNode }) {
   const loc = useLocation();
+  useEffect(installSounds, []);
   return (
     <div className="grain relative min-h-dvh overflow-x-clip">
       <ScrollProgress />

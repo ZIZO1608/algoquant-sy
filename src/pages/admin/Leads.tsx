@@ -1,7 +1,9 @@
-import { Copy, Download, ExternalLink, Inbox, Search, Trash2 } from "lucide-react";
+import { Copy, Download, ExternalLink, Inbox, Mail, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Empty, Field, Modal, Panel, Segmented, Skeleton, useAction, useToast } from "./kit";
-import { ago, api, contactLinks, downloadCsv, fmt, LEAD_STATUSES, send, statusOf, type Json } from "./lib";
+import { downloadExcel } from "./excel";
+import { ago, api, contactLinks, emailOf, fmt, LEAD_STATUSES, send, statusOf, type Json } from "./lib";
+import type { Go } from "./nav";
 
 function parseDetails(raw?: string): { q: string; a: string }[] {
   try {
@@ -12,7 +14,7 @@ function parseDetails(raw?: string): { q: string; a: string }[] {
   }
 }
 
-function LeadDetail({ lead, onChanged, onDeleted }: { lead: Json; onChanged: (patch: Json) => void; onDeleted: () => void }) {
+function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onChanged: (patch: Json) => void; onDeleted: () => void; onEmail: () => void }) {
   const toast = useToast();
   const { run, busy } = useAction();
   const [notes, setNotes] = useState(lead.notes || "");
@@ -53,6 +55,11 @@ function LeadDetail({ lead, onChanged, onDeleted }: { lead: Json; onChanged: (pa
       </div>
 
       <div className="flex flex-wrap gap-2">
+        {emailOf(lead.contact) && (
+          <button className="btn-primary px-3 py-2 text-xs" onClick={onEmail}>
+            <Mail size={14} /> Email
+          </button>
+        )}
         {contactLinks(lead.contact).map((l) => (
           <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-xs">
             <ExternalLink size={14} /> {l.label}
@@ -121,7 +128,7 @@ function LeadDetail({ lead, onChanged, onDeleted }: { lead: Json; onChanged: (pa
   );
 }
 
-export function Leads({ openId, initialStatus, onCount }: { openId?: string; initialStatus?: string; onCount: () => void }) {
+export function Leads({ openId, initialStatus, onCount, go }: { openId?: string; initialStatus?: string; onCount: () => void; go: Go }) {
   const [rows, setRows] = useState<Json[] | null>(null);
   const [q, setQ] = useState("");
   // ?status=new comes from the "leads waiting" reminder
@@ -151,23 +158,68 @@ export function Leads({ openId, initialStatus, onCount }: { openId?: string; ini
   const count = (id: string) => (rows ?? []).filter((r) => r.status === id).length;
   const current = rows?.find((r) => r.id === open) ?? null;
 
-  const exportCsv = () =>
-    downloadCsv(
-      `algoquant-leads-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Date", "Name", "Contact", "Service", "Site", "Language", "Status", "Message", "Answers", "Notes"],
-      filtered.map((r) => [
-        fmt(r.created_at),
-        r.name,
-        r.contact,
-        r.service,
-        r.site,
-        r.lang,
-        statusOf(r.status).label,
-        r.message,
-        parseDetails(r.details).map((d) => `${d.q}: ${d.a}`).join(" | "),
-        r.notes || "",
-      ]),
+  const exportExcel = () => {
+    const tone: Record<string, [string, string]> = {
+      new: ["FFDCEFFF", "FF0566C4"],
+      contacted: ["FFEDE7FE", "FF5B21B6"],
+      qualified: ["FFFEF3C7", "FF92400E"],
+      won: ["FFD1FAE5", "FF065F46"],
+      lost: ["FFEEF1F5", "FF64748B"],
+    };
+    const tally = (key: (r: Json) => string) => {
+      const m = new Map<string, number>();
+      filtered.forEach((r) => m.set(key(r) || "(none)", (m.get(key(r) || "(none)") ?? 0) + 1));
+      return [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n, n / filtered.length] as [string, number, number]);
+    };
+    const filters = [site === "all" ? "All sites" : site === "ai" ? "AI site" : "Trading site", status === "all" ? "All statuses" : statusOf(status).label, q.trim() && `Search "${q.trim()}"`].filter(Boolean);
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const cols3 = [
+      { header: "", width: 30 },
+      { header: "Leads", width: 12, center: true },
+      { header: "Share", width: 12, center: true, numFmt: "0%" },
+    ];
+    return downloadExcel(
+      `algoquant-leads-${day}.xlsx`,
+      {
+        title: "Leads",
+        columns: [
+          { header: "Date", width: 20 },
+          { header: "Name", width: 22, wrap: true },
+          { header: "Contact", width: 24 },
+          { header: "Service", width: 24, wrap: true },
+          { header: "Site", width: 10 },
+          { header: "Language", width: 11 },
+          { header: "Status", width: 13, center: true },
+          { header: "Message", width: 48, wrap: true },
+          { header: "Answers", width: 48, wrap: true },
+          { header: "Notes", width: 32, wrap: true },
+        ],
+        rows: filtered.map((r) => {
+          const link = contactLinks(String(r.contact || ""))[0];
+          const [fill, color] = tone[r.status] ?? tone.new;
+          return [
+            new Date(r.created_at),
+            r.name,
+            link ? { text: r.contact, link: link.href } : r.contact,
+            r.service,
+            r.site === "trading" ? "Trading" : "AI",
+            r.lang === "ar" ? "Arabic" : "English",
+            { text: statusOf(r.status).label, fill, color },
+            r.message,
+            parseDetails(r.details).map((d) => `${d.q}: ${d.a}`).join("\n"),
+            r.notes || "",
+          ];
+        }),
+      },
+      `Exported ${fmt(new Date().toISOString())}  ·  ${filtered.length} lead${filtered.length === 1 ? "" : "s"}  ·  ${filters.join("  ·  ")}`,
+      [
+        { title: "By status", columns: [{ ...cols3[0], header: "Status" }, cols3[1], cols3[2]], rows: tally((r) => statusOf(r.status).label) },
+        { title: "By site", columns: [{ ...cols3[0], header: "Site" }, cols3[1], cols3[2]], rows: tally((r) => (r.site === "trading" ? "Trading" : "AI")) },
+        { title: "By service", columns: [{ ...cols3[0], header: "Service" }, cols3[1], cols3[2]], rows: tally((r) => r.service) },
+      ],
     );
+  };
 
   return (
     <div className="space-y-4">
@@ -185,8 +237,8 @@ export function Leads({ openId, initialStatus, onCount }: { openId?: string; ini
             { id: "trading", label: "Trading" },
           ]}
         />
-        <button className="btn-ghost px-4 py-2.5 text-xs" onClick={exportCsv} disabled={!filtered.length}>
-          <Download size={15} /> Export CSV
+        <button className="btn-ghost px-4 py-2.5 text-xs" onClick={exportExcel} disabled={!filtered.length}>
+          <Download size={15} /> Export Excel
         </button>
       </div>
 
@@ -221,8 +273,8 @@ export function Leads({ openId, initialStatus, onCount }: { openId?: string; ini
             {filtered.map((r) => {
               const st = statusOf(r.status);
               return (
-                <li key={r.id}>
-                  <button onClick={() => setOpen(r.id)} className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3 text-start transition hover:bg-white/[0.03] sm:grid-cols-[auto_minmax(0,1.3fr)_minmax(0,1fr)_auto_auto] sm:px-5">
+                <li key={r.id} className="flex items-center">
+                  <button onClick={() => setOpen(r.id)} className="grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3 text-start transition hover:bg-white/[0.03] sm:grid-cols-[auto_minmax(0,1.3fr)_minmax(0,1fr)_auto_auto] sm:px-5">
                     <span className="relative grid h-10 w-10 place-items-center rounded-full bg-aq/15 font-bold text-aq-light">
                       {r.name.slice(0, 1).toUpperCase()}
                       {r.status === "new" && <span className="absolute -end-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-ink-3 bg-aq" />}
@@ -240,6 +292,18 @@ export function Leads({ openId, initialStatus, onCount }: { openId?: string; ini
                     <span className={`justify-self-end rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${st.tone}`}>{st.label}</span>
                     <span className="hidden w-24 text-end text-xs text-mute sm:block">{ago(r.created_at)}</span>
                   </button>
+                  {emailOf(r.contact) ? (
+                    <button
+                      onClick={() => go("email", { lead: String(r.id) })}
+                      className="me-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute transition hover:bg-aq/10 hover:text-aq-light sm:me-3"
+                      aria-label={`Email ${r.name}`}
+                      title="Email"
+                    >
+                      <Mail size={16} />
+                    </button>
+                  ) : (
+                    <span className="me-2 w-9 shrink-0 sm:me-3" />
+                  )}
                 </li>
               );
             })}
@@ -255,6 +319,7 @@ export function Leads({ openId, initialStatus, onCount }: { openId?: string; ini
               setRows((rs) => rs?.map((r) => (r.id === current.id ? { ...r, ...patch } : r)) ?? null);
               onCount();
             }}
+            onEmail={() => go("email", { lead: String(current.id) })}
             onDeleted={() => {
               setRows((rs) => rs?.filter((r) => r.id !== current.id) ?? null);
               setOpen(null);
