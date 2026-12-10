@@ -165,6 +165,27 @@ addColumn("broadcasts", "ref", "ref TEXT NOT NULL DEFAULT ''");
 addColumn("broadcasts", "clicks", "clicks INTEGER NOT NULL DEFAULT 0");
 db.exec("CREATE INDEX IF NOT EXISTS broadcasts_kind ON broadcasts (kind, ref, id)");
 
+db.exec(`
+-- Emails sent from the admin's Email page, one row per recipient. subject and body are stored after
+-- {{name}} / {{service}} were filled in, so the history shows exactly what each person got.
+CREATE TABLE IF NOT EXISTS emails (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_addr TEXT NOT NULL,
+  to_name TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  lang TEXT NOT NULL DEFAULT 'en' CHECK (lang IN ('en', 'ar')),
+  template TEXT NOT NULL DEFAULT '',
+  lead_id INTEGER REFERENCES leads (id) ON DELETE SET NULL,
+  status TEXT NOT NULL CHECK (status IN ('sent', 'failed')),
+  error TEXT NOT NULL DEFAULT '',
+  message_id TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS emails_time ON emails (created_at);
+CREATE INDEX IF NOT EXISTS emails_lead ON emails (lead_id);
+`);
+
 // Price slots the website shows. Empty value = "Contact us" on the site.
 const PRICE_KEYS = [
   "agent_dine", "agent_stay", "agent_route", "agent_care", "agent_retail", "agent_persona",

@@ -15,6 +15,8 @@ const LABELS: Record<string, string> = {
   "lead.delete": "Deleted lead",
   "chat.delete": "Deleted conversation",
   "broadcast.send": "Sent push notification",
+  "email.send": "Sent email",
+  "email.test": "Sent test email",
   "push.device_added": "Added alert device",
   "push.device_removed": "Removed alert device",
   "backup.download": "Downloaded backup",

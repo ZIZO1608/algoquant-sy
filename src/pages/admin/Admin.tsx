@@ -6,6 +6,7 @@ import { Logo } from "../../components/ui";
 import { Activity } from "./Activity";
 import { Bots } from "./Bots";
 import { Chats } from "./Chats";
+import { Email } from "./Email";
 import { ToastProvider, useToast } from "./kit";
 import { Leads } from "./Leads";
 import { api, send, UNAUTHORIZED, type Json } from "./lib";
@@ -291,11 +292,12 @@ function AdminApp() {
 
       <main key={`${tab}-${reloadKey}`} className="px-4 py-6 sm:px-8 sm:py-8">
         {tab === "overview" && <Overview go={go} />}
-        {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} initialStatus={params.get("status") ?? undefined} onCount={refreshSummary} />}
+        {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} initialStatus={params.get("status") ?? undefined} onCount={refreshSummary} go={go} />}
         {tab === "chats" && <Chats openId={params.get("chat") ?? undefined} />}
         {tab === "bots" && <Bots />}
         {tab === "services" && <Services />}
         {tab === "prices" && <Prices />}
+        {tab === "email" && <Email leadId={params.get("lead") ?? undefined} />}
         {tab === "notifications" && <Notifications onOpen={openNotification} onChange={refreshSummary} />}
         {tab === "settings" && <Settings />}
         {tab === "activity" && <Activity />}

@@ -16,7 +16,8 @@ import {
 } from "./autopush.mjs";
 import { buildSystemPrompt } from "./prompt.mjs";
 import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
-import { isEmail, sendLeadEmails } from "./mail.mjs";
+import { isEmail, mailEnabled, MAX_RECIPIENTS, renderCustom, sendCustomEmail, sendLeadEmails, sendTestEmail, teamAddress } from "./mail.mjs";
+import { EMAIL_TEMPLATES } from "./emails.mjs";
 import { startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
@@ -801,6 +802,82 @@ admin.post("/indexing/submit", async (c) => {
   const r = await submitAll();
   audit(c, "indexing.submit", r.ok ? "all pages" : r.reason);
   return r.ok ? c.json({ ...r, status: indexingStatus() }) : c.json({ error: r.reason }, 400);
+});
+
+// ----- email: write and send from the admin -----
+const EMAIL_PAGE = 30;
+/** subject 1–200, body 1–20000, lang en|ar. Returns the clean values or { error }. */
+function emailInput(b) {
+  const subject = typeof b?.subject === "string" ? b.subject.replace(/[\r\n]+/g, " ").trim() : "";
+  const body = typeof b?.body === "string" ? b.body.replace(/\r\n/g, "\n").trim() : "";
+  if (!subject || subject.length > 200) return { error: "The subject must be 1 to 200 characters." };
+  if (!body || body.length > 20000) return { error: "The message must be 1 to 20,000 characters." };
+  if (b?.lang !== "en" && b?.lang !== "ar") return { error: "Language must be en or ar." };
+  return { subject, body, lang: b.lang };
+}
+const templateId = (v) => (Object.hasOwn(EMAIL_TEMPLATES, v) ? v : "");
+
+admin.get("/email/templates", (c) =>
+  c.json({ templates: EMAIL_TEMPLATES, mailEnabled, team: teamAddress(), maxRecipients: MAX_RECIPIENTS }),
+);
+admin.post("/email/preview", async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const v = emailInput(b);
+  if (v.error) return c.json({ error: v.error }, 400);
+  const m = renderCustom({ ...v, name: clean(b.name, 120), service: clean(b.service, 120) });
+  return c.json({ html: m.html, subject: m.subject });
+});
+admin.post("/email/test", async (c) => {
+  if (limited("email-test", 10, 60_000)) return c.json({ error: "Too many test emails. Wait a minute." }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const v = emailInput(b);
+  if (v.error) return c.json({ error: v.error }, 400);
+  const r = await sendTestEmail({ ...v, name: clean(b.name, 120) });
+  if (r.error) return c.json({ error: r.error }, mailEnabled ? 502 : 503);
+  audit(c, "email.test", `${v.subject} → ${r.to}`);
+  return c.json(r);
+});
+admin.post("/email/send", async (c) => {
+  if (limited("email-send", 10, 60_000)) return c.json({ error: "Too many sends. Wait a minute." }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const v = emailInput(b);
+  if (v.error) return c.json({ error: v.error }, 400);
+  if (!Array.isArray(b.recipients) || !b.recipients.length) return c.json({ error: "Add at least one recipient." }, 400);
+  if (b.recipients.length > MAX_RECIPIENTS * 2) return c.json({ error: `At most ${MAX_RECIPIENTS} people per send.` }, 400);
+  const r = sendCustomEmail({ ...v, recipients: b.recipients, template: templateId(b.template) });
+  if (r.error) return c.json({ error: r.error, skipped: r.skipped ?? [] }, mailEnabled ? 400 : 503);
+  audit(c, "email.send", `${v.subject} → ${r.queued} queued`);
+  return c.json(r);
+});
+admin.get("/emails", (c) => {
+  const page = Math.max(1, Math.floor(Number(c.req.query("page")) || 1));
+  const q = clean(c.req.query("q"), 100);
+  const status = ["sent", "failed"].includes(c.req.query("status")) ? c.req.query("status") : "";
+  const where = [];
+  const args = [];
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    where.push("(to_addr LIKE ? ESCAPE '\\' OR subject LIKE ? ESCAPE '\\')");
+    args.push(like, like);
+  }
+  if (status) {
+    where.push("status = ?");
+    args.push(status);
+  }
+  const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const total = db.prepare(`SELECT COUNT(*) AS n FROM emails ${w}`).get(...args).n;
+  const items = db
+    .prepare(`SELECT id, to_addr, to_name, subject, lang, template, lead_id, status, error, created_at FROM emails ${w} ORDER BY id DESC LIMIT ? OFFSET ?`)
+    .all(...args, EMAIL_PAGE, (page - 1) * EMAIL_PAGE);
+  return c.json({ items, total, page, pages: Math.max(1, Math.ceil(total / EMAIL_PAGE)) });
+});
+admin.get("/emails/:id", (c) => {
+  const row = db.prepare("SELECT * FROM emails WHERE id = ?").get(Number(c.req.param("id")));
+  if (!row) return c.json({ error: "not found" }, 404);
+  const site = row.lead_id ? db.prepare("SELECT site FROM leads WHERE id = ?").get(row.lead_id)?.site : "ai";
+  // subject and body were stored already filled in, so this shows what the person got
+  const m = renderCustom({ subject: row.subject, body: row.body, lang: row.lang, name: row.to_name, site });
+  return c.json({ ...row, html: m.html });
 });
 
 // ----- activity log & backup -----

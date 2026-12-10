@@ -258,3 +258,109 @@ export function teamAlert({ id, name, email, phone, service, details, message, l
 
   return { subject, html: shell({ lang: "en", title: subject, preheader: `${service} · ${name}`, body, siteUrl }), text };
 }
+
+// ---------------- custom emails from the admin's Email page ----------------
+
+/**
+ * Presets for the Email page. {{name}} and {{service}} are filled in for each recipient.
+ * Arabic is written in the same Syrian voice as the rest of the site.
+ */
+export const EMAIL_TEMPLATES = {
+  followup: {
+    label: "Follow-up",
+    en: {
+      subject: "Following up on your quote request, {{name}}",
+      body: "Hi {{name}},\n\nThanks again for asking us about {{service}}. I wanted to check in and see if you have any questions, or anything you'd like to add before we put together your plan and price.\n\nYou can reply to this email or message us on WhatsApp, whichever is easier for you.\n\nBest,\nThe AlgoQuant team",
+    },
+    ar: {
+      subject: "بخصوص طلب عرض السعر يا {{name}}",
+      body: "أهلاً {{name}}،\n\nشكراً مرة تانية لأنك سألتنا عن {{service}}. حبينا نطمّن عليك ونشوف إذا عندك أي سؤال، أو شي بتحب تضيفه قبل ما نجهزلك الخطة والسعر.\n\nفيك ترد على هالإيميل أو تحكينا عالواتساب، متل ما بيريحك.\n\nمع التحية،\nفريق AlgoQuant",
+    },
+  },
+  proposal: {
+    label: "Proposal ready",
+    en: {
+      subject: "Your proposal for {{service}} is ready",
+      body: "Hi {{name}},\n\nGood news: your proposal and price for {{service}} are ready.\n\nWe've laid out what we'll build, how long it will take and what it costs. Reply to this email or message us on WhatsApp and we'll walk you through it and answer any questions.\n\nBest,\nThe AlgoQuant team",
+    },
+    ar: {
+      subject: "عرضك لـ {{service}} صار جاهز",
+      body: "أهلاً {{name}}،\n\nخبر حلو: العرض والسعر لـ {{service}} صاروا جاهزين.\n\nكتبنالك شو رح نبني، قديش بياخد وقت، وقديش الكلفة. رد على هالإيميل أو احكينا عالواتساب ومنشرحلك كل شي ومنجاوب على كل أسئلتك.\n\nمع التحية،\nفريق AlgoQuant",
+    },
+  },
+  thanks: {
+    label: "Thank you",
+    en: {
+      subject: "Thank you, {{name}}",
+      body: "Hi {{name}},\n\nThank you for working with us on {{service}}. It was a real pleasure.\n\nIf you need anything later, a change, a new feature or a whole new project, just reply to this email. We're always here.\n\nBest,\nThe AlgoQuant team",
+    },
+    ar: {
+      subject: "شكراً إلك يا {{name}}",
+      body: "أهلاً {{name}}،\n\nشكراً لأنك اشتغلت معنا على {{service}}، كانت تجربة حلوة كتير.\n\nإذا احتجت أي شي بعدين، تعديل أو ميزة جديدة أو مشروع جديد كامل، رد على هالإيميل بس. نحنا دايماً موجودين.\n\nمع التحية،\nفريق AlgoQuant",
+    },
+  },
+  blank: {
+    label: "Blank",
+    en: { subject: "", body: "" },
+    ar: { subject: "", body: "" },
+  },
+};
+
+const FALLBACK = {
+  en: { name: "there", service: "your project" },
+  ar: { name: "صديقنا", service: "مشروعك" },
+};
+
+/** Fills {{name}} and {{service}} (any spacing, any case). Missing values get a friendly word instead of a blank. */
+export function fillPlaceholders(text = "", { name, service, lang } = {}) {
+  const fb = FALLBACK[lang === "ar" ? "ar" : "en"];
+  const first = String(name || "").trim().split(/\s+/)[0];
+  const values = { name: first || fb.name, service: String(service || "").trim() || fb.service };
+  return String(text).replace(/\{\{\s*(name|service)\s*\}\}/gi, (_, k) => values[k.toLowerCase()]);
+}
+
+const CUSTOM_T = {
+  en: { whatsapp: "Chat with us on WhatsApp", site: "Visit AlgoQuant", replyHint: "Just reply to this email to reach our team." },
+  ar: { whatsapp: "احكينا عالواتساب", site: "زور AlgoQuant", replyHint: "رد على هالإيميل بس، وبيوصل لفريقنا مباشرة." },
+};
+
+/**
+ * A message written in the admin, in the same branded shell as clientConfirmation.
+ * `subject` and `body` are plain text: {{name}} / {{service}} are filled from `name` and `service`, then
+ * everything is escaped. Returns the filled-in `body` too, so the caller can store exactly what was sent.
+ */
+export function customEmail({ subject, body, lang, name, service, whatsapp, siteUrl }) {
+  const ar = lang === "ar";
+  const t = CUSTOM_T[ar ? "ar" : "en"];
+  const align = ar ? "right" : "left";
+  const wa = whatsapp ? `https://wa.me/${String(whatsapp).replace(/\D/g, "")}` : "";
+  const fill = (v) => fillPlaceholders(v, { name, service, lang });
+  // no line breaks in a subject: they would become extra mail headers
+  const cleanSubject = fill(subject).replace(/[\r\n]+/g, " ").trim();
+  const text = fill(body);
+  const preheader = text.replace(/\s+/g, " ").trim().slice(0, 110);
+
+  const html = `
+  <tr><td style="background:${CARD};border:1px solid ${LINE};border-radius:22px;overflow:hidden;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td style="height:4px;line-height:4px;font-size:0;background:${BRAND};background-image:linear-gradient(90deg,${BRAND},${CYAN});border-radius:22px 22px 0 0;">&nbsp;</td></tr>
+      <tr><td class="aq-pad" style="padding:34px 40px 8px;text-align:${align};" dir="${ar ? "rtl" : "ltr"}">
+        <h1 class="aq-h1" style="margin:0 0 18px;font-size:24px;line-height:1.3;font-weight:800;color:#ffffff;">${esc(cleanSubject)}</h1>
+        <div style="font-size:16px;line-height:1.75;color:#c9d7ea;">${nl2br(text)}</div>
+      </td></tr>
+      <tr><td class="aq-pad" style="padding:26px 40px 10px;text-align:center;">
+        ${wa ? `<a href="${esc(wa)}" style="display:inline-block;margin:0 4px 10px;padding:14px 24px;border-radius:12px;background:#10b981;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;">${esc(t.whatsapp)}</a>` : ""}
+        <a href="${esc(siteUrl)}" style="display:inline-block;margin:0 4px 10px;padding:13px 24px;border-radius:12px;border:1px solid #2a4b7c;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;">${esc(t.site)}</a>
+      </td></tr>
+      <tr><td class="aq-pad" style="padding:4px 40px 30px;text-align:center;font-size:13px;color:${MUTE};">${esc(t.replyHint)}</td></tr>
+    </table>
+  </td></tr>`;
+
+  const plain = [text, "", wa ? `WhatsApp: ${wa}` : "", siteUrl].filter((x) => x !== "").join("\n");
+  return {
+    subject: cleanSubject,
+    html: shell({ lang: ar ? "ar" : "en", title: cleanSubject, preheader, body: html, siteUrl: esc(siteUrl) }),
+    text: plain,
+    body: text,
+  };
+}
