@@ -19,7 +19,7 @@ import { buildSystemPrompt } from "./prompt.mjs";
 import { DEMO_AGENTS, demoPrompt } from "./demo.mjs";
 import { isEmail, mailEnabled, MAX_RECIPIENTS, renderCustom, sendCustomEmail, sendLeadEmails, sendTestEmail, teamAddress } from "./mail.mjs";
 import { EMAIL_TEMPLATES } from "./emails.mjs";
-import { startBackups } from "./backup.mjs";
+import { offsiteBackupStatus, startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
 
@@ -591,7 +591,7 @@ admin.get("/settings", (c) => {
   } catch {
     /* none today */
   }
-  return c.json({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])), ai_calls_today: aiToday });
+  return c.json({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])), ai_calls_today: aiToday, offsite_backup: offsiteBackupStatus() });
 });
 admin.put("/settings", async (c) => {
   const b = await c.req.json().catch(() => ({}));

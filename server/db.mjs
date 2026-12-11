@@ -7,6 +7,8 @@ mkdirSync(dir, { recursive: true });
 
 export const db = new Database(join(dir, "algoquant.db"));
 db.pragma("journal_mode = WAL");
+// wait up to 5 s for a lock (the hourly backup, a long admin query) instead of failing the write with SQLITE_BUSY
+db.pragma("busy_timeout = 5000");
 db.pragma("foreign_keys = ON");
 
 db.exec(`
@@ -130,6 +132,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS leads_status ON leads (status);
+-- the admin stats count leads and chats by date
+CREATE INDEX IF NOT EXISTS leads_time ON leads (created_at);
+CREATE INDEX IF NOT EXISTS chats_time ON chats (created_at);
 -- Extra services for the AI site, added from the admin (the built-in ones live in src/content/ai.ts).
 CREATE TABLE IF NOT EXISTS services (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

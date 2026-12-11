@@ -125,6 +125,17 @@ export function Settings() {
           <button type="button" onClick={backup} className="btn-ghost mt-4 w-full py-2.5 text-xs">
             <Download size={15} /> Download backup
           </button>
+          {s.offsite_backup?.on ? (
+            <p className="mt-3 text-xs text-mute">
+              Weekly off-server copy is on.{" "}
+              {s.offsite_backup.lastAt ? `Last copy ${ago(s.offsite_backup.lastAt)}.` : "The first copy is made within the hour."}
+              {s.offsite_backup.error && <span className="block text-amber-300">Last try failed: {s.offsite_backup.error}</span>}
+            </p>
+          ) : (
+            <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+              Backups are only on this server. Download one now and then.
+            </p>
+          )}
         </Panel>
         <Panel title="Security">
           <p className="text-sm text-[#c9d7ea]">Lost a phone or shared a computer? This ends every admin session, here and on all other devices.</p>
