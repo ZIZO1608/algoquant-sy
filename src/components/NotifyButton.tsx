@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from "framer-motion";
 import { Bell, BellOff, BellRing, Check, Share, SquarePlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { l, useI18n } from "../lib/i18n";
@@ -155,13 +154,13 @@ export function NotifyButton({ site }: { site: Site }) {
               aria-checked={on}
               disabled={busy}
               onClick={() => (state === "on" ? toggleTopic(x.id) : setTopics(on ? topics.filter((y) => y !== x.id) : [...topics, x.id]))}
-              className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-start transition ${on ? "border-aq/50 bg-aq/10" : "border-ink-line hover:border-aq/40"}`}
+              className={`flex w-full items-start gap-2.5 rounded-[10px] border px-3 py-2 text-start transition-colors duration-150 ${on ? "border-[#2a4a73] bg-ink-3" : "border-ink-line hover:border-[#2a4a73]"}`}
             >
               <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${on ? "border-aq bg-aq text-white" : "border-ink-line"}`}>
                 {on && <Check size={12} strokeWidth={3} />}
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">{t(x.label)}</span>
+                <span className="block text-sm font-medium">{t(x.label)}</span>
                 <span className="block text-xs text-mute">{t(x.hint)}</span>
               </span>
             </button>
@@ -181,26 +180,20 @@ export function NotifyButton({ site }: { site: Site }) {
     <div className="relative" ref={box}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`relative grid h-10 w-10 place-items-center rounded-xl border bg-white/5 transition hover:border-aq/60 ${state === "on" ? "border-aq/50 text-aq-light" : "border-ink-line"}`}
-        aria-label={t(l("Notifications", "الإشعارات"))}
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[#c4d4ea] hover:text-white"
         aria-expanded={open}
       >
-        <Icon size={17} />
-        {state === "off" && <span className="absolute end-2 top-2 h-2 w-2 animate-pulse rounded-full bg-aq" />}
+        <Icon size={16} className="text-mute" />
+        {state === "on" ? t(l("Updates on", "الإشعارات شغّالة")) : t(l("Get updates", "وصّلني الجديد"))}
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
-            className="absolute end-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-ink-line bg-ink-2/95 p-4 shadow-2xl backdrop-blur-xl"
+      {open && (
+          <div
+            className="animate-fade-in absolute bottom-full start-0 z-50 mb-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-[14px] border border-ink-line bg-ink-2 p-4 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
           >
             <div className="mb-2 flex items-center gap-2">
               <img src="/app/icon-192.png" alt="" className="h-8 w-8 rounded-lg" />
-              <p className="flex-1 text-sm font-bold">{t(l("AlgoQuant notifications", "إشعارات AlgoQuant"))}</p>
-              <button onClick={() => setOpen(false)} className="text-mute hover:text-white" aria-label="Close">
+              <p className="flex-1 text-sm font-semibold">{t(l("AlgoQuant notifications", "إشعارات AlgoQuant"))}</p>
+              <button onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center text-mute hover:text-white" aria-label={t(l("Close", "سكّر"))}>
                 <X size={16} />
               </button>
             </div>
@@ -210,13 +203,13 @@ export function NotifyButton({ site }: { site: Site }) {
                 <p>{t(l("On iPhone, notifications work from the AlgoQuant app on your Home Screen:", "عالآيفون، الإشعارات بتشتغل من تطبيق AlgoQuant على الشاشة الرئيسية:"))}</p>
                 <ol className="space-y-1.5">
                   <li className="flex items-center gap-2">
-                    <Share size={15} className="shrink-0 text-aq-light" /> {t(l("Tap Share in Safari", "اضغط زر المشاركة بـ Safari"))}
+                    <Share size={15} className="shrink-0 text-mute" /> {t(l("Tap Share in Safari", "اضغط زر المشاركة بـ Safari"))}
                   </li>
                   <li className="flex items-center gap-2">
-                    <SquarePlus size={15} className="shrink-0 text-aq-light" /> {t(l("Choose “Add to Home Screen”", "اختار «إضافة إلى الشاشة الرئيسية»"))}
+                    <SquarePlus size={15} className="shrink-0 text-mute" /> {t(l("Choose “Add to Home Screen”", "اختار «إضافة إلى الشاشة الرئيسية»"))}
                   </li>
                   <li className="flex items-center gap-2">
-                    <Bell size={15} className="shrink-0 text-aq-light" /> {t(l("Open AlgoQuant from the Home Screen and tap the bell", "افتح AlgoQuant من الشاشة الرئيسية واضغط الجرس"))}
+                    <Bell size={15} className="shrink-0 text-mute" /> {t(l("Open AlgoQuant from the Home Screen and tap “Get updates” at the bottom of the page", "افتح AlgoQuant من الشاشة الرئيسية واضغط «وصّلني الجديد» بأسفل الصفحة"))}
                   </li>
                 </ol>
               </div>
@@ -248,9 +241,8 @@ export function NotifyButton({ site }: { site: Site }) {
               </>
             )}
             {err && <p className="mt-2 text-xs text-amber-300">{err}</p>}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
     </div>
   );
 }

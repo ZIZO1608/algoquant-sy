@@ -63,7 +63,7 @@ function Journey() {
         {journey.map((s, i) => {
           const Icon = s.icon;
           return (
-            <SpotCard key={s.to} tilt={false} className="flex shrink-0 flex-col p-7 lg:h-[340px] lg:w-[340px]">
+            <SpotCard key={s.to} tilt={false} className="flex flex-col p-7">
               <div className="mb-8 flex items-start justify-between">
                 <span className="grid h-16 w-16 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/30 to-transparent text-aq-light icon-tile">
                   <Icon size={30} />

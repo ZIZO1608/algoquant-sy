@@ -1,6 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { RollText } from "./RollText";
-import { ChevronDown, Globe, Menu, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, Globe, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
@@ -8,49 +6,23 @@ import { l, useI18n, type L } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
 import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
-import { installSounds, setSound, useSoundOn } from "../lib/sound";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
-import { ScrollProgress } from "./motion";
 import { Logo, OrbexBadge } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
 
-function SoundToggle({ wide = false }: { wide?: boolean }) {
-  const { t } = useI18n();
-  const on = useSoundOn();
-  const label = on ? t(l("Sound on", "الصوت شغّال")) : t(l("Sound off", "الصوت مطفي"));
-  const Icon = on ? Volume2 : VolumeX;
-  if (wide)
-    return (
-      <button data-sound="none" onClick={() => setSound(!on)} className="flex items-center gap-2 rounded-xl px-3 py-3 text-start font-semibold hover:bg-aq/10" aria-pressed={on}>
-        <Icon size={17} className={on ? "text-aq-light" : "text-mute"} /> {label}
-      </button>
-    );
-  return (
-    <button
-      data-sound="none"
-      onClick={() => setSound(!on)}
-      className={`grid h-10 w-10 place-items-center rounded-xl border bg-white/5 transition hover:border-aq/60 ${on ? "border-ink-line text-aq-light" : "border-ink-line text-mute"}`}
-      aria-label={label}
-      aria-pressed={on}
-      title={label}
-    >
-      <Icon size={17} />
-    </button>
-  );
-}
+const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150";
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
   return (
     <button
-      data-sound="toggle"
       onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ink-line bg-white/5 px-3 text-sm font-semibold hover:border-aq/60"
-      aria-label="Switch language"
+      className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5"
+      aria-label={lang === "ar" ? "Switch to English" : "التبديل للعربي"}
     >
-      <Globe size={16} className="text-aq-light" />
+      <Globe size={16} className="text-mute" />
       {lang === "ar" ? "EN" : "عربي"}
     </button>
   );
@@ -69,117 +41,76 @@ function Dropdown({ item }: { item: NavItem }) {
   };
   return (
     <div className="relative" onMouseEnter={enter} onMouseLeave={leave}>
-      <button
-        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-[#c9d7ea] hover:text-white"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-      >
-        <RollText text={t(item.label)} />
-        <ChevronDown size={15} className={`transition ${open ? "rotate-180 text-aq-light" : ""}`} />
+      <button className={`${navLink} gap-1 text-[#c4d4ea] hover:text-white`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {t(item.label)}
+        <ChevronDown size={15} className={`text-mute ${open ? "rotate-180" : ""}`} />
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
-            className="absolute start-0 top-full z-50 mt-2 w-[440px] rounded-2xl border border-ink-line bg-ink-2/95 p-2 shadow-2xl backdrop-blur-xl"
+      {open && (
+          <div
+            className="animate-fade-in absolute start-0 top-full z-50 mt-1 w-[440px] rounded-[14px] border border-ink-line bg-ink-2 p-2 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
           >
             <div className="grid grid-cols-2 gap-1">
               {item.children!.map((c) => (
-                <Link key={c.to} to={c.to} onClick={() => setOpen(false)} className="group rounded-xl p-3 hover:bg-aq/10">
-                  <span className="block text-sm font-bold group-hover:text-aq-light">{t(c.label)}</span>
+                <Link key={c.to} to={c.to} onClick={() => setOpen(false)} className="rounded-[10px] p-3 transition-colors duration-150 hover:bg-white/5">
+                  <span className="block text-sm font-medium text-white">{t(c.label)}</span>
                   <span className="mt-0.5 block text-xs leading-snug text-mute">{t(c.desc)}</span>
                 </Link>
               ))}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
     </div>
   );
 }
 
-function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode }) {
+function Header({ nav, cta }: { nav: NavItem[]; cta: ReactNode }) {
   const { t } = useI18n();
-  const [scrolled, setScrolled] = useState(false);
   const [mobile, setMobile] = useState(false);
   const loc = useLocation();
   useEffect(() => setMobile(false), [loc.pathname]);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 12);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 transition duration-300 ${scrolled ? "header-solid bg-ink/85 backdrop-blur-md border-b border-ink-line/70" : ""}`}>
-      <div className="wrap flex h-[72px] items-center gap-4">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-ink-line bg-ink">
+      <div className="wrap flex h-16 items-center gap-4">
         <Link to="/" className="logo-link shrink-0" aria-label="AlgoQuant home">
-          <Logo size={32} />
+          <Logo size={30} />
         </Link>
-        <span className="hidden rounded-md border border-aq/30 bg-aq/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-aq-light sm:inline">
-          {site === "ai" ? "AI" : "Trading"}
-        </span>
         <nav className="ms-4 hidden flex-1 items-center gap-1 lg:flex">
           {nav.map((n) =>
             n.children ? (
               <Dropdown key={n.label.en} item={n} />
             ) : (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end
-                className={({ isActive }) =>
-                  `relative whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? "text-white" : "text-[#c9d7ea] hover:text-white"}`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <RollText text={t(n.label)} />
-                    {isActive && <motion.span layoutId="nav-dot" className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded bg-aq" />}
-                  </>
-                )}
+              <NavLink key={n.to} to={n.to} end className={({ isActive }) => `${navLink} ${isActive ? "text-aq" : "text-[#c4d4ea] hover:text-white"}`}>
+                {t(n.label)}
               </NavLink>
             ),
           )}
         </nav>
         <div className="ms-auto flex items-center gap-2">
-          <div className="hidden sm:block">
-            <SoundToggle />
-          </div>
-          <NotifyButton site={site} />
           <LangToggle />
           <div className="hidden sm:block">{cta}</div>
-          <button className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu">
+          <button className="grid h-11 w-11 place-items-center rounded-[10px] border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu" aria-expanded={mobile}>
             {mobile ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
-      <AnimatePresence>
-        {mobile && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden border-b border-ink-line bg-ink/95 backdrop-blur-xl lg:hidden"
-          >
-            <div className="wrap flex flex-col gap-1 py-4">
-              {nav.flatMap((n) => (n.children ? n.children : [n])).map((n) => (
-                <Link key={n.to} to={n.to} className="rounded-xl px-3 py-3 font-semibold hover:bg-aq/10">
-                  {t(n.label)}
-                </Link>
-              ))}
-              <div className="sm:hidden">
-                <SoundToggle wide />
-              </div>
-              <div className="mt-2">{cta}</div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {mobile && (
+        <div className="animate-fade-in border-t border-ink-line bg-ink lg:hidden">
+          <div className="wrap flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto py-3">
+            {nav.flatMap((n) => (n.children ? n.children : [n])).map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end
+                className={({ isActive }) => `flex min-h-[48px] items-center rounded-[10px] px-3 font-medium hover:bg-white/5 ${isActive ? "text-aq" : "text-white"}`}
+              >
+                {t(n.label)}
+              </NavLink>
+            ))}
+            <div className="mt-2 pb-2">{cta}</div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -189,7 +120,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
   const cfg = useConfig();
   const links = nav.flatMap((n) => (n.children ? n.children : [n]));
   return (
-    <footer className="relative mt-24 border-t border-ink-line bg-ink-2/40">
+    <footer className="mt-24 border-t border-ink-line">
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Logo />
@@ -202,25 +133,28 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
             )}
           </p>
           <OrbexBadge className="mt-6 h-5 opacity-80" />
+          <div className="mt-4">
+            <NotifyButton site={site} />
+          </div>
         </div>
         <div>
-          <p className="kicker mb-4">{site === "ai" ? "AI" : t(l("Trading", "التداول"))}</p>
+          <p className="kicker mb-3">{site === "ai" ? "AI" : t(l("Trading", "التداول"))}</p>
           <ul className="space-y-0.5 text-sm">
             {links.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="inline-block py-1.5 text-[#c9d7ea] hover:text-aq-light">
-                  <RollText text={t(n.label)} />
+                <Link to={n.to} className="inline-block py-1.5 text-[#c4d4ea] transition-colors duration-150 hover:text-white">
+                  {t(n.label)}
                 </Link>
               </li>
             ))}
           </ul>
         </div>
         <div>
-          <p className="kicker mb-4">{t(l("Contact", "تواصل"))}</p>
-          <ul className="space-y-0.5 text-sm text-[#c9d7ea]">
-            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-1.5 hover:text-aq-light">{cfg.email}</a></li>}
-            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-1.5 hover:text-aq-light">WhatsApp {cfg.whatsapp}</a></li>}
-            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-1.5 hover:text-aq-light">{cfg.instagram}</a></li>}
+          <p className="kicker mb-3">{t(l("Contact", "تواصل"))}</p>
+          <ul className="space-y-0.5 text-sm text-[#c4d4ea]">
+            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white">{cfg.email}</a></li>}
+            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white">WhatsApp {cfg.whatsapp}</a></li>}
+            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white">{cfg.instagram}</a></li>}
           </ul>
           <a href={siteHref(site === "ai" ? "trading" : "ai", "/", site)} className="btn-ghost mt-5 text-xs">
             {site === "ai" ? t(l("Visit AlgoQuant Trading", "زور AlgoQuant للتداول")) : t(l("Visit AlgoQuant AI", "زور AlgoQuant للذكاء الاصطناعي"))}
@@ -250,42 +184,51 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
 export function ConsentBar({ site }: { site: Site }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(() => getConsent() === null);
+  // step aside while the visitor types (the demo chat, the quote form): on a phone the bar would sit on the field
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const isField = (el: EventTarget | null) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+    const onIn = (e: FocusEvent) => setTyping(isField(e.target));
+    const onOut = () => setTyping(false);
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => {
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+    };
+  }, [open]);
   const choose = (v: "accepted" | "essential") => {
     setConsent(site, v);
     setOpen(false);
   };
+  if (!open) return null;
+  // compact: one line of text and two buttons; it sits at the bottom edge and the chat button only shows after the choice.
+  // The spacer lets the end of the page scroll above it.
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ y: 80, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 80, opacity: 0 }}
-          transition={{ delay: 2.2, type: "spring", damping: 24 }}
-          className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-ink-line bg-ink-2/95 p-3.5 shadow-2xl backdrop-blur-xl sm:inset-x-6 sm:p-5"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <img src="/brand/algoquant-icon-192.png" alt="" className="hidden h-10 w-10 sm:block" />
-            <p className="flex-1 text-[13px] leading-snug text-[#c9d7ea] sm:text-sm sm:leading-relaxed">
-              {t(
-                l(
-                  "We use cookies to understand which pages and services you like, so we can improve AlgoQuant. You choose.",
-                  "منستخدم الكوكيز لنفهم أي صفحات وخدمات بتعجبك، لنحسّن AlgoQuant. القرار إلك.",
-                ),
-              )}
-            </p>
-            <div className="flex gap-2">
-              <button className="btn-ghost flex-1 px-4 py-2.5 text-xs sm:flex-none" onClick={() => choose("essential")}>
-                <RollText text={t(l("Essential only", "الأساسي بس"))} />
-              </button>
-              <button className="btn-primary flex-1 px-4 py-2.5 text-xs sm:flex-none" onClick={() => choose("accepted")}>
-                <RollText text={t(l("Accept", "موافق"))} />
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <>
+    <div aria-hidden className="h-32 sm:h-20" />
+    <div
+      hidden={typing}
+      role="region"
+      aria-label={t(l("Cookie choice", "اختيار الكوكيز"))}
+      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-[14px] border border-ink-line bg-ink-2 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.45)] sm:inset-x-6 sm:p-4"
+    >
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+        <p className="flex-1 text-[13px] leading-snug text-[#c4d4ea] sm:text-sm">
+          {t(l("We use cookies to see which pages help, so we can improve AlgoQuant.", "منستخدم الكوكيز لنعرف أي صفحات بتفيد، لنحسّن AlgoQuant."))}
+        </p>
+        <div className="flex gap-2">
+          <button className="btn-ghost h-10 flex-1 px-4 text-[13px] sm:flex-none" onClick={() => choose("essential")}>
+            {t(l("Essential only", "الأساسي بس"))}
+          </button>
+          <button className="btn-primary h-10 flex-1 px-4 text-[13px] sm:flex-none" onClick={() => choose("accepted")}>
+            {t(l("Accept", "موافق"))}
+          </button>
+        </div>
+      </div>
+    </div>
+    </>
   );
 }
 
@@ -294,9 +237,14 @@ function RouteEffects({ site }: { site: Site }) {
   const loc = useLocation();
   const { lang } = useI18n();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     track(site, "pageview", loc.pathname);
   }, [loc.pathname, site]);
+  // a new page starts at the top, or at the card a link points to (/agents#agent_dine)
+  useEffect(() => {
+    const target = loc.hash ? document.getElementById(decodeURIComponent(loc.hash.slice(1))) : null;
+    if (target) target.scrollIntoView({ block: "start" });
+    else window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [loc.pathname, loc.hash]);
   useEffect(() => {
     document.title = pageTitle(site === "trading" ? "trading" : "ai", loc.pathname)[lang];
   }, [loc.pathname, site, lang]);
@@ -304,24 +252,11 @@ function RouteEffects({ site }: { site: Site }) {
 }
 
 export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]; cta: ReactNode; children: ReactNode }) {
-  const loc = useLocation();
-  useEffect(installSounds, []);
   return (
-    <div className="grain relative min-h-dvh overflow-x-clip">
-      <ScrollProgress />
+    <div className="relative min-h-dvh overflow-x-clip">
       <RouteEffects site={site} />
-      <Header site={site} nav={nav} cta={cta} />
-      <AnimatePresence mode="wait">
-        <motion.main
-          key={loc.pathname}
-          initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {children}
-        </motion.main>
-      </AnimatePresence>
+      <Header nav={nav} cta={cta} />
+      <main>{children}</main>
       <Footer site={site} nav={nav} />
       <ConsentBar site={site} />
       <AlgoChat site={site} />

@@ -9,16 +9,20 @@ export default {
         mute: "#8ea6c7",
       },
       fontFamily: {
-        // Montserrat first everywhere: it has no Arabic letters, so Arabic falls through to Readex Pro / Alexandria,
-        // while Latin text and digits keep the same look on Arabic pages
-        sans: ["Montserrat Variable", "Readex Pro Variable", "system-ui", "sans-serif"],
-        ar: ["Montserrat Variable", "Readex Pro Variable", "sans-serif"],
-        arhead: ["Montserrat Variable", "Alexandria Variable", "sans-serif"],
+        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
+        ar: ['"IBM Plex Sans Arabic"', "system-ui", "sans-serif"],
+        arhead: ['"IBM Plex Sans Arabic"', "system-ui", "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
       },
+      // the only motion left: overlays (menus, chat panel) fade in, and the chat typing dots
       keyframes: {
-        marquee: { from: { transform: "translateX(0)" }, to: { transform: "translateX(-50%)" } },
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        typing: { "0%, 100%": { opacity: "0.25" }, "50%": { opacity: "1" } },
       },
-      animation: { marquee: "marquee 40s linear infinite" },
+      animation: {
+        "fade-in": "fade-in 120ms ease-out",
+        typing: "typing 1s ease-in-out infinite",
+      },
     },
   },
   plugins: [],
