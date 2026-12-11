@@ -36,13 +36,15 @@ For live editing: `npm run dev` and open `http://localhost:5173/?site=ai`.
 3. **Domains:** add all three, comma separated:
    `https://algoquant-sy.com,https://ai.algoquant-sy.com,https://trading.algoquant-sy.com`
 4. **Environment variables:**
-   - `ADMIN_PASSWORD` a strong password for `/admin`
-   - `SESSION_SECRET` a long random string (`openssl rand -hex 32`)
+   - `ADMIN_PASSWORD` a strong password for `/admin`, **at least 16 characters** (shorter ones are refused in production)
+   - `SESSION_SECRET` a long random string (`openssl rand -hex 32`). Without it admin login stays off in production.
    - `OPENROUTER_API_KEY` your OpenRouter key
    - `OPENROUTER_MODEL` e.g. `openai/gpt-4o-mini` (can also be changed from the admin)
    - `ROOT_DOMAIN` `algoquant-sy.com`
    - `SMTP_USER` `info@algoquant-sy.com` and `SMTP_PASS` its mailbox password. With these set, every quote request emails the team, and the client gets a confirmation ("we'll reply within 24–48 hours") when they leave an email. Without them, quotes are still saved; only the emails are off. `SMTP_HOST` and `SMTP_PORT` default to Hostinger (`smtp.hostinger.com`, `465`).
+   - `TRUST_CLOUDFLARE` leave it unset unless the site sits behind Cloudflare's proxy (orange cloud). With `1` the server reads the visitor's address and country from Cloudflare's `CF-Connecting-IP` / `CF-IPCountry`; without Cloudflare anyone could send those headers to dodge the rate limits, so by default the server uses the address Coolify's proxy adds to `X-Forwarded-For`.
 5. **Storage:** add a persistent volume mounted at `/data`. This keeps the database (bots, prices, leads, chats, stats) across deploys.
+   The server runs as the unprivileged `node` user. On start, `scripts/start.sh` hands `/data` to that user (a volume from an older deploy belongs to root). If it can't, it logs `[start] /data is not writable for the node user` and runs as root like before. If you see that line, run `chown -R 1000:1000` on the volume's folder on the server once (Coolify → the app → Storages shows the path).
 6. **DNS at your domain provider:** create `A` records pointing to the VPS IP for `@`, `ai` and `trading`. Coolify issues the SSL certificates.
 7. Deploy, then open `https://algoquant-sy.com/admin`, sign in, and add the Orbex referral link under **Settings & Orbex link**.
 
@@ -57,7 +59,7 @@ Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ 
 - **AI services:** add new services to the AI site pages (shown with a "New" tag for 30 days)
 - **Prices:** grouped by service type, with an unsaved-changes bar
 - **Notifications:** phone alerts for you, the inbox, and push messages to visitors (see below)
-- **Settings:** Orbex link, contact details, AI model, database backup download
+- **Settings:** Orbex link, contact details, AI model and the daily limit for AI replies, database backup download, "Sign out of all devices"
 - **Activity log:** sign-ins (including failed attempts) and every change made in the admin
 
 ## Notifications
@@ -115,3 +117,10 @@ The app is built with JavaScript, but the server also writes each page as plain 
 - The Orbex logo files in `public/brand` must not be recolored or edited (Orbex brand book).
 - Speed: the server preloads the visitor's site code and main font and sends the site data inside the page; fonts are variable (one file per script).
 - Practice mode uses Binance public price streams (BTC, ETH, PAXG for gold) and switches to simulated prices if they can't be reached.
+
+## Security notes
+
+- **Rate limits** are per visitor address (see `TRUST_CLOUDFLARE` above). Admin login also closes for everyone for 15 minutes after more than 20 wrong passwords in an hour; you get a phone alert and an entry in the Activity log.
+- **AI spend:** Algo chat and the home page demo share a daily limit (Settings → *Daily limit for AI replies*, default 400). Past it, visitors get a friendly "busy" reply and you get one alert that day. Also set a **credit limit on the OpenRouter key itself** (openrouter.ai → Keys → edit → Credit limit) so a bug can never spend more than you chose.
+- **Sessions:** Settings → *Sign out of all devices* ends every admin session at once.
+- **Headers:** every page is sent with HSTS (on https), `nosniff`, a referrer policy, `X-Frame-Options: DENY` and a Permissions-Policy. The Content-Security-Policy is in **report-only** mode for now (`server/seo.mjs`); what it would block is logged as `[csp]` in the server log. Once the log stays quiet, switch the header name to `Content-Security-Policy` to enforce it.
