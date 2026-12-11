@@ -1,16 +1,12 @@
-import { play } from "../../lib/sound";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, MessageCircle } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { RollText } from "../../components/RollText";
 import { groupFor, quoteGroups, type Question, type QuoteGroup } from "../../content/quote";
 import { useConfig } from "../../lib/config";
 import { l, useI18n } from "../../lib/i18n";
 import { track } from "../../lib/track";
 
 type Answers = Record<string, string | string[]>;
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 const answered = (q: Question, a: Answers) => {
   const v = a[q.id];
@@ -29,7 +25,6 @@ export function QuoteForm() {
   const [answers, setAnswers] = useState<Answers>(() => (start.item ? ({ item: start.group!.questions[0].kind === "many" ? [start.item] : start.item }) as Answers : {}));
   // when the service came from a card, its "which one" question is already answered, so start after it
   const [step, setStep] = useState(start.group ? (start.item ? 1 : 0) : -1);
-  const [dir, setDir] = useState(1);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "missing">("idle");
   const [sentTo, setSentTo] = useState("");
   const cfg = useConfig();
@@ -45,13 +40,11 @@ export function QuoteForm() {
   const q = step >= 0 && step < questions.length ? questions[step] : undefined;
 
   const go = (to: number) => {
-    setDir(to > step ? 1 : -1);
     setStep(to);
   };
   const pickGroup = (g: QuoteGroup) => {
     if (g.key !== group?.key) setAnswers({});
     setGroup(g);
-    setDir(1);
     setStep(0);
   };
   const choose = (question: Question, value: string) => {
@@ -124,7 +117,6 @@ export function QuoteForm() {
     // WhatsApp or email, at least one, so we can answer
     if (!field(f, "phone") && !field(f, "email")) {
       setState("missing");
-      play("error");
       return;
     }
     setSentTo(field(f, "email"));
@@ -140,7 +132,6 @@ export function QuoteForm() {
         body: payload(f),
       }).catch(() => null);
       setState("done");
-      play("success");
       return;
     }
     setState("sending");
@@ -151,19 +142,17 @@ export function QuoteForm() {
     }).catch(() => null);
     if (res?.ok) {
       setState("done");
-      play("success");
       track("ai", "lead_submitted");
     } else {
       setState("error");
-      play("error");
     }
   }
 
   if (state === "done")
     return (
       <div className="flex flex-col items-start gap-4 py-10">
-        <CheckCircle2 size={44} className="text-emerald-400" />
-        <h2 className="text-2xl font-extrabold">{t(l("Got it. We'll be in touch.", "وصلنا طلبك. رح نحكيك قريباً."))}</h2>
+        <CheckCircle2 size={40} strokeWidth={1.75} className="text-mute" aria-hidden />
+        <h2 className="text-2xl font-semibold">{t(l("Got it. We'll be in touch.", "وصلنا طلبك. رح نحكيك قريباً."))}</h2>
         <p className="text-mute">{t(l("Our team will reply within 24–48 hours with a plan and a price.", "فريقنا رح يرد عليك خلال ⁦24–48⁩ ساعة بخطة وسعر."))}</p>
         {sentTo && (
           <p className="text-sm text-mute">
@@ -181,31 +170,19 @@ export function QuoteForm() {
       {/* progress */}
       <div className="mb-7 flex items-center gap-4">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-line">
-          <motion.div
-            className="h-full origin-[0%] rounded-full bg-gradient-to-r from-aq to-cyan-300 shadow-[0_0_10px_#089bfb] rtl:origin-[100%]"
-            animate={{ scaleX: progress }}
-            transition={{ duration: 0.5, ease: EASE }}
-          />
+          <div className="h-full rounded-full bg-aq" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
         {group && (
-          <span className="text-xs font-bold text-mute" dir="ltr">
+          <span className="num text-xs text-mute" dir="ltr">
             {step + 2} / {total}
           </span>
         )}
       </div>
 
-      <AnimatePresence mode="wait" custom={dir} initial={false}>
-        <motion.div
-          key={`${group?.key ?? "none"}-${step}`}
-          custom={dir}
-          initial={{ opacity: 0, x: 28 * dir * (lang === "ar" ? -1 : 1) }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -28 * dir * (lang === "ar" ? -1 : 1) }}
-          transition={{ duration: 0.28, ease: EASE }}
-        >
+      <div key={`${group?.key ?? "none"}-${step}`}>
           {step === -1 && (
             <>
-              <h2 className="mb-5 text-xl font-extrabold">{t(l("What do you need?", "شو بتحتاج؟"))}</h2>
+              <h2 className="mb-5 text-xl font-semibold">{t(l("What do you need?", "شو بتحتاج؟"))}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {quoteGroups.map((g) => {
                   const Icon = g.icon;
@@ -217,11 +194,11 @@ export function QuoteForm() {
                       onClick={() => pickGroup(g)}
                       className={`quote-choice flex items-start gap-3 p-4 text-start ${on ? "is-on" : ""}`}
                     >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-aq/40 bg-aq/10 text-aq-light">
-                        <Icon size={19} />
+                      <span className="mt-0.5 shrink-0 text-mute">
+                        <Icon size={20} strokeWidth={1.75} aria-hidden />
                       </span>
                       <span>
-                        <span className="block font-bold">{t(g.label)}</span>
+                        <span className="block font-medium">{t(g.label)}</span>
                         <span className="text-sm text-mute">{t(g.desc)}</span>
                       </span>
                     </button>
@@ -233,7 +210,7 @@ export function QuoteForm() {
 
           {q && (
             <>
-              <h2 className="text-xl font-extrabold">{t(q.label)}</h2>
+              <h2 className="text-xl font-semibold">{t(q.label)}</h2>
               <p className="mb-5 mt-1 min-h-[1.25rem] text-sm text-mute">
                 {q.hint ? t(q.hint) : q.kind === "text" ? t(l("Optional", "اختياري")) : ""}
               </p>
@@ -258,7 +235,7 @@ export function QuoteForm() {
                         role={q.kind === "one" ? "radio" : "checkbox"}
                         aria-checked={on}
                         onClick={() => choose(q, c.value)}
-                        className={`quote-choice flex items-center gap-3 px-4 py-3.5 text-start font-semibold ${on ? "is-on" : ""}`}
+                        className={`quote-choice flex items-center gap-3 px-4 py-3.5 text-start font-medium ${on ? "is-on" : ""}`}
                       >
                         <span className={`grid h-5 w-5 shrink-0 place-items-center border ${q.kind === "one" ? "rounded-full" : "rounded-md"} ${on ? "border-aq bg-aq text-white" : "border-ink-line"}`}>
                           {on && <Check size={13} strokeWidth={3} />}
@@ -275,7 +252,7 @@ export function QuoteForm() {
           {step === contactStep && group && (
             <form id="quote-contact" onSubmit={submit} className="grid gap-4">
               <div>
-                <h2 className="text-xl font-extrabold">{t(l("Where do we send the quote?", "لوين نبعتلك العرض؟"))}</h2>
+                <h2 className="text-xl font-semibold">{t(l("Where do we send the quote?", "لوين نبعتلك العرض؟"))}</h2>
                 <p className="mt-1 text-sm text-mute">{t(l("We reply within 24–48 hours. Leave your WhatsApp, your email, or both.", "منرد خلال ⁦24–48⁩ ساعة. اترك رقم الواتساب أو الإيميل أو الاتنين."))}</p>
               </div>
               <input name="name" required autoFocus maxLength={120} autoComplete="name" className="input" placeholder={t(l("Your name", "اسمك"))} />
@@ -288,8 +265,7 @@ export function QuoteForm() {
               {state === "error" && <p className="text-sm text-amber-300">{t(l("Couldn't send. Please try WhatsApp.", "ما زبط الإرسال. جرّب واتساب."))}</p>}
             </form>
           )}
-        </motion.div>
-      </AnimatePresence>
+      </div>
 
       {/* nav */}
       <div className="mt-7 flex items-center justify-between gap-3">
@@ -302,18 +278,18 @@ export function QuoteForm() {
         )}
         {step === contactStep ? (
           <div className="flex flex-wrap justify-end gap-3">
-            <button form="quote-contact" value="whatsapp" disabled={state === "sending"} className="btn-primary bg-emerald-500 px-6 hover:bg-emerald-400">
+            <button form="quote-contact" value="whatsapp" disabled={state === "sending"} className="btn bg-emerald-700 px-6 text-white hover:bg-emerald-600">
               <MessageCircle size={16} />
-              <RollText text={t(l("Send on WhatsApp", "ابعت عالواتساب"))} />
+              {t(l("Send on WhatsApp", "ابعت عالواتساب"))}
             </button>
             <button form="quote-contact" value="site" disabled={state === "sending"} className="btn-primary px-7">
-              <RollText text={state === "sending" ? t(l("Sending…", "عم نبعت…")) : t(l("Send request", "ابعت الطلب"))} />
+              {state === "sending" ? t(l("Sending…", "عم نبعت…")) : t(l("Send request", "ابعت الطلب"))}
               <ArrowRight size={16} className="rtl:rotate-180" />
             </button>
           </div>
         ) : step >= 0 && q && (q.kind !== "one" || q.optional || answers[q.id]) ? (
           <button type="button" disabled={!answered(q, answers)} onClick={() => go(step + 1)} className="btn-primary px-7 disabled:opacity-40">
-            <RollText text={q.kind === "text" && !String(answers[q.id] ?? "").trim() ? t(l("Skip", "تخطّي")) : t(l("Next", "التالي"))} />
+            {q.kind === "text" && !String(answers[q.id] ?? "").trim() ? t(l("Skip", "تخطّي")) : t(l("Next", "التالي"))}
             <ArrowRight size={16} className="rtl:rotate-180" />
           </button>
         ) : null}

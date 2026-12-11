@@ -1,20 +1,14 @@
-import { motion } from "framer-motion";
-import { RollText } from "../../components/RollText";
-import { ArrowRight, Check, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
-import { Select } from "../../components/Select";
 import { Shell, type NavItem } from "../../components/Shell";
-import { HorizontalScroll, Magnetic, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
-import { PageHero, PriceTag, Reveal, SectionHead } from "../../components/ui";
-import { AgentDemo } from "./AgentDemo";
+import { PageHero, PriceTag, SectionHead } from "../../components/ui";
 import { AiHero } from "./AiHero";
 import { ProcessTimeline } from "./ProcessTimeline";
 import { QuoteForm } from "./QuoteForm";
-import { ServicesMarquee } from "./ServicesMarquee";
 import { agents, core, launch, reach, serviceGroups, socialPoints, type Item } from "../../content/ai";
+import { projects } from "../../content/projects";
 import { useConfig, type Service } from "../../lib/config";
-import { l, useI18n } from "../../lib/i18n";
-import { GlowText } from "../../components/GlowText";
+import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";
 
 const nav: NavItem[] = [
@@ -27,29 +21,36 @@ const nav: NavItem[] = [
   { to: "/contact", label: l("Contact", "تواصل") },
 ];
 
-function ItemCard({ item, i, quote = item.key, isNew = false }: { item: Item; i: number; quote?: string; isNew?: boolean }) {
+/** Text link with an arrow that turns around on Arabic pages. */
+function ArrowLink({ to, children, onClick }: { to: string; children: string; onClick?: () => void }) {
+  return (
+    <Link to={to} onClick={onClick} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-aq hover:underline">
+      {children} <ArrowRight size={16} className="rtl:rotate-180" />
+    </Link>
+  );
+}
+
+function ItemCard({ item, quote = item.key, isNew = false }: { item: Item; quote?: string; isNew?: boolean }) {
   const { t } = useI18n();
   const Icon = item.icon;
   return (
-    <Reveal delay={(i % 3) * 0.08} className="h-full">
-      <SpotCard className="flex h-full flex-col">
-        <div className="mb-5 grid h-12 w-12 place-items-center rounded-xl border border-aq/40 bg-gradient-to-br from-aq/25 to-aq/5 text-aq-light icon-tile">
-          <Icon size={22} />
-        </div>
-        {(item.tag || isNew) && (
-          <div className="mb-3 flex flex-wrap gap-2">
-            {isNew && <span className="chip border-emerald-400/40 bg-emerald-500/10 text-emerald-300">{t(l("New", "جديد"))}</span>}
-            {item.tag && <span className="chip">{t(item.tag)}</span>}
-          </div>
-        )}
-        <h3 className="mb-2 text-lg font-bold">{t(item.name)}</h3>
-        <p className="mb-5 text-sm leading-relaxed text-mute">{t(item.desc)}</p>
-        <PriceTag k={item.key} />
-        <Link to={`/contact?service=${quote}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
-          <RollText text={t(l("Get a quote", "اطلب عرض سعر"))} /> <ArrowRight size={15} className="rtl:rotate-180" />
-        </Link>
-      </SpotCard>
-    </Reveal>
+    <article id={item.key} className="card flex h-full scroll-mt-24 flex-col">
+      {(item.tag || isNew) && (
+        <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-mute">
+          {isNew && <span className="chip">{t(l("New", "جديد"))}</span>}
+          {item.tag && t(item.tag)}
+        </p>
+      )}
+      <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold">
+        <Icon size={20} strokeWidth={1.75} className="shrink-0 text-mute" aria-hidden />
+        {t(item.name)}
+      </h3>
+      <p className="mb-5 text-sm leading-relaxed text-mute">{t(item.desc)}</p>
+      <PriceTag k={item.key} />
+      <div className="mt-2">
+        <ArrowLink to={`/contact?service=${quote}`}>{t(l("Get a quote", "اطلب عرض سعر"))}</ArrowLink>
+      </div>
+    </article>
   );
 }
 
@@ -57,16 +58,15 @@ const NEW_FOR_MS = 30 * 864e5;
 const both = (en: string, ar: string) => l(en || ar, ar || en);
 
 /** Services added from the admin, shown after the built-in cards of the same page. */
-function AddedServices({ category, offset }: { category: Service["category"]; offset: number }) {
+function AddedServices({ category }: { category: Service["category"] }) {
   const { services } = useConfig();
   return (
     <>
       {services
         .filter((s) => s.category === category)
-        .map((s, i) => (
+        .map((s) => (
           <ItemCard
             key={`svc_${s.id}`}
-            i={offset + i}
             quote={category}
             isNew={Date.now() - new Date(s.created_at).getTime() < NEW_FOR_MS}
             item={{
@@ -84,135 +84,122 @@ function AddedServices({ category, offset }: { category: Service["category"]; of
 
 function CtaBand({ service }: { service?: string }) {
   const { t } = useI18n();
+  const { whatsapp } = useConfig();
   return (
     <section className="wrap mt-24">
-      <ZoomReveal className="relative border border-aq/40 bg-gradient-to-br from-aq/25 via-ink-2 to-ink-2 p-8 sm:p-12">
-        <div className="grid-bg absolute inset-0 opacity-60" />
-        <div className="relative flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <GlowText as="h2" className="h-section mb-3 block" text={t(l("What would you hand off first?", "شو أول شغلة بدك ترتاح منها؟"))} />
-            <GlowText as="p" className="lead max-w-xl" delay={0.4} text={t(l("Bookings, stock counts, DMs. We reply within one working day with a plan and a price.", "حجوزات، جرد، رسائل. منرد خلال يوم عمل بخطة وسعر."))} />
-          </div>
-          <Magnetic>
-            <Link to={service ? `/contact?service=${service}` : "/contact"} className="btn-primary px-7 py-4 text-base">
-              <RollText text={t(l("Get a quote", "اطلب عرض سعر"))} /> <ArrowRight size={18} className="rtl:rotate-180" />
-            </Link>
-          </Magnetic>
+      <div className="card flex flex-col items-start gap-6 p-8 md:flex-row md:items-center md:justify-between sm:p-10">
+        <div>
+          <h2 className="h-section mb-2">{t(l("What would you hand off first?", "شو أول شغلة بدك ترتاح منها؟"))}</h2>
+          <p className="lead">{t(l("Bookings, stock counts, DMs. We reply within one working day with a plan and a price.", "حجوزات، جرد، رسائل. منرد خلال يوم عمل بخطة وسعر."))}</p>
         </div>
-      </ZoomReveal>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          {whatsapp && (
+            <a
+              href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
+              onClick={() => track("ai", "whatsapp_click")}
+              className="btn bg-emerald-700 text-white hover:bg-emerald-600"
+            >
+              WhatsApp
+            </a>
+          )}
+          <Link to={service ? `/contact?service=${service}` : "/contact"} className="btn-ghost">
+            {t(l("Get a quote", "اطلب عرض سعر"))}
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }
 
-function AgentShowcase() {
+function ServicesSection() {
   const { t } = useI18n();
   return (
-    <section className="mt-28">
-      <HorizontalScroll
-        header={<SectionHead kicker={l("Algo Agents", "الوكلاء")} title={l("An agent for your kind of business", "وكيل لنوع شغلك")} lead={l("Each one already knows the questions that business gets: menus, room availability, delivery status, appointment slots.", "كل واحد بيعرف الأسئلة اللي بتجي لهالشغل: المنيو، الغرف المتاحة، وين وصل الطلب، مواعيد العيادة.")} />}
-      >
-        {agents.map((a, i) => {
-          const Icon = a.icon;
-          return (
-            <SpotCard key={a.key} tilt={false} className="flex shrink-0 flex-col p-7 lg:h-[380px] lg:w-[360px]">
-              <div className="mb-8">
-                <span className="grid h-16 w-16 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/30 to-transparent text-aq-light icon-tile">
-                  <Icon size={30} />
-                </span>
-              </div>
-              {a.tag && <span className="chip mb-3 self-start">{t(a.tag)}</span>}
-              <h3 className="mb-2 text-2xl font-extrabold">{t(a.name)}</h3>
-              <p className="mb-6 text-sm leading-relaxed text-mute">{t(a.desc)}</p>
-              <Link to="/agents" className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
-                <RollText text={t(l("See details", "التفاصيل"))} /> <ArrowRight size={15} className="rtl:rotate-180" />
-              </Link>
-            </SpotCard>
-          );
-        })}
-      </HorizontalScroll>
+    <section id="services" className="wrap mt-24 scroll-mt-24">
+      <SectionHead title={l("What we build", "شو منبني")} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {serviceGroups.map((g) => (
+          <div key={g.to} className="card">
+            <h3 className="text-lg font-semibold">{t(g.label)}</h3>
+            <p className="mt-1 text-sm text-mute">{t(g.desc)}</p>
+            <div className="mt-3">
+              <ArrowLink to={g.to}>{t(l("Explore", "اكتشف"))}</ArrowLink>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
 
-function Manifesto() {
+function AgentsSection() {
   const { t } = useI18n();
   return (
-    <section className="wrap mt-28 max-w-4xl">
-      <p className="kicker mb-6">{t(l("Why AlgoQuant", "ليش AlgoQuant"))}</p>
-      <ScrollText
-        className="text-2xl font-bold leading-snug sm:text-4xl"
-        text={t(
-          l(
-            "Your customers write at midnight. Your stock changes every hour. Your team can't be everywhere. We build the AI, the systems and the websites that carry the load, in Arabic and English. You keep running the business.",
-            "زباينك بيكتبوا نص الليل. مخزونك بيتغيّر كل ساعة. وفريقك ما فيه يكون بكل مكان. نحنا منبني الذكاء الاصطناعي والأنظمة والمواقع اللي بتحمل الحمل عنك، بالعربي والإنكليزي. وإنت بتضل ماسك شغلك.",
-          ),
+    <section className="wrap mt-24">
+      <SectionHead
+        title={l("An agent for your kind of business", "وكيل لنوع شغلك")}
+        lead={l(
+          "Each one already knows the questions that business gets: menus, room availability, delivery status, appointment slots.",
+          "كل واحد بيعرف الأسئلة اللي بتجي لهالشغل: المنيو، الغرف المتاحة، وين وصل الطلب، مواعيد العيادة.",
         )}
       />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {agents.map((a) => (
+          <div key={a.key} className="card flex flex-col">
+            {a.tag && <p className="mb-1 text-sm text-mute">{t(a.tag)}</p>}
+            <h3 className="text-lg font-semibold">{t(a.name)}</h3>
+            <p className="mb-3 mt-1 text-sm leading-relaxed text-mute">{t(a.desc)}</p>
+            <div className="mt-auto">
+              <ArrowLink to={`/agents#${a.key}`}>{t(l("See details", "التفاصيل"))}</ArrowLink>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
 
-function AgentLive() {
+function OurWork() {
   const { t } = useI18n();
+  if (!projects.length) return null;
   return (
-    <section className="wrap mt-28 grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
-      <div>
-        <SectionHead
-          kicker={l("Try it now", "جرّبه هلق")}
-          title={l("Talk to an agent. Right now.", "احكي مع وكيل. هلق.")}
-          lead={l(
-            "Pick a business and write like one of its customers, in Arabic or English. Ask for the menu, book an appointment, haggle over a phone. These are real AI replies, the same kind your customers would get.",
-            "اختار نوع شغل واكتب كأنك زبون عنده، بالعربي أو بالإنكليزي. اطلب المنيو، احجز موعد، فاصل على سعر موبايل. هي ردود ذكاء اصطناعي حقيقية، متل اللي رح توصل لزباينك.",
-          )}
-        />
-        <Link to="/agents" className="btn-ghost">
-          <RollText text={t(l("Meet all six agents", "تعرّف عالوكلاء الستة"))} /> <ArrowRight size={16} className="rtl:rotate-180" />
-        </Link>
-      </div>
-      <Reveal>
-        <AgentDemo />
-      </Reveal>
+    <section className="wrap mt-24">
+      <SectionHead title={l("Our work", "من شغلنا")} />
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {projects.slice(0, 6).map((p) => {
+          const body = (
+            <>
+              <img src={p.image} alt="" width={960} height={600} loading="lazy" className="aspect-[16/10] w-full rounded-xl border border-ink-line object-cover" />
+              <h3 className="mt-4 text-lg font-semibold">{t(p.title)}</h3>
+              <p className="text-sm text-mute">
+                {t(p.type)} · {p.client}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[#c4d4ea]">{t(p.summary)}</p>
+            </>
+          );
+          return (
+            <li key={p.key}>
+              {p.url ? (
+                <a href={p.url} target="_blank" rel="noreferrer" className="block hover:[&_h3]:underline">
+                  {body}
+                </a>
+              ) : (
+                body
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
 
 function Home() {
-  const { t } = useI18n();
   return (
     <>
       <AiHero />
-
-      <ServicesMarquee />
-
-      <Manifesto />
-      <AgentLive />
-
-      <section id="services" className="wrap mt-28">
-        <SectionHead kicker={l("Services", "الخدمات")} title={l("What we build", "شو منبني")} />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {serviceGroups.map((g, i) => {
-            const Icon = g.icon;
-            return (
-              <Reveal key={g.to} delay={i * 0.08} className="h-full">
-                <SpotCard className="h-full p-0">
-                  <Link to={g.to} className="flex h-full flex-col p-6">
-                    <span className="mb-10 grid h-14 w-14 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/25 to-transparent text-aq-light icon-tile">
-                      <Icon size={26} />
-                    </span>
-                    <h3 className="mb-1.5 text-lg font-bold">{t(g.label)}</h3>
-                    <p className="mb-6 text-sm text-mute">{t(g.desc)}</p>
-                    <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
-                      <RollText text={t(l("Explore", "اكتشف"))} /> <ArrowRight size={15} className="rtl:rotate-180" />
-                    </span>
-                  </Link>
-                </SpotCard>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
-
-      <AgentShowcase />
+      <ServicesSection />
+      <AgentsSection />
+      <OurWork />
       <ProcessTimeline />
       <CtaBand />
     </>
@@ -231,10 +218,10 @@ function Agents() {
         )}
       />
       <section className="wrap grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {agents.map((a, i) => (
-          <ItemCard key={a.key} item={a} i={i} />
+        {agents.map((a) => (
+          <ItemCard key={a.key} item={a} />
         ))}
-        <AddedServices category="agents" offset={agents.length} />
+        <AddedServices category="agents" />
       </section>
       <IncludedStrip
         items={[l("Your brand voice", "أسلوب علامتك"), l("Arabic & English", "عربي وإنكليزي"), l("Lead capture", "جمع العملاء"), l("Conversation dashboard", "لوحة المحادثات")]}
@@ -245,36 +232,32 @@ function Agents() {
   );
 }
 
-function IncludedStrip({ title, items }: { title: ReturnType<typeof l>; items: ReturnType<typeof l>[] }) {
+function IncludedStrip({ title, items }: { title: L; items: L[] }) {
   const { t } = useI18n();
   return (
     <section className="wrap mt-10">
-      <Reveal className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink-line bg-ink-2/50 p-5">
-        <span className="me-2 font-bold">{t(title)}</span>
+      <div className="card flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
+        <span className="font-semibold">{t(title)}</span>
         {items.map((x) => (
-          <span key={x.en} className="inline-flex items-center gap-1.5 text-sm text-[#c9d7ea]">
-            <CheckCircle2 size={16} className="text-aq" /> {t(x)}
+          <span key={x.en} className="inline-flex items-center gap-1.5 text-sm text-[#c4d4ea]">
+            <Check size={16} className="text-mute" aria-hidden /> {t(x)}
           </span>
         ))}
-      </Reveal>
+      </div>
     </section>
   );
 }
 
+/** Static picture of a Core dashboard. */
 function DashboardMock() {
   const bars = [42, 58, 51, 70, 64, 82, 76, 90];
   return (
-    <Reveal className="card mt-10 overflow-hidden p-0" dir="ltr">
-      <div className="flex items-center gap-2 border-b border-ink-line px-5 py-3">
-        {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
-          <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />
-        ))}
-        <span className="ms-3 text-xs text-mute">core.algoquant · dashboard</span>
-      </div>
+    <div className="card mt-10 overflow-hidden p-0" dir="ltr" aria-hidden>
+      <div className="border-b border-ink-line px-5 py-3 text-xs text-mute">core.algoquant · dashboard</div>
       <div className="grid gap-4 p-5 md:grid-cols-[180px_1fr]">
-        <div className="hidden space-y-2 md:block">
+        <div className="hidden space-y-1 md:block">
           {["Dashboard", "Customers", "Sales", "Inventory", "Invoices", "Reports"].map((x, i) => (
-            <div key={x} className={`rounded-lg px-3 py-2 text-sm ${i === 0 ? "bg-aq/15 font-bold text-aq-light" : "text-mute"}`}>
+            <div key={x} className={`rounded-lg px-3 py-2 text-sm ${i === 0 ? "bg-ink-3 font-medium text-white" : "text-mute"}`}>
               {x}
             </div>
           ))}
@@ -282,27 +265,20 @@ function DashboardMock() {
         <div>
           <div className="mb-4 grid grid-cols-3 gap-3">
             {[["Sales", "$48.2k"], ["Orders", "1,284"], ["Customers", "3,910"]].map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-ink-line bg-ink p-3">
+              <div key={k} className="rounded-[10px] border border-ink-line bg-ink p-3">
                 <p className="text-xs text-mute">{k}</p>
-                <p className="text-lg font-extrabold">{v}</p>
+                <p className="num text-lg font-medium">{v}</p>
               </div>
             ))}
           </div>
-          <div className="flex h-40 items-end gap-2 rounded-xl border border-ink-line bg-ink p-4">
+          <div className="flex h-40 items-end gap-2 rounded-[10px] border border-ink-line bg-ink p-4">
             {bars.map((h, i) => (
-              <motion.div
-                key={i}
-                className="flex-1 rounded-t-md bg-gradient-to-t from-aq-deep to-aq-light"
-                initial={{ height: 0 }}
-                whileInView={{ height: `${h}%` }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06, duration: 0.6 }}
-              />
+              <div key={i} className="flex-1 rounded-t bg-aq/70" style={{ height: `${h}%` }} />
             ))}
           </div>
         </div>
       </div>
-    </Reveal>
+    </div>
   );
 }
 
@@ -316,10 +292,10 @@ function Systems() {
       />
       <section className="wrap">
         <div className="grid gap-4 md:grid-cols-3">
-          {core.map((c, i) => (
-            <ItemCard key={c.key} item={c} i={i} />
+          {core.map((c) => (
+            <ItemCard key={c.key} item={c} />
           ))}
-          <AddedServices category="systems" offset={core.length} />
+          <AddedServices category="systems" />
         </div>
         <DashboardMock />
       </section>
@@ -337,10 +313,10 @@ function Websites() {
         lead={l("From a one-page campaign to a full online store, designed for your brand.", "من صفحة حملة وحدة لمتجر إلكتروني كامل، مصمّمة على هوية علامتك.")}
       />
       <section className="wrap grid gap-4 sm:grid-cols-2">
-        {launch.map((c, i) => (
-          <ItemCard key={c.key} item={c} i={i} />
+        {launch.map((c) => (
+          <ItemCard key={c.key} item={c} />
         ))}
-        <AddedServices category="websites" offset={launch.length} />
+        <AddedServices category="websites" />
       </section>
       <CtaBand service="websites" />
     </>
@@ -359,34 +335,34 @@ function Automations() {
       <section className="wrap">
         <SectionHead kicker={l("AlgoQuant Reach", "AlgoQuant Reach")} title={l("Rule-based automations", "أتمتة بقواعد ثابتة")} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {reach.map((c, i) => (
-            <ItemCard key={c.key} item={c} i={i} />
+          {reach.map((c) => (
+            <ItemCard key={c.key} item={c} />
           ))}
-          <AddedServices category="automations" offset={reach.length} />
+          <AddedServices category="automations" />
         </div>
       </section>
       <section className="wrap mt-20">
-        <Reveal className="grid gap-8 rounded-3xl border border-aq/40 bg-gradient-to-br from-aq/15 to-ink-2 p-8 md:grid-cols-[1.3fr_1fr] sm:p-10">
+        <div className="card grid gap-8 p-8 md:grid-cols-[1.3fr_1fr] sm:p-10">
           <div>
-            <p className="kicker mb-3">Social Agent</p>
-            <GlowText as="h2" className="h-section mb-4 block" text={t(l("An AI that runs your Instagram & Facebook inbox", "ذكاء اصطناعي بيدير رسائل إنستغرام وفيسبوك"))} />
+            <p className="kicker mb-2">Social Agent</p>
+            <h2 className="h-section mb-4">{t(l("An AI that runs your Instagram & Facebook inbox", "ذكاء اصطناعي بيدير رسائل إنستغرام وفيسبوك"))}</h2>
             <ul className="space-y-3">
               {socialPoints.map((p) => (
-                <li key={p.en} className="flex gap-3 text-[#c9d7ea]">
-                  <Check size={18} className="mt-0.5 shrink-0 text-aq" /> {t(p)}
+                <li key={p.en} className="flex gap-3 text-[#c4d4ea]">
+                  <Check size={18} className="mt-1 shrink-0 text-mute" aria-hidden /> {t(p)}
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-xs text-mute">{t(l("Built on the official Meta integration to keep your pages safe.", "مبني على الربط الرسمي مع Meta ليحافظ على أمان صفحاتك."))}</p>
+            <p className="mt-5 text-sm text-mute">{t(l("Built on the official Meta integration to keep your pages safe.", "مبني على الربط الرسمي مع Meta ليحافظ على أمان صفحاتك."))}</p>
           </div>
-          <div className="card flex flex-col justify-end">
-            <span className="chip mb-3 self-start">{t(l("Monthly plan", "اشتراك شهري"))}</span>
+          <div className="flex flex-col justify-end rounded-[10px] border border-ink-line bg-ink p-6">
+            <p className="mb-3 text-sm text-mute">{t(l("Monthly plan", "اشتراك شهري"))}</p>
             <PriceTag k="social_agent" />
-            <Link to="/contact?service=social_agent" className="btn-primary mt-5 self-start px-6">
-              <RollText text={t(l("Get a quote", "اطلب عرض سعر"))} /> <ArrowRight size={16} className="rtl:rotate-180" />
+            <Link to="/contact?service=social_agent" className="btn-primary mt-5 self-start">
+              {t(l("Get a quote", "اطلب عرض سعر"))} <ArrowRight size={16} className="rtl:rotate-180" />
             </Link>
           </div>
-        </Reveal>
+        </div>
       </section>
       <CtaBand service="automations" />
     </>
@@ -404,13 +380,13 @@ function Contact() {
         lead={l("A few quick questions so the price we send fits your business.", "كم سؤال سريع لنبعتلك سعر بيناسب شغلك.")}
       />
       <section className="wrap grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Reveal className="card">
+        <div className="card">
           <QuoteForm />
-        </Reveal>
-        <Reveal delay={0.1} className="card flex flex-col gap-4">
-          <h3 className="text-lg font-bold">{t(l("Prefer to chat?", "بتفضّل تحكي مباشرة؟"))}</h3>
+        </div>
+        <div className="card flex flex-col gap-4 self-start">
+          <h2 className="text-lg font-semibold">{t(l("Prefer to chat?", "بتفضّل تحكي مباشرة؟"))}</h2>
           {cfg.whatsapp && (
-            <a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} className="btn-primary bg-emerald-500 hover:bg-emerald-400" onClick={() => track("ai", "whatsapp_click")}>
+            <a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} className="btn bg-emerald-700 text-white hover:bg-emerald-600" onClick={() => track("ai", "whatsapp_click")}>
               WhatsApp
             </a>
           )}
@@ -420,7 +396,7 @@ function Contact() {
             </a>
           )}
           <p className="text-sm text-mute">{t(l("Or ask Algo, our assistant, in the corner of the screen.", "أو اسأل Algo، مساعدنا، بزاوية الشاشة."))}</p>
-        </Reveal>
+        </div>
       </section>
     </>
   );
@@ -434,8 +410,8 @@ export default function AiSite() {
       site="ai"
       nav={nav}
       cta={
-        <Link to="/contact" className="btn-primary h-10 py-0">
-          <RollText text={t(l("Get a quote", "اطلب عرض سعر"))} />
+        <Link to="/contact" className="btn-primary h-10">
+          {t(l("Get a quote", "اطلب عرض سعر"))}
         </Link>
       }
     >

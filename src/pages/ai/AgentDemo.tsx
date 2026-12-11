@@ -1,9 +1,7 @@
-import { play } from "../../lib/sound";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Building2, ChefHat, HeartPulse, RotateCcw, Send, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, Building2, ChefHat, HeartPulse, RotateCcw, Send, ShoppingBag, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { RollText } from "../../components/RollText";
+import { TypingDots } from "../../components/AlgoChat";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";
 
@@ -85,7 +83,6 @@ export function AgentDemo() {
     setMsgs(agent.key, [...next, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
-    play("send");
     if (turns === 0) track("ai", "demo_start", undefined, { agent: agent.key });
     try {
       const res = await fetch("/api/demo", {
@@ -103,7 +100,6 @@ export function AgentDemo() {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        if (!acc) play("receive");
         acc += dec.decode(value, { stream: true });
         setMsgs(agent.key, [...next, { role: "assistant", content: acc }]);
       }
@@ -122,121 +118,110 @@ export function AgentDemo() {
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-md">
-      <div className="absolute -inset-10 rounded-full bg-aq/20 blur-3xl" />
-      <div className="relative">
-        {/* business tabs */}
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t(l("Pick a business", "اختار نوع الشغل"))}>
-          {demoAgents.map((a) => {
-            const TabIcon = a.icon;
-            const on = a.key === active.key;
-            return (
-              <button
-                key={a.key}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                disabled={busy}
-                onClick={() => setActive(a)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
-                  on ? "border-aq bg-aq/20 text-white" : "border-ink-line bg-ink-2/70 text-mute hover:border-aq/50 hover:text-white"
-                }`}
-              >
-                <TabIcon size={14} />
-                {t(a.tab)}
-              </button>
-            );
-          })}
-        </div>
+    <div className="mx-auto w-full max-w-md">
+      {/* business tabs */}
+      <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t(l("Pick a business", "اختار نوع الشغل"))}>
+        {demoAgents.map((a) => {
+          const TabIcon = a.icon;
+          const on = a.key === active.key;
+          return (
+            <button
+              key={a.key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              disabled={busy}
+              onClick={() => setActive(a)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors duration-150 ${
+                on ? "border-[#2a4a73] bg-ink-3 text-white" : "border-ink-line text-mute hover:text-white"
+              }`}
+            >
+              <TabIcon size={14} />
+              {t(a.tab)}
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="flex flex-col rounded-[28px] border border-ink-line bg-ink-2/90 p-4 shadow-2xl backdrop-blur">
-          <div className="mb-3 flex items-center gap-3 border-b border-ink-line pb-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-aq/20 text-aq-light">
-              <Icon size={18} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold">{active.name}</p>
-              <p className="truncate text-xs text-mute">{t(active.business)}</p>
-            </div>
-            <span className="flex items-center gap-1 text-xs text-emerald-400">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("live", "مباشر"))}
-            </span>
-            {msgs.length > 0 && (
-              <button type="button" disabled={busy} onClick={() => setMsgs(active.key, [])} className="text-mute hover:text-white" aria-label={t(l("Start over", "من جديد"))}>
-                <RotateCcw size={15} />
-              </button>
-            )}
+      <div className="flex flex-col rounded-[14px] border border-ink-line bg-ink-2 p-4">
+        <div className="mb-3 flex items-center gap-3 border-b border-ink-line pb-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink-3 text-mute">
+            <Icon size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{active.name}</p>
+            <p className="truncate text-xs text-mute">{t(active.business)}</p>
           </div>
-
-          <div ref={scroller} className="flex h-[300px] flex-col gap-2.5 overflow-y-auto overscroll-contain pe-1 text-sm" aria-live="polite">
-            <div className="max-w-[85%] self-start rounded-2xl rounded-es-sm bg-ink-3 px-3.5 py-2.5">{t(active.hello)}</div>
-            <AnimatePresence initial={false}>
-              {msgs.map((m, i) => (
-                <motion.div
-                  key={`${active.key}-${i}`}
-                  initial={{ opacity: 0, y: 10, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.2 }}
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 ${m.role === "user" ? "self-end rounded-ee-sm bg-aq text-white" : "self-start rounded-es-sm bg-ink-3"}`}
-                >
-                  {m.content || (
-                    <span className="inline-flex gap-1 py-1">
-                      {[0, 1, 2].map((d) => (
-                        <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-aq-light" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: d * 0.15 }} />
-                      ))}
-                    </span>
-                  )}
-                </motion.div>
-              ))}
-            </AnimatePresence>
-            {msgs.length === 0 && (
-              <div className="mt-auto flex flex-wrap gap-2">
-                {active.starters.map((s) => (
-                  <button
-                    key={s.en}
-                    type="button"
-                    onClick={() => send(t(s))}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-line px-3 py-1.5 text-xs font-semibold hover:border-aq/60 hover:bg-aq/10"
-                  >
-                    <Sparkles size={12} className="text-aq-light" />
-                    {t(s)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {turns >= MAX_TURNS ? (
-            <p className="mt-3 rounded-xl border border-aq/40 bg-aq/10 px-3 py-2.5 text-center text-xs text-aq-light">
-              {t(l("That's the end of the demo. Want one like this for your business?", "هون بتخلص التجربة. بدك واحد متله لشغلك؟"))}
-            </p>
-          ) : (
-            <form onSubmit={submit} className="mt-3 flex items-center gap-2">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={t(l("Write like a customer…", "اكتب متل الزبون…"))}
-                className="input flex-1 py-2.5"
-                maxLength={300}
-                enterKeyHint="send"
-              />
-              <button type="submit" data-sound="none" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 p-0" aria-label={t(l("Send", "إرسال"))}>
-                <Send size={16} className="rtl:-scale-x-100" />
-              </button>
-            </form>
+          <span className="flex items-center gap-1.5 text-xs text-mute">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t(l("live", "مباشر"))}
+          </span>
+          {msgs.length > 0 && (
+            <button type="button" disabled={busy} onClick={() => setMsgs(active.key, [])} className="grid h-9 w-9 place-items-center text-mute hover:text-white" aria-label={t(l("Start over", "من جديد"))}>
+              <RotateCcw size={15} />
+            </button>
           )}
         </div>
 
-        <Link
-          to={`/contact?service=${active.service}`}
-          onClick={() => track("ai", "demo_quote", undefined, { agent: active.key })}
-          className="mt-4 flex items-center justify-center gap-1.5 text-sm font-bold text-aq-light"
-        >
-          <RollText text={t(l(`Get ${active.name} for your business`, `بدي ${active.name} لشغلي`))} />
-          <ArrowRight size={15} className="rtl:rotate-180" />
-        </Link>
-        <p className="mt-2 text-center text-[11px] text-mute/80">{t(l("Demo business. Real AI replies. Nothing is actually booked.", "شغل تجريبي. الردود ذكاء اصطناعي حقيقي. ما في حجز فعلي."))}</p>
+        <div ref={scroller} className="flex h-[300px] flex-col gap-2.5 overflow-y-auto overscroll-contain pe-1 text-sm" aria-live="polite">
+          <div className="max-w-[85%] self-start rounded-[14px] rounded-es-sm bg-ink-3 px-3.5 py-2.5">{t(active.hello)}</div>
+          {msgs.map((m, i) => (
+            <div
+              key={`${active.key}-${i}`}
+              className={`max-w-[85%] whitespace-pre-wrap rounded-[14px] px-3.5 py-2.5 ${m.role === "user" ? "self-end rounded-ee-sm bg-aq text-white" : "self-start rounded-es-sm bg-ink-3"}`}
+            >
+              {m.content || <TypingDots />}
+            </div>
+          ))}
+          {msgs.length === 0 && (
+            <div className="mt-auto flex flex-wrap gap-2">
+              {active.starters.map((s) => (
+                <button
+                  key={s.en}
+                  type="button"
+                  onClick={() => send(t(s))}
+                  className="min-h-[36px] rounded-full border border-ink-line px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-white/5"
+                >
+                  {t(s)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {turns >= MAX_TURNS ? (
+          <p className="mt-3 rounded-[10px] border border-ink-line bg-ink-3 px-3 py-2.5 text-center text-xs text-[#c4d4ea]">
+            {t(l("That's the end of the demo. Want one like this for your business?", "هون بتخلص التجربة. بدك واحد متله لشغلك؟"))}
+          </p>
+        ) : (
+          <form onSubmit={submit} className="mt-3 flex items-center gap-2">
+            <label className="sr-only" htmlFor="demo-input">
+              {t(l("Your message", "رسالتك"))}
+            </label>
+            <input
+              id="demo-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={t(l("Write like a customer…", "اكتب متل الزبون…"))}
+              className="input flex-1 py-2.5"
+              maxLength={300}
+              enterKeyHint="send"
+            />
+            <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 p-0" aria-label={t(l("Send", "إرسال"))}>
+              <Send size={16} className="rtl:-scale-x-100" />
+            </button>
+          </form>
+        )}
       </div>
+
+      <Link
+        to={`/contact?service=${active.service}`}
+        onClick={() => track("ai", "demo_quote", undefined, { agent: active.key })}
+        className="mt-4 flex min-h-[44px] items-center justify-center gap-1.5 text-sm font-medium text-aq hover:underline"
+      >
+        {t(l(`Get ${active.name} for your business`, `بدي ${active.name} لشغلي`))}
+        <ArrowRight size={15} className="rtl:rotate-180" />
+      </Link>
+      <p className="mt-1 text-center text-xs text-mute">{t(l("Demo business. Real AI replies. Nothing is actually booked.", "شغل تجريبي. الردود ذكاء اصطناعي حقيقي. ما في حجز فعلي."))}</p>
     </div>
   );
 }
