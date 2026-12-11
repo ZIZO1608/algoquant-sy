@@ -18,9 +18,10 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
         "وكلاء ذكاء اصطناعي بيردّوا على زباينك بالعربي والإنكليزي على واتساب وإنستغرام وموقعك، مع أنظمة CRM و ERP و POS ومواقع سريعة. من حلب، سوريا.",
       ),
       h1: l("AI that answers your customers in their dialect", "ذكاء اصطناعي بيرد على زباينك بلهجتهم"),
+      // the same lead as the visible home page (src/pages/ai/AiHero.tsx)
       lead: l(
-        "AlgoQuant builds AI agents, business systems, websites and automations for restaurants, hotels, clinics, shops and service businesses.",
-        "AlgoQuant بتبني وكلاء ذكاء اصطناعي وأنظمة أعمال ومواقع وأتمتة للمطاعم والفنادق والعيادات والمحلات وشركات الخدمات.",
+        "Agents that talk to your customers 24/7, systems that run your operations, and websites that sell. In Arabic and English.",
+        "وكلاء بيحكوا مع زباينك 24/7، أنظمة بتدير شغلك، ومواقع بتبيع. بالعربي والإنكليزي.",
       ),
       crumb: l("Home", "الرئيسية"),
     },

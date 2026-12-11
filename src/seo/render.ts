@@ -2,6 +2,7 @@
 // It writes the head tags and a plain-HTML copy of each page, so search engines, AI assistants
 // (ChatGPT, Claude, Perplexity) and link previews (WhatsApp, Facebook) can read the site without JavaScript.
 import { agents, core, launch, reach, serviceGroups, socialPoints, steps, type Item } from "../content/ai";
+import { realProjects } from "../content/projects";
 import { faq, journey, orbexSteps, partnerPoints, riskLine } from "../content/trading";
 import { l, type L, type Lang } from "../lib/i18n";
 import { PAGES, pageMeta, type SeoSite } from "./pages";
@@ -35,7 +36,12 @@ const esc = (s: unknown) =>
 const tr = (x: L, lang: Lang) => (lang === "ar" ? x.ar || x.en : x.en || x.ar);
 const pick = (en: string, ar: string, lang: Lang) => (lang === "ar" ? ar || en : en || ar);
 /** Arabic pages live at the same path with ?lang=ar. */
-const href = (path: string, lang: Lang) => (lang === "ar" ? `${path}?lang=ar` : path);
+/** A page address in a language. A #fragment stays at the end (/agents?lang=ar#agent_dine). */
+const href = (path: string, lang: Lang) => {
+  if (lang !== "ar") return path;
+  const [page, hash] = path.split("#");
+  return `${page}?lang=ar${hash ? `#${hash}` : ""}`;
+};
 const json = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
 
 const SITE_NAME: Record<SeoSite, L> = { ai: l("AlgoQuant AI", "AlgoQuant للذكاء الاصطناعي"), trading: l("AlgoQuant Trading", "AlgoQuant للتداول") };
@@ -76,14 +82,28 @@ const list = (items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join(
 function aiSections(path: string, cfg: SeoConfig, lang: Lang): string {
   const t = (x: L) => tr(x, lang);
   if (path === "/") {
+    // the same sections, in the same order, as the visible home page (src/pages/ai/AiSite.tsx → Home)
+    const steps5 = `<section><h2>${esc(lang === "ar" ? "من أول اتصال للإطلاق" : "From first call to launch")}</h2><ol>${steps
+      .map((s) => `<li><strong>${esc(t(s.name))}</strong>: ${esc(t(s.desc))}</li>`)
+      .join("")}</ol></section>`;
     return [
+      `<p>${esc(lang === "ar" ? "عربي وإنكليزي · واتساب، إنستغرام، ويب · من حلب" : "Arabic & English · WhatsApp, Instagram, web · From Aleppo")}</p>`,
       `<section><h2>${esc(lang === "ar" ? "شو منبني" : "What we build")}</h2>${list(
         serviceGroups.map((g) => `<a href="${href(g.to, lang)}">${esc(t(g.label))}</a>: ${esc(t(g.desc))}`),
       )}</section>`,
-      `<section><h2>${esc(lang === "ar" ? "وكلاء الذكاء الاصطناعي" : "AI agents")}</h2>${list(
-        agents.map((a) => `<strong>${esc(t(a.name))}</strong> (${esc(a.tag ? t(a.tag) : "")}): ${esc(t(a.desc))}`),
+      `<section><h2>${esc(lang === "ar" ? "وكيل لنوع شغلك" : "An agent for your kind of business")}</h2>${list(
+        agents.map((a) => `<a href="${href(`/agents#${a.key}`, lang)}"><strong>${esc(t(a.name))}</strong></a> (${esc(a.tag ? t(a.tag) : "")}): ${esc(t(a.desc))}`),
       )}</section>`,
-      `<section><h2>${esc(lang === "ar" ? "كيف منشتغل" : "How we work")}</h2><ol>${steps.map((s) => `<li><strong>${esc(t(s.name))}</strong>: ${esc(t(s.desc))}</li>`).join("")}</ol></section>`,
+      // only real projects: placeholders never reach search engines
+      realProjects.length
+        ? `<section><h2>${esc(lang === "ar" ? "من شغلنا" : "Our work")}</h2>${list(
+            realProjects.slice(0, 6).map((p) => `<strong>${esc(t(p.title))}</strong> (${esc(t(p.type))}, ${esc(p.client)}): ${esc(t(p.summary))}`),
+          )}</section>`
+        : "",
+      steps5,
+      `<section><h2>${esc(lang === "ar" ? "شو أول شغلة بدك ترتاح منها؟" : "What would you hand off first?")}</h2><p>${esc(
+        lang === "ar" ? "حجوزات، جرد، رسائل. منرد خلال يوم عمل بخطة وسعر." : "Bookings, stock counts, DMs. We reply within one working day with a plan and a price.",
+      )}</p><p><a href="${href("/contact", lang)}">${esc(lang === "ar" ? "اطلب عرض سعر" : "Get a quote")}</a></p></section>`,
     ].join("");
   }
   if (path === "/contact") {
@@ -103,7 +123,7 @@ function aiSections(path: string, cfg: SeoConfig, lang: Lang): string {
   return `<section>${items
     .map(
       (e) =>
-        `<article><h2>${esc(e.name)}</h2>${e.tag ? `<p><em>${esc(e.tag)}</em></p>` : ""}<p>${esc(e.desc)}</p><p>${esc(fromText(e.price, lang))}</p><p><a href="${href(
+        `<article id="${esc(e.key)}"><h2>${esc(e.name)}</h2>${e.tag ? `<p><em>${esc(e.tag)}</em></p>` : ""}<p>${esc(e.desc)}</p><p>${esc(fromText(e.price, lang))}</p><p><a href="${href(
           `/contact`,
           lang,
         )}">${esc(lang === "ar" ? "اطلب عرض سعر" : "Get a quote")}</a></p></article>`,

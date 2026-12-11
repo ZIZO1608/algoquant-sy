@@ -32,7 +32,7 @@ export function origins(c) {
 
 // ---------- preload hints from the Vite manifest ----------
 function preloadsFor() {
-  const out = { ai: "", trading: "" };
+  const out = { ai: { en: "", ar: "" }, trading: { en: "", ar: "" } };
   if (!existsSync("./dist/.vite/manifest.json")) return out;
   const man = JSON.parse(readFileSync("./dist/.vite/manifest.json", "utf8"));
   const entry = man["index.html"];
@@ -45,23 +45,30 @@ function preloadsFor() {
     (m.imports ?? []).forEach((k) => collect(k, files, css));
     return { files, css };
   };
-  const font = (() => {
+  // The main text font of each language: IBM Plex Sans (Latin) on English pages, IBM Plex Sans Arabic on Arabic pages
+  // (Arabic pages don't use Plex Sans 400, so preloading it there would only waste bytes).
+  const fontTag = (pattern) => {
+    let file = null;
     try {
-      return readdirSync("./dist/assets").find((f) => /^montserrat-latin-wght-normal.*\.woff2$/.test(f));
+      file = readdirSync("./dist/assets").find((f) => pattern.test(f));
     } catch {
-      return null;
+      /* no build yet */
     }
-  })();
-  const fontTag = font ? `<link rel="preload" href="/assets/${font}" as="font" type="font/woff2" crossorigin />` : "";
+    return file ? `<link rel="preload" href="/assets/${file}" as="font" type="font/woff2" crossorigin />` : "";
+  };
+  const fonts = {
+    en: fontTag(/^ibm-plex-sans-latin-400-normal.*\.woff2$/),
+    ar: fontTag(/^ibm-plex-sans-arabic-arabic-400-normal.*\.woff2$/),
+  };
   for (const [site, key] of [
     ["ai", "src/pages/ai/AiSite.tsx"],
     ["trading", "src/pages/trading/TradingSite.tsx"],
   ]) {
     const { files, css } = collect(key);
-    out[site] =
-      fontTag +
+    const code =
       [...files].filter((f) => !already.has(f)).map((f) => `<link rel="modulepreload" href="/${f}" />`).join("") +
       [...css].map((f) => `<link rel="stylesheet" href="/${f}" />`).join("");
+    out[site] = { en: fonts.en + code, ar: fonts.ar + code };
   }
   return out;
 }
@@ -134,7 +141,7 @@ export function createPageRenderer(indexHtml, publicConfig) {
     const page = seo.renderPage({ site, path, lang, origins: origins(c), cfg });
     const html = base
       .replace(/<html lang="en" dir="ltr">/, `<html lang="${page.lang}" dir="${page.dir}">`)
-      .replace("</head>", `    ${page.head}${verificationTags()}\n    ${preloads[site]}\n    ${inline}\n  </head>`)
+      .replace("</head>", `    ${page.head}${verificationTags()}\n    ${preloads[site][lang]}\n    ${inline}\n  </head>`)
       .replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
     // HTML changes with prices and bots, so let browsers check back but allow a short shared cache
     c.header("Cache-Control", "public, max-age=0, s-maxage=60");
