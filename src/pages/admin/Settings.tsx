@@ -1,7 +1,7 @@
-import { Database, Download, ExternalLink, Save, Search, Send } from "lucide-react";
+import { Database, Download, ExternalLink, LogOut, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, Panel, Skeleton, useAction, useToast } from "./kit";
-import { ago, api, send, type Json } from "./lib";
+import { ago, api, send, UNAUTHORIZED, type Json } from "./lib";
 
 export function Settings() {
   const [s, setS] = useState<Json | null>(null);
@@ -35,6 +35,11 @@ export function Settings() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast("Backup downloaded");
+  };
+  const logoutAll = async () => {
+    if (!confirm("Sign out of the admin on every device, this one included?")) return;
+    await api("/logout-all", send("POST")).catch(() => null);
+    window.dispatchEvent(new Event(UNAUTHORIZED));
   };
 
   return (
@@ -91,6 +96,14 @@ export function Settings() {
           <Field label="Model (OpenRouter)" hint="Leave empty to use OPENROUTER_MODEL from the server. Examples: openai/gpt-4o-mini, google/gemini-2.0-flash-001">
             <input className="input" dir="ltr" value={s.openrouter_model} onChange={set("openrouter_model")} />
           </Field>
+          <div className="mt-5">
+            <Field
+              label="Daily limit for AI replies"
+              hint={`Algo chat and the home page demo together, per day (UTC). Past it, visitors get a friendly "busy" reply and you get one alert. 0 turns the AI off. Used today: ${s.ai_calls_today ?? 0}.`}
+            >
+              <input className="input max-w-[160px]" type="number" min={0} max={999999} value={s.ai_daily_cap} onChange={set("ai_daily_cap")} />
+            </Field>
+          </div>
         </Panel>
 
         <div className="sticky bottom-4 z-20 flex items-center gap-3 rounded-2xl border border-ink-line bg-ink-2/95 p-3 backdrop-blur">
@@ -111,6 +124,12 @@ export function Settings() {
           </div>
           <button type="button" onClick={backup} className="btn-ghost mt-4 w-full py-2.5 text-xs">
             <Download size={15} /> Download backup
+          </button>
+        </Panel>
+        <Panel title="Security">
+          <p className="text-sm text-[#c9d7ea]">Lost a phone or shared a computer? This ends every admin session, here and on all other devices.</p>
+          <button type="button" onClick={logoutAll} className="btn-ghost mt-4 w-full py-2.5 text-xs">
+            <LogOut size={15} /> Sign out of all devices
           </button>
         </Panel>
         <SearchEngines />

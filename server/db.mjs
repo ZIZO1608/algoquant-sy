@@ -209,6 +209,9 @@ seedSetting.run("market_th_ETH", "4");
 seedSetting.run("market_th_GOLD", "1.5");
 seedSetting.run("market_cooldown_h", "6");
 seedSetting.run("market_daily_max", "3");
+// Most OpenRouter calls a day for Algo chat and the demo together (see aiCallAllowed in index.mjs).
+seedSetting.run("ai_daily_cap", "400");
+seedSetting.run("session_epoch", "1");
 
 export function getSettings() {
   return Object.fromEntries(db.prepare("SELECT key, value FROM settings").all().map((r) => [r.key, r.value]));

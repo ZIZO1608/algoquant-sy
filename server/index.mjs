@@ -1,6 +1,7 @@
 // AlgoQuant server: serves the built site and the API for all three hostnames.
 import { createPageRenderer, seoFiles } from "./seo.mjs";
 import { serve } from "@hono/node-server";
+import { getConnInfo } from "@hono/node-server/conninfo";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -29,14 +30,27 @@ const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || "";
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
 const IS_PROD = process.env.NODE_ENV === "production";
 
-if (IS_PROD && (!ADMIN_PASSWORD || SESSION_SECRET === "dev-secret-change-me")) {
-  console.warn("[warn] Set ADMIN_PASSWORD and SESSION_SECRET in production. Admin login is disabled until then.");
+// In production the admin needs a long password and a real session secret (with the default one anyone could
+// sign their own admin cookie). Until both are set, login is refused.
+const MIN_PASSWORD = 16;
+const LOGIN_BLOCKED = IS_PROD && (ADMIN_PASSWORD.length < MIN_PASSWORD || SESSION_SECRET === "dev-secret-change-me");
+if (LOGIN_BLOCKED) {
+  console.warn(`[warn] Set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET in production. Admin login is disabled until then.`);
 }
 
 const app = new Hono();
 
 // ---------- helpers ----------
 const now = () => new Date().toISOString();
+/** Links typed in the admin end up on the public site: only https:// addresses (and, where allowed, /paths on this site). */
+const isHttpsUrl = (v) => {
+  try {
+    return new URL(v).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+const isSitePath = (v) => /^\/(?!\/)[^\s\\]*$/.test(v);
 const clean = (v, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const siteOf = (c) => {
   const host = (c.req.header("host") || "").toLowerCase();
@@ -70,6 +84,19 @@ app.use("*", async (c, next) => {
   await next();
 });
 
+// Security headers on every page and file. The page renderer (server/seo.mjs) adds the Content-Security-Policy,
+// which needs the nonce of that page's inline scripts.
+app.use("*", async (c, next) => {
+  await next();
+  if (c.req.path.startsWith("/api/")) return;
+  const proto = (c.req.header("x-forwarded-proto") || new URL(c.req.url).protocol.replace(":", "")).split(",")[0].trim().toLowerCase();
+  if (proto === "https") c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+  c.header("X-Frame-Options", "DENY");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+});
+
 // tiny in-memory rate limiter: `limit` hits per `windowMs` per key
 const buckets = new Map();
 function limited(key, limit, windowMs) {
@@ -88,18 +115,32 @@ setInterval(() => {
   for (const [k, b] of buckets) if (t > b.reset) buckets.delete(k);
 }, 10 * 60_000).unref();
 // The client can put anything at the start of X-Forwarded-For; the proxy (Traefik on Coolify) adds the real
-// address at the end. Behind Cloudflare, CF-Connecting-IP holds the visitor's address.
+// address at the end. CF-Connecting-IP and CF-IPCountry are only true when Cloudflare sits in front of the site;
+// without it any visitor can send them, so they are read only with TRUST_CLOUDFLARE=1.
+const TRUST_CLOUDFLARE = process.env.TRUST_CLOUDFLARE === "1";
 const ipOf = (c) =>
-  c.req.header("cf-connecting-ip") ||
+  (TRUST_CLOUDFLARE && c.req.header("cf-connecting-ip")) ||
   (c.req.header("x-forwarded-for") || "").split(",").pop().trim() ||
   c.req.header("x-real-ip") ||
+  socketIp(c) ||
   "local";
+function socketIp(c) {
+  try {
+    return getConnInfo(c).remote.address || "";
+  } catch {
+    return "";
+  }
+}
+const countryOf = (c) => (TRUST_CLOUDFLARE ? c.req.header("cf-ipcountry") : "");
 
 // ---------- admin session (signed cookie) ----------
+// Each token carries the session epoch from settings. "Sign out of all devices" raises the epoch,
+// which turns every cookie handed out before it into a dead one.
 const sign = (payload) => createHmac("sha256", SESSION_SECRET).update(payload).digest("hex");
+const sessionEpoch = () => getSettings().session_epoch || "1";
 function makeToken() {
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
-  const payload = `admin.${exp}`;
+  const payload = `admin.${exp}.${sessionEpoch()}`;
   return `${payload}.${sign(payload)}`;
 }
 function validToken(token) {
@@ -109,7 +150,8 @@ function validToken(token) {
   const sig = token.slice(i + 1);
   const expected = sign(payload);
   if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
-  return Number(payload.split(".")[1]) > Date.now();
+  const [who, exp, epoch] = payload.split(".");
+  return who === "admin" && Number(exp) > Date.now() && epoch === sessionEpoch();
 }
 const requireAdmin = async (c, next) => {
   if (!validToken(getCookie(c, "aq_admin"))) return c.json({ error: "unauthorized" }, 401);
@@ -150,13 +192,14 @@ app.get("/api/public/config", (c) => c.json(publicConfig()));
 // Every Orbex button links here, so clicks are counted and the referral link can change from the admin.
 app.get("/go/orbex", (c) => {
   const url = getSettings().orbex_referral_url;
-  db.prepare("INSERT INTO events (visitor_id, site, type, path, created_at) VALUES (?, ?, 'orbex_click', ?, ?)").run(
+  // same limit as /api/track: past it the visitor is still sent on, only the click isn't counted
+  if (!limited(`track:${ipOf(c)}`, 120, 60_000)) db.prepare("INSERT INTO events (visitor_id, site, type, path, created_at) VALUES (?, ?, 'orbex_click', ?, ?)").run(
     clean(c.req.query("v"), 64) || null,
     clean(c.req.query("s"), 16) || "trading",
     clean(c.req.query("from"), 200),
     now(),
   );
-  return c.redirect(url || "/", 302);
+  return c.redirect(isHttpsUrl(url) ? url : "/", 302);
 });
 
 app.post("/api/leads", async (c) => {
@@ -226,14 +269,52 @@ app.post("/api/track", async (c) => {
     consent ? clean(b.ref, 300) : null,
     clean(b.lang, 4),
     consent ? clean(b.device, 16) : null,
-    consent ? clean(c.req.header("cf-ipcountry"), 4) || null : null,
+    consent ? clean(countryOf(c), 4) || null : null,
     consent ? clean(typeof b.meta === "string" ? b.meta : JSON.stringify(b.meta ?? ""), 500) : null,
     now(),
   );
   return c.json({ ok: true });
 });
 
+// Spend cap: per-address limits don't stop many addresses at once, so /api/chat and /api/demo together
+// get at most `ai_daily_cap` OpenRouter calls a day (UTC). The count lives in settings so a restart keeps it.
+const BUSY = {
+  demo: { en: "That's a lot of demo for today 🙂 Carry on with us on WhatsApp or get a quote.", ar: "جرّبت كتير اليوم 🙂 كمّل معنا عالواتساب أو اطلب عرض سعر." },
+  chat: { en: "Algo is busy right now 🙂 Message us on WhatsApp or get a quote.", ar: "Algo مشغول هلق 🙂 راسلنا عالواتساب أو اطلب عرض سعر." },
+};
+function aiCallAllowed() {
+  const s = getSettings();
+  const cap = Number.isFinite(Number(s.ai_daily_cap)) && s.ai_daily_cap !== "" ? Number(s.ai_daily_cap) : 400;
+  const today = now().slice(0, 10);
+  let use = { day: today, n: 0, alerted: false };
+  try {
+    const saved = JSON.parse(s.ai_usage || "{}");
+    if (saved.day === today) use = { ...use, ...saved };
+  } catch {
+    /* start the day fresh */
+  }
+  if (use.n >= cap) {
+    if (!use.alerted) {
+      use.alerted = true;
+      notifyAdmin({
+        type: "security",
+        title: "AI chat reached today's limit",
+        body: `${use.n} calls to OpenRouter today (limit ${cap}). Algo and the demo answer "busy" until midnight UTC. Change the limit in Settings.`,
+        link: "/admin?tab=settings",
+      });
+      setSetting("ai_usage", JSON.stringify(use));
+    }
+    return false;
+  }
+  use.n += 1;
+  setSetting("ai_usage", JSON.stringify(use));
+  return true;
+}
+
 // Algo guide agent: streams plain text from OpenRouter and saves the conversation.
+// Only the new user message comes from the browser; earlier turns are read from the chats table,
+// so a visitor can't put words in the assistant's mouth.
+const CHAT_HISTORY = 12;
 app.post("/api/chat", async (c) => {
   if (limited(`chat:${ipOf(c)}`, 20, 60_000)) return c.text("Too many messages, please wait a minute.", 429);
   if (!OPENROUTER_KEY) return c.text("The Algo assistant is not configured yet.", 503);
@@ -241,15 +322,20 @@ app.post("/api/chat", async (c) => {
   const sessionId = clean(b.sessionId, 64) || randomUUID();
   const site = ["ai", "trading", "hub"].includes(b.site) ? b.site : siteOf(c);
   const lang = b.lang === "ar" ? "ar" : "en";
-  const history = (Array.isArray(b.messages) ? b.messages : [])
-    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
-    .slice(-12)
-    .map((m) => ({ role: m.role, content: clean(m.content, 1500) }));
-  const last = history[history.length - 1];
-  if (!last || last.role !== "user") return c.text("No message.", 400);
+  const sent = Array.isArray(b.messages) ? b.messages[b.messages.length - 1] : null;
+  const text = sent?.role === "user" ? clean(sent.content, 1500) : clean(b.message, 1500);
+  if (!text) return c.text("No message.", 400);
+  const last = { role: "user", content: text };
+  const past = db
+    .prepare("SELECT role, content FROM chats WHERE session_id = ? ORDER BY id DESC LIMIT ?")
+    .all(sessionId, CHAT_HISTORY)
+    .reverse()
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
+  const history = [...past, last];
+  if (!aiCallAllowed()) return c.text(BUSY.chat[lang], 429);
 
   const insert = db.prepare("INSERT INTO chats (session_id, site, role, content, created_at) VALUES (?, ?, ?, ?, ?)");
-  const isNew = !db.prepare("SELECT 1 FROM chats WHERE session_id = ? LIMIT 1").get(sessionId);
+  const isNew = past.length === 0;
   insert.run(sessionId, site, "user", last.content, now());
   if (isNew) {
     notifyAdmin({
@@ -335,19 +421,26 @@ async function streamCompletion({ messages, maxTokens, temperature, onDone }) {
 }
 
 // Live agent demo on the AI home page. Short replies and tight limits keep the cost small.
+const DEMO_MAX_REPLY = 600;
+const DEMO_MAX_CHARS = 3000;
 app.post("/api/demo", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const lang = b.lang === "ar" ? "ar" : "en";
-  const busy = lang === "ar" ? "جرّبت كتير اليوم 🙂 كمّل معنا عالواتساب أو اطلب عرض سعر." : "That's a lot of demo for today 🙂 Carry on with us on WhatsApp or get a quote.";
+  const busy = BUSY.demo[lang];
   if (limited(`demo:${ipOf(c)}`, 12, 10 * 60_000) || limited(`demo-day:${ipOf(c)}`, 40, 24 * 60 * 60_000)) return c.text(busy, 429);
   if (!OPENROUTER_KEY) return c.text("The demo is not configured yet.", 503);
   const agent = DEMO_AGENTS.includes(b.agent) ? b.agent : null;
   if (!agent) return c.text("Unknown agent.", 400);
+  // Nothing is stored for the demo, so the history comes from the browser. Real demo replies are short
+  // (250 tokens), so a long "assistant" turn was written by the visitor: drop it, and keep the total small.
   const history = (Array.isArray(b.messages) ? b.messages : [])
-    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    .filter((m) => m.role === "user" || m.content.length <= DEMO_MAX_REPLY)
     .slice(-10)
     .map((m) => ({ role: m.role, content: clean(m.content, 400) }));
+  while (history.length > 1 && history.reduce((n, m) => n + m.content.length, 0) > DEMO_MAX_CHARS) history.shift();
   if (history[history.length - 1]?.role !== "user") return c.text("No message.", 400);
+  if (!aiCallAllowed()) return c.text(busy, 429);
 
   const res = await streamCompletion({
     messages: [{ role: "system", content: demoPrompt(agent, lang) }, ...history],
@@ -357,7 +450,16 @@ app.post("/api/demo", async (c) => {
   return res ?? c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
 });
 
-// Web Push for visitors: they opt in from the bell in the site header.
+// The Content-Security-Policy runs in report-only mode: browsers send what it would have blocked here.
+app.post("/api/csp-report", async (c) => {
+  if (!limited(`csp:${ipOf(c)}`, 20, 60 * 60_000)) {
+    const body = await c.req.text().catch(() => "");
+    console.warn("[csp]", body.slice(0, 600));
+  }
+  return c.body(null, 204);
+});
+
+// Web Push for visitors: they opt in from the footer ("Get updates").
 app.get("/api/push/key", (c) => c.json({ publicKey: vapidKeys().publicKey }));
 app.post("/api/push/subscribe", async (c) => {
   if (limited(`push:${ipOf(c)}`, 10, 60 * 60_000)) return c.json({ error: "slow down" }, 429);
@@ -371,6 +473,7 @@ app.post("/api/push/subscribe", async (c) => {
 });
 // What this browser follows. The endpoint is the browser's own secret, so it doubles as the key.
 app.post("/api/push/me", async (c) => {
+  if (limited(`push-me:${ipOf(c)}`, 60, 60 * 60_000)) return c.json({ error: "slow down" }, 429);
   const b = await c.req.json().catch(() => ({}));
   const row = db.prepare("SELECT site, topics FROM push_subs WHERE endpoint = ? AND audience = 'visitor'").get(clean(b.endpoint, 1000));
   return c.json(row ? { subscribed: true, site: row.site, topics: row.topics } : { subscribed: false });
@@ -393,6 +496,7 @@ app.post("/api/push/click", async (c) => {
   return c.json({ ok: true });
 });
 app.post("/api/push/unsubscribe", async (c) => {
+  if (limited(`push-unsub:${ipOf(c)}`, 60, 60 * 60_000)) return c.json({ error: "slow down" }, 429);
   const b = await c.req.json().catch(() => ({}));
   removeSubscription(clean(b.endpoint, 1000), "visitor");
   return c.json({ ok: true });
@@ -402,14 +506,39 @@ app.post("/api/push/unsubscribe", async (c) => {
 const audit = (c, action, detail = "") =>
   db.prepare("INSERT INTO audit_log (action, detail, ip, created_at) VALUES (?, ?, ?, ?)").run(action, String(detail).slice(0, 500), ipOf(c), now());
 
+// On top of the per-address limit: if many addresses fail together (more than 20 in an hour),
+// login closes for everyone for 15 minutes.
+const GLOBAL_FAILS = 20;
+const LOCKOUT_MS = 15 * 60_000;
+let loginFails = [];
+let loginLockedUntil = 0;
+function loginFailed(c) {
+  const t = Date.now();
+  loginFails = loginFails.filter((x) => t - x < 60 * 60_000);
+  loginFails.push(t);
+  if (loginFails.length <= GLOBAL_FAILS) return;
+  loginFails = [];
+  loginLockedUntil = t + LOCKOUT_MS;
+  audit(c, "login.lockout", `more than ${GLOBAL_FAILS} failed logins in an hour; locked for 15 minutes`);
+  notifyAdmin({
+    type: "security",
+    title: "Admin login locked for 15 minutes",
+    body: `More than ${GLOBAL_FAILS} wrong passwords in the last hour. Someone may be guessing it.`,
+    link: "/admin?tab=activity",
+  });
+}
+
 app.post("/api/admin/login", async (c) => {
+  if (Date.now() < loginLockedUntil) return c.json({ error: "Login is locked for a few minutes after too many wrong passwords." }, 429);
   if (limited(`login:${ipOf(c)}`, 8, 15 * 60_000)) return c.json({ error: "too many attempts" }, 429);
   if (!ADMIN_PASSWORD) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
+  if (LOGIN_BLOCKED) return c.json({ error: `Login is off: set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET on the server.` }, 503);
   const { password } = await c.req.json().catch(() => ({}));
   const a = Buffer.from(String(password || ""));
   const e = Buffer.from(ADMIN_PASSWORD);
   if (a.length !== e.length || !timingSafeEqual(a, e)) {
     audit(c, "login.failed");
+    loginFailed(c);
     return c.json({ error: "wrong password" }, 401);
   }
   audit(c, "login");
@@ -430,6 +559,13 @@ app.post("/api/admin/logout", (c) => {
 const admin = new Hono();
 admin.use("*", requireAdmin);
 admin.get("/me", (c) => c.json({ ok: true }));
+// Ends every admin session, this one included.
+admin.post("/logout-all", (c) => {
+  setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
+  audit(c, "logout.all");
+  deleteCookie(c, "aq_admin", { path: "/" });
+  return c.json({ ok: true });
+});
 
 // Badge counts for the sidebar and the bell.
 admin.get("/summary", (c) =>
@@ -444,13 +580,24 @@ const SETTING_KEYS = [
   "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat", "notify_stale",
   "google_site_verification", "bing_site_verification",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
+  "ai_daily_cap",
 ];
 admin.get("/settings", (c) => {
   const s = getSettings();
-  return c.json(Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])));
+  let aiToday = 0;
+  try {
+    const use = JSON.parse(s.ai_usage || "{}");
+    if (use.day === now().slice(0, 10)) aiToday = use.n;
+  } catch {
+    /* none today */
+  }
+  return c.json({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])), ai_calls_today: aiToday });
 });
 admin.put("/settings", async (c) => {
   const b = await c.req.json().catch(() => ({}));
+  const orbex = clean(String(b.orbex_referral_url ?? ""), 1000);
+  if (orbex && !isHttpsUrl(orbex)) return c.json({ error: "The Orbex referral link must start with https://" }, 400);
+  if ("ai_daily_cap" in b && !/^\d{1,6}$/.test(String(b.ai_daily_cap).trim())) return c.json({ error: "The daily AI limit must be a whole number (0 turns the AI off)." }, 400);
   const changed = [];
   const s = getSettings();
   for (const k of SETTING_KEYS) {
@@ -483,9 +630,16 @@ const botFields = (b) => ({
   results_period: clean(b.results_period, 40),
 });
 const RESULT_KEYS = ["profit_pct", "win_rate", "max_dd", "results_period"];
+/** The file and image links show on the public Bot Vault. */
+function botUrlError(f) {
+  if (f.file_url && !isHttpsUrl(f.file_url)) return "The file link must start with https://";
+  if (f.image_url && !isHttpsUrl(f.image_url) && !isSitePath(f.image_url)) return "The image link must start with https:// (or be a path on this site, like /brand/bot.png)";
+  return "";
+}
 admin.post("/bots", async (c) => {
   const f = botFields(await c.req.json().catch(() => ({})));
   if (!f.name) return c.json({ error: "name is required" }, 400);
+  if (botUrlError(f)) return c.json({ error: botUrlError(f) }, 400);
   const r = db
     .prepare(
       `INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, created_at)
@@ -501,6 +655,7 @@ admin.put("/bots/:id", async (c) => {
   const id = Number(c.req.param("id"));
   const f = botFields(await c.req.json().catch(() => ({})));
   if (!f.name) return c.json({ error: "name is required" }, 400);
+  if (botUrlError(f)) return c.json({ error: botUrlError(f) }, 400);
   const old = db.prepare("SELECT * FROM bots WHERE id = ?").get(id);
   if (!old) return c.json({ error: "not found" }, 404);
   const resultsChanged = RESULT_KEYS.some((k) => (old[k] ?? null) !== (f[k] ?? null) && !(k === "results_period" && !old[k] && !f[k]));

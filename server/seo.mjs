@@ -4,6 +4,7 @@
 // - preload hints for the visitor's site code and main font, so the browser fetches them in parallel
 // - the public config inline, so prices and bots show without waiting for a second request
 // The renderer itself is src/seo/render.ts, built to dist-seo/render.js.
+import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { getSettings } from "./db.mjs";
 import { lastmodOf } from "./indexing.mjs";
@@ -81,6 +82,34 @@ function verificationTags() {
 }
 
 /**
+ * Content-Security-Policy for the pages, sent as Report-Only for now (violations go to /api/csp-report).
+ * Inline scripts must carry this page's nonce. Outside hosts: TradingView's widgets (script + frames) and
+ * Binance's price feed on the trading site. Bot images can be any https:// address set in the admin.
+ */
+export function contentSecurityPolicy(nonce) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' https://s3.tradingview.com`,
+    // React and the TradingView widgets set inline styles
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://api.binance.com wss://stream.binance.com:9443",
+    "frame-src https://*.tradingview.com https://*.tradingview-widget.com",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "report-uri /api/csp-report",
+  ].join("; ");
+}
+
+/** Gives every inline <script> in the page the nonce. Scripts with src= are covered by 'self'. */
+const withNonce = (html, nonce) => html.replace(/<script(?![^>]*\ssrc=)/g, `<script nonce="${nonce}"`);
+
+/**
  * @param indexHtml the built dist/index.html
  * @param publicConfig () => the same object /api/public/config returns
  */
@@ -91,15 +120,17 @@ export function createPageRenderer(indexHtml, publicConfig) {
     .replace(/<meta name="description"[^>]*>\s*/, "");
 
   return (c) => {
+    const nonce = randomBytes(16).toString("base64");
+    c.header("Content-Security-Policy-Report-Only", contentSecurityPolicy(nonce));
     const path = c.req.path;
     if (path.startsWith("/admin")) {
-      return c.html(base.replace("</head>", `<title>AlgoQuant Admin</title><meta name="robots" content="noindex, nofollow" /></head>`));
+      return c.html(withNonce(base.replace("</head>", `<title>AlgoQuant Admin</title><meta name="robots" content="noindex, nofollow" /></head>`), nonce));
     }
     const site = requestSite(c);
     const lang = requestLang(c);
     const cfg = publicConfig();
     const inline = `<script>window.__AQ_CONFIG__=${JSON.stringify(cfg).replace(/</g, "\\u003c")}</script>`;
-    if (!seo) return c.html(base.replace("</head>", `${inline}</head>`));
+    if (!seo) return c.html(withNonce(base.replace("</head>", `${inline}</head>`), nonce));
     const page = seo.renderPage({ site, path, lang, origins: origins(c), cfg });
     const html = base
       .replace(/<html lang="en" dir="ltr">/, `<html lang="${page.lang}" dir="${page.dir}">`)
@@ -107,7 +138,7 @@ export function createPageRenderer(indexHtml, publicConfig) {
       .replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
     // HTML changes with prices and bots, so let browsers check back but allow a short shared cache
     c.header("Cache-Control", "public, max-age=0, s-maxage=60");
-    return c.html(html, page.status);
+    return c.html(withNonce(html, nonce), page.status);
   };
 }
 
