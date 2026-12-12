@@ -215,7 +215,7 @@ export function AlgoChat({ site }: { site: Site }) {
               )}
               {msgs.map((m, i) => (
                 <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
-                  <div className={m.role === "user" ? "max-w-[85%] rounded-[14px] rounded-se-sm bg-aq px-4 py-2.5 text-white" : "max-w-[92%] rounded-[14px] rounded-ss-sm bg-ink-3 px-4 py-3"}>
+                  <div className={m.role === "user" ? "max-w-[85%] rounded-[14px] rounded-se-sm bg-aq-strong px-4 py-2.5 text-white" : "max-w-[92%] rounded-[14px] rounded-ss-sm bg-ink-3 px-4 py-3"}>
                     {m.role === "assistant" ? (
                       m.content ? (
                         <Rich text={m.content} site={site} onGo={go} />

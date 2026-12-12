@@ -237,7 +237,7 @@ export function QuoteForm() {
                         onClick={() => choose(q, c.value)}
                         className={`quote-choice flex items-center gap-3 px-4 py-3.5 text-start font-medium ${on ? "is-on" : ""}`}
                       >
-                        <span className={`grid h-5 w-5 shrink-0 place-items-center border ${q.kind === "one" ? "rounded-full" : "rounded-md"} ${on ? "border-aq bg-aq text-white" : "border-ink-line"}`}>
+                        <span className={`grid h-5 w-5 shrink-0 place-items-center border ${q.kind === "one" ? "rounded-full" : "rounded-md"} ${on ? "border-aq-strong bg-aq-strong text-white" : "border-ink-line"}`}>
                           {on && <Check size={13} strokeWidth={3} />}
                         </span>
                         {t(c.label)}

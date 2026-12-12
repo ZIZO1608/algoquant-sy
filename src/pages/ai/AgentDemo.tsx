@@ -167,7 +167,7 @@ export function AgentDemo() {
           {msgs.map((m, i) => (
             <div
               key={`${active.key}-${i}`}
-              className={`max-w-[85%] whitespace-pre-wrap rounded-[14px] px-3.5 py-2.5 ${m.role === "user" ? "self-end rounded-ee-sm bg-aq text-white" : "self-start rounded-es-sm bg-ink-3"}`}
+              className={`max-w-[85%] whitespace-pre-wrap rounded-[14px] px-3.5 py-2.5 ${m.role === "user" ? "self-end rounded-ee-sm bg-aq-strong text-white" : "self-start rounded-es-sm bg-ink-3"}`}
             >
               {m.content || <TypingDots />}
             </div>

@@ -156,7 +156,7 @@ export function NotifyButton({ site }: { site: Site }) {
               onClick={() => (state === "on" ? toggleTopic(x.id) : setTopics(on ? topics.filter((y) => y !== x.id) : [...topics, x.id]))}
               className={`flex w-full items-start gap-2.5 rounded-[10px] border px-3 py-2 text-start transition-colors duration-150 ${on ? "border-[#2a4a73] bg-ink-3" : "border-ink-line hover:border-[#2a4a73]"}`}
             >
-              <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${on ? "border-aq bg-aq text-white" : "border-ink-line"}`}>
+              <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${on ? "border-aq-strong bg-aq-strong text-white" : "border-ink-line"}`}>
                 {on && <Check size={12} strokeWidth={3} />}
               </span>
               <span className="min-w-0">

@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         ink: { DEFAULT: "#050b18", 2: "#081f3b", 3: "#0d1a31", line: "#1b3456" },
-        aq: { DEFAULT: "#089bfb", light: "#4cb8ff", soft: "#77c7fa", deep: "#0566c4", navy: "#10407a" },
+        aq: { DEFAULT: "#089bfb", light: "#4cb8ff", soft: "#77c7fa", strong: "#0670d0", deep: "#0566c4", navy: "#10407a" },
         mute: "#8ea6c7",
       },
       fontFamily: {

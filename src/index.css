@@ -36,7 +36,7 @@
     transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
   }
   :is(.btn, .btn-primary, .btn-ghost):active { transform: scale(0.98); }
-  .btn-primary { @apply bg-aq text-white hover:bg-[#2aa9ff]; }
+  .btn-primary { @apply bg-aq-strong text-white hover:bg-aq-deep; }
   .btn-ghost { @apply border border-ink-line bg-transparent text-white hover:bg-white/5; }
   .input { @apply w-full rounded-[10px] border border-ink-line bg-ink px-4 py-3 text-sm text-white placeholder:text-mute/70 focus:border-aq focus:outline-none; }
   .num { @apply font-mono tabular-nums; }
