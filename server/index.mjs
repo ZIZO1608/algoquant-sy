@@ -22,6 +22,7 @@ import { EMAIL_TEMPLATES } from "./emails.mjs";
 import { offsiteBackupStatus, startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
+import { addMarketRoutes } from "./market.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -160,6 +161,9 @@ const requireAdmin = async (c, next) => {
 
 // ---------- public API ----------
 app.get("/api/health", (c) => c.json({ ok: true }));
+
+// live prices for the trading site (server/market.mjs); 30 snapshots a minute per visitor is plenty
+addMarketRoutes(app, (c) => limited(`market:${ipOf(c)}`, 30, 60_000));
 
 /** What the public pages need: contact details, bots, prices and added services. Also sent inline with each page. */
 function publicConfig() {

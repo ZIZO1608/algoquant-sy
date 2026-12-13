@@ -1,113 +1,17 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
 import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Magnetic, SplitWords } from "../../components/motion";
-import { l, useI18n } from "../../lib/i18n";
+import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
 import { orbexHref } from "../../lib/track";
+import { candles as allCandles, changePct, fmtCompact, fmtPrice, MARKETS, useMarket, type Candle, type Market, type Status } from "../../lib/market";
 
-type Candle = { t: number; o: number; h: number; l: number; c: number };
-type Sym = { id: string; pair: string; label: string; digits: number; base: number };
-
-const SYMBOLS: Sym[] = [
-  { id: "BTC", pair: "BTCUSDT", label: "BTC / USD", digits: 1, base: 97000 },
-  { id: "ETH", pair: "ETHUSDT", label: "ETH / USD", digits: 2, base: 3600 },
-  { id: "GOLD", pair: "PAXGUSDT", label: "GOLD", digits: 2, base: 2650 },
-];
-const MAX = 120;
 const UP = "#34d399";
 const DOWN = "#fb7185";
-
-/** Made-up 1-minute candles, used when Binance can't be reached. */
-function fakeHistory(base: number): Candle[] {
-  const out: Candle[] = [];
-  const start = Math.floor(Date.now() / 60000) * 60000 - (MAX - 1) * 60000;
-  let p = base;
-  for (let i = 0; i < MAX; i++) {
-    const o = p;
-    const c = o * (1 + (Math.random() - 0.48) * 0.003);
-    out.push({ t: start + i * 60000, o, c, h: Math.max(o, c) * (1 + Math.random() * 0.0012), l: Math.min(o, c) * (1 - Math.random() * 0.0012) });
-    p = c;
-  }
-  return out;
-}
-
-/** 1-minute candles for one symbol: history from Binance REST, then live from the kline stream. Simulated if blocked. */
-function useCandles(sym: Sym) {
-  const candles = useRef<Candle[]>([]);
-  const [last, setLast] = useState<Candle | null>(null);
-  const [first, setFirst] = useState<number>(0);
-  const [live, setLive] = useState(true);
-
-  useEffect(() => {
-    let ws: WebSocket | null = null;
-    let sim = 0;
-    let dead = false;
-    candles.current = [];
-    setLast(null);
-
-    const publish = () => {
-      const arr = candles.current;
-      if (!arr.length) return;
-      setLast({ ...arr[arr.length - 1] });
-      setFirst(arr[0].o);
-    };
-    const upsert = (k: Candle) => {
-      const arr = candles.current;
-      const tail = arr[arr.length - 1];
-      if (tail && tail.t === k.t) arr[arr.length - 1] = k;
-      else if (!tail || k.t > tail.t) {
-        arr.push(k);
-        if (arr.length > MAX) arr.shift();
-      }
-      publish();
-    };
-    const simulate = () => {
-      if (dead) return;
-      setLive(false);
-      if (!candles.current.length) candles.current = fakeHistory(sym.base);
-      publish();
-      sim = window.setInterval(() => {
-        const arr = candles.current;
-        const tail = arr[arr.length - 1];
-        const t = Math.floor(Date.now() / 60000) * 60000;
-        const p = tail.c * (1 + (Math.random() - 0.5) * 0.0009);
-        upsert(t === tail.t ? { ...tail, c: p, h: Math.max(tail.h, p), l: Math.min(tail.l, p) } : { t, o: tail.c, c: p, h: Math.max(tail.c, p), l: Math.min(tail.c, p) });
-      }, 700);
-    };
-
-    fetch(`https://api.binance.com/api/v3/klines?symbol=${sym.pair}&interval=1m&limit=${MAX}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((rows: [number, string, string, string, string][]) => {
-        if (dead) return;
-        candles.current = rows.map((r) => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
-        setLive(true);
-        publish();
-        ws = new WebSocket(`wss://stream.binance.com:9443/ws/${sym.pair.toLowerCase()}@kline_1m`);
-        ws.onmessage = (e) => {
-          const k = JSON.parse(e.data)?.k;
-          if (k) upsert({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c });
-        };
-        ws.onerror = () => {
-          ws?.close();
-          simulate();
-        };
-      })
-      .catch(simulate);
-
-    return () => {
-      dead = true;
-      ws?.close();
-      clearInterval(sim);
-    };
-  }, [sym]);
-
-  return { candles, last, first, live };
-}
-
-const fmt = (v: number, d: number) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = fmtPrice;
 
 /** Full-width candlestick chart drawn on canvas, with smooth rescaling and a crosshair under the cursor. */
 function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digits: number }) {
@@ -159,7 +63,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
         const xc = (i: number) => x0 + i * step + step / 2;
 
         // grid + axis labels
-        ctx.font = "11px 'Montserrat Variable', system-ui, sans-serif";
+        ctx.font = "11px 'IBM Plex Mono', ui-monospace, monospace";
         ctx.textBaseline = "middle";
         for (let g = 0; g <= 4; g++) {
           const v = view.lo + ((view.hi - view.lo) * g) / 4;
@@ -242,7 +146,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
           ctx.roundRect(plotW + 4, ly - 11, axis - 8, 22, 6);
           ctx.fill();
           ctx.fillStyle = "#04111f";
-          ctx.font = "bold 11px 'Montserrat Variable', system-ui, sans-serif";
+          ctx.font = "bold 11px 'IBM Plex Mono', ui-monospace, monospace";
           ctx.fillText(fmt(lastC.c, digits), plotW + 10, ly + 0.5);
         }
 
@@ -267,7 +171,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
             ctx.roundRect(plotW + 4, mouse.y - 11, axis - 8, 22, 6);
             ctx.fill();
             ctx.fillStyle = "#fff";
-            ctx.font = "11px 'Montserrat Variable', system-ui, sans-serif";
+            ctx.font = "11px 'IBM Plex Mono', ui-monospace, monospace";
             ctx.fillText(fmt(price, digits), plotW + 10, mouse.y + 0.5);
           }
           // OHLC card
@@ -284,7 +188,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = "rgba(142,166,199,0.9)";
-          ctx.font = "11px 'Montserrat Variable', system-ui, sans-serif";
+          ctx.font = "11px 'IBM Plex Mono', ui-monospace, monospace";
           ctx.fillText(time, bx + 12, byy + 16);
           rows.forEach(([k2, v], r) => {
             ctx.fillStyle = "rgba(142,166,199,0.9)";
@@ -361,58 +265,118 @@ function TickingPrice({ value, digits }: { value: number; digits: number }) {
   );
 }
 
-function PricePanel({ sym, setSym, last, first, live }: { sym: Sym; setSym: (s: Sym) => void; last: Candle | null; first: number; live: boolean }) {
-  const { t } = useI18n();
-  const change = last && first ? ((last.c - first) / first) * 100 : 0;
-  const up = change >= 0;
+const STATUS: Record<Status, { dot: string; text: L }> = {
+  live: { dot: "animate-pulse bg-emerald-400", text: l("LIVE", "مباشر") },
+  loading: { dot: "bg-mute", text: l("CONNECTING", "جاري الاتصال") },
+  reconnecting: { dot: "bg-amber-400", text: l("RECONNECTING", "إعادة الاتصال") },
+  down: { dot: "bg-rose-400", text: l("OFFLINE", "غير متصل") },
+};
+
+function Change({ v, className = "" }: { v: number; className?: string }) {
+  const up = v >= 0;
   return (
-    <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/75 p-4 backdrop-blur-xl" dir="ltr">
-      <div className="mb-4 flex gap-1 rounded-xl border border-ink-line bg-ink/60 p-1">
-        {SYMBOLS.map((s) => (
-          <button key={s.id} onClick={() => setSym(s)} className={`relative flex-1 rounded-lg px-3 py-2.5 text-xs font-bold transition ${s.id === sym.id ? "text-white" : "text-mute hover:text-white"}`}>
-            {s.id === sym.id && <motion.span layoutId="sym-pill" className="absolute inset-0 rounded-lg bg-aq/25 ring-1 ring-aq/50" />}
-            <span className="relative">{s.id}</span>
-          </button>
-        ))}
-      </div>
+    <span className={`num ${up ? "text-emerald-400" : "text-rose-400"} ${className}`}>
+      {up ? "+" : ""}
+      {v.toFixed(2)}%
+    </span>
+  );
+}
+
+/** Selected market in big numbers with its real 24h figures, and the board to switch markets. */
+function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void }) {
+  const { t } = useI18n();
+  const { status, tickers, gold } = useMarket();
+  const tk = tickers[sym.pair];
+  const ch = changePct(tk);
+  const st = STATUS[status];
+  const stats: [string, string][] = [
+    [t(l("24h high", "أعلى 24س")), tk ? fmtPrice(tk.h, sym.digits) : "–"],
+    [t(l("24h low", "أدنى 24س")), tk ? fmtPrice(tk.l, sym.digits) : "–"],
+    [t(l("24h volume", "حجم 24س")), tk ? `$${fmtCompact(tk.qv)}` : "–"],
+  ];
+  return (
+    <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl" dir="ltr">
       <div className="flex items-center justify-between text-xs text-mute">
-        <span className="font-semibold">{sym.label}</span>
-        <span className="inline-flex items-center gap-1.5 font-bold">
-          <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-emerald-400" : "bg-amber-400"}`} />
-          {live ? "LIVE" : t(l("SIMULATED", "محاكاة"))}
+        <span className="font-semibold">
+          {sym.id} / USD <span className="font-normal text-mute/70">· {sym.name}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 font-semibold" aria-live="polite">
+          <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+          {t(st.text)}
         </span>
       </div>
       <div className="mt-1 h-[52px]">
         <AnimatePresence mode="wait">
-          {last ? (
+          {tk ? (
             <motion.div key={sym.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-              <TickingPrice value={last.c} digits={sym.digits} />
+              <TickingPrice value={tk.p} digits={sym.digits} />
             </motion.div>
           ) : (
             <div className="mt-2 h-10 w-48 animate-pulse rounded-lg bg-ink-3" />
           )}
         </AnimatePresence>
       </div>
-      <div className={`mt-1 inline-flex items-center gap-1 text-sm font-bold ${up ? "text-emerald-400" : "text-rose-400"}`}>
-        {up ? <TrendingUp size={15} /> : <TrendingDown size={15} />}
-        {up ? "+" : ""}
-        {change.toFixed(2)}% <span className="font-semibold text-mute">· 2h</span>
+      <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
+        {ch >= 0 ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-rose-400" />}
+        <Change v={ch} /> <span className="font-normal text-mute">24h</span>
       </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2 border-y border-ink-line py-3 text-xs">
+        {stats.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-mute">{k}</dt>
+            <dd className="num mt-0.5 text-white">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="-mx-1 mt-2 flex gap-1 overflow-x-auto pb-1 sm:grid sm:overflow-visible sm:pb-0" aria-label={t(l("Markets", "الأسواق"))}>
+        {MARKETS.map((m) => {
+          const x = tickers[m.pair];
+          const on = m.pair === sym.pair;
+          return (
+            <li key={m.pair} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setSym(m)}
+                aria-pressed={on}
+                className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-xs transition-colors duration-150 ${on ? "bg-aq/15 text-white ring-1 ring-aq/40" : "text-[#c4d4ea] hover:bg-white/5"}`}
+              >
+                <span className="w-10 text-start font-semibold">{m.id}</span>
+                <span className="num hidden flex-1 text-end sm:block">{x ? fmtPrice(x.p, m.digits) : "–"}</span>
+                <Change v={changePct(x)} className="w-16 text-end" />
+              </button>
+            </li>
+          );
+        })}
+        {gold && (
+          <li className="shrink-0">
+            <Link
+              to="/markets"
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-xs text-[#c4d4ea] transition-colors duration-150 hover:bg-white/5"
+              title={t(l("Spot gold, updated every 20 seconds. Full chart on the Markets page.", "سعر الذهب الفوري، بيتحدّث كل 20 ثانية. الشارت الكامل بصفحة الأسواق."))}
+            >
+              <span className="w-10 text-start font-semibold">XAU</span>
+              <span className="num hidden flex-1 text-end sm:block">{fmtPrice(gold.p, 2)}</span>
+              <span className="w-16 text-end text-mute">{t(l("spot", "فوري"))} ↗</span>
+            </Link>
+          </li>
+        )}
+      </ul>
     </div>
   );
 }
 
 export function MarketHero({ badge }: { badge?: ReactNode }) {
   const { t } = useI18n();
-  const [sym, setSym] = useState(SYMBOLS[0]);
-  const { candles, last, first, live } = useCandles(sym);
+  const [sym, setSym] = useState<Market>(MARKETS[0]);
+  // the chart reads the candles every frame, straight from the live store
+  const candles = useMemo(() => ({ get current(): Candle[] { return allCandles.get(sym.pair) ?? []; } }), [sym]);
 
   return (
     <section className="relative flex min-h-[100svh] flex-col overflow-hidden pt-28">
       <div className="grid-bg pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-aq/20 blur-[120px]" />
 
-      <div className="wrap relative z-10 grid gap-8 pb-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+      <div className="wrap relative z-10 grid grid-cols-[minmax(0,1fr)] gap-8 pb-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
         <div>
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-6">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("Live prices", "أسعار مباشرة"))}
@@ -437,7 +401,7 @@ export function MarketHero({ badge }: { badge?: ReactNode }) {
           {badge && <div className="mt-6">{badge}</div>}
         </div>
         <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="flex lg:justify-end">
-          <PricePanel sym={sym} setSym={setSym} last={last} first={first} live={live} />
+          <PricePanel sym={sym} setSym={setSym} />
         </motion.div>
       </div>
 

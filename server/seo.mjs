@@ -90,8 +90,8 @@ function verificationTags() {
 
 /**
  * Content-Security-Policy for the pages, sent as Report-Only for now (violations go to /api/csp-report).
- * Inline scripts must carry this page's nonce. Outside hosts: TradingView's widgets (script + frames) and
- * Binance's price feed on the trading site. Bot images can be any https:// address set in the admin.
+ * Inline scripts must carry this page's nonce. Outside hosts: TradingView's widgets (script + frames). Live prices
+ * come through this server (/api/market), so pages connect to nowhere else. Bot images can be any https:// address set in the admin.
  */
 export function contentSecurityPolicy(nonce) {
   return [
@@ -101,7 +101,7 @@ export function contentSecurityPolicy(nonce) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://api.binance.com wss://stream.binance.com:9443",
+    "connect-src 'self'",
     "frame-src https://*.tradingview.com https://*.tradingview-widget.com",
     "worker-src 'self'",
     "manifest-src 'self'",
