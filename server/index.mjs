@@ -22,7 +22,7 @@ import { EMAIL_TEMPLATES } from "./emails.mjs";
 import { offsiteBackupStatus, startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
-import { addMarketRoutes } from "./market.mjs";
+import { addMarketRoutes, startMetals } from "./market.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -1099,6 +1099,7 @@ if (existsSync("./dist/index.html")) {
 }
 
 startBackups();
+startMetals();
 startMarketWatch();
 startLeadReminders();
 startIndexing(publicConfig);

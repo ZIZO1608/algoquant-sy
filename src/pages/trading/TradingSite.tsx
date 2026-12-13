@@ -2,13 +2,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
 import { ArrowRight, Bot, ChevronDown, Download, Maximize2, Minimize2 } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
 import { OrbexBadge, PageHero, Reveal, SectionHead } from "../../components/ui";
 import { MarketHero } from "./MarketHero";
+import { LiveBoard } from "./LiveBoard";
+import { MARKETS, type Market } from "../../lib/market";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
@@ -137,7 +139,7 @@ function Home() {
 }
 
 /** Big live chart. On phones the drawing toolbar is hidden so the candles get the width; the button opens it full screen. */
-function MarketChart() {
+function MarketChart({ market }: { market: Market }) {
   const { t } = useI18n();
   const [full, setFull] = useState(false);
   const [narrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
@@ -158,7 +160,9 @@ function MarketChart() {
   return (
     <div className={full ? "fixed inset-0 z-[70] flex flex-col bg-ink p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "card overflow-hidden p-2"}>
       <div className="flex items-center justify-between gap-2 px-2 pb-2">
-        <p className="text-sm font-medium text-[#c4d4ea]">{t(l("Live chart", "الشارت المباشر"))}</p>
+        <p className="text-sm font-medium text-[#c4d4ea]">
+          {t(l("Live chart", "الشارت المباشر"))} <span className="text-mute" dir="ltr">· {market.id}/USD</span>
+        </p>
         <button type="button" onClick={() => setFull((f) => !f)} className="btn-ghost h-9 px-3 text-xs" aria-pressed={full}>
           {full ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
           {label}
@@ -169,7 +173,7 @@ function MarketChart() {
         className={full ? "min-h-0 flex-1" : "h-[min(72vh,560px)] min-h-[420px] lg:h-[min(78vh,720px)]"}
         config={{
           autosize: true,
-          symbol: "OANDA:XAUUSD",
+          symbol: market.tv,
           interval: "60",
           style: "1",
           allow_symbol_change: true,
@@ -184,6 +188,14 @@ function MarketChart() {
 
 function Markets() {
   const { t } = useI18n();
+  const [market, setMarket] = useState<Market>(MARKETS[0]);
+  const chartRef = useRef<HTMLDivElement>(null);
+  // picking a market on the board shows it on the big chart and brings the chart into view
+  const pick = (m: Market) => {
+    setMarket(m);
+    const el = chartRef.current;
+    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <>
       <PageHero
@@ -192,9 +204,10 @@ function Markets() {
         lead={l("Charts, currency heatmap and the economic calendar, updated in real time.", "شارتات، خريطة العملات، والتقويم الاقتصادي، بتتحدّث لحظياً.")}
       />
       <section className="wrap space-y-6">
-        <Reveal>
-          <MarketChart />
-        </Reveal>
+        <LiveBoard selected={market.tv} onPick={pick} />
+        <div ref={chartRef} className="scroll-mt-24">
+          <MarketChart market={market} />
+        </div>
         <div className="grid gap-6 lg:grid-cols-2">
           <Reveal className="card p-4">
             <h3 className="mb-3 font-bold">{t(l("Currency heatmap", "خريطة العملات"))}</h3>

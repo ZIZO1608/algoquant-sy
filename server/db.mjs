@@ -189,6 +189,16 @@ CREATE TABLE IF NOT EXISTS emails (
 );
 CREATE INDEX IF NOT EXISTS emails_time ON emails (created_at);
 CREATE INDEX IF NOT EXISTS emails_lead ON emails (lead_id);
+-- 1-minute candles of spot gold and silver, built by server/market.mjs from live prices (no free history exists)
+CREATE TABLE IF NOT EXISTS metal_candles (
+  symbol TEXT NOT NULL,
+  t INTEGER NOT NULL,
+  o REAL NOT NULL,
+  h REAL NOT NULL,
+  l REAL NOT NULL,
+  c REAL NOT NULL,
+  PRIMARY KEY (symbol, t)
+) WITHOUT ROWID;
 `);
 
 // Price slots the website shows. Empty value = "Contact us" on the site.

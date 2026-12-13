@@ -265,14 +265,16 @@ function TickingPrice({ value, digits }: { value: number; digits: number }) {
   );
 }
 
-const STATUS: Record<Status, { dot: string; text: L }> = {
+export const STATUS: Record<Status, { dot: string; text: L }> = {
   live: { dot: "animate-pulse bg-emerald-400", text: l("LIVE", "مباشر") },
   loading: { dot: "bg-mute", text: l("CONNECTING", "جاري الاتصال") },
   reconnecting: { dot: "bg-amber-400", text: l("RECONNECTING", "إعادة الاتصال") },
   down: { dot: "bg-rose-400", text: l("OFFLINE", "غير متصل") },
 };
 
-function Change({ v, className = "" }: { v: number; className?: string }) {
+/** 24h change, green or red; a dash while it is unknown (gold and silver in their first day of recording). */
+export function Change({ v, className = "" }: { v: number | null; className?: string }) {
+  if (v === null) return <span className={`num text-mute ${className}`}>–</span>;
   const up = v >= 0;
   return (
     <span className={`num ${up ? "text-emerald-400" : "text-rose-400"} ${className}`}>
@@ -285,14 +287,14 @@ function Change({ v, className = "" }: { v: number; className?: string }) {
 /** Selected market in big numbers with its real 24h figures, and the board to switch markets. */
 function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void }) {
   const { t } = useI18n();
-  const { status, tickers, gold } = useMarket();
+  const { status, tickers } = useMarket();
   const tk = tickers[sym.pair];
   const ch = changePct(tk);
   const st = STATUS[status];
   const stats: [string, string][] = [
-    [t(l("24h high", "أعلى 24س")), tk ? fmtPrice(tk.h, sym.digits) : "–"],
-    [t(l("24h low", "أدنى 24س")), tk ? fmtPrice(tk.l, sym.digits) : "–"],
-    [t(l("24h volume", "حجم 24س")), tk ? `$${fmtCompact(tk.qv)}` : "–"],
+    [t(l("24h high", "أعلى 24س")), tk?.h != null ? fmtPrice(tk.h, sym.digits) : "–"],
+    [t(l("24h low", "أدنى 24س")), tk?.l != null ? fmtPrice(tk.l, sym.digits) : "–"],
+    [t(l("24h volume", "حجم 24س")), tk?.qv != null ? `$${fmtCompact(tk.qv)}` : "–"],
   ];
   return (
     <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl" dir="ltr">
@@ -317,7 +319,7 @@ function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void 
         </AnimatePresence>
       </div>
       <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
-        {ch >= 0 ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-rose-400" />}
+        {ch === null ? null : ch >= 0 ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-rose-400" />}
         <Change v={ch} /> <span className="font-normal text-mute">24h</span>
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-2 border-y border-ink-line py-3 text-xs">
@@ -347,27 +349,31 @@ function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void 
             </li>
           );
         })}
-        {gold && (
-          <li className="shrink-0">
-            <Link
-              to="/markets"
-              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-xs text-[#c4d4ea] transition-colors duration-150 hover:bg-white/5"
-              title={t(l("Spot gold, updated every 20 seconds. Full chart on the Markets page.", "سعر الذهب الفوري، بيتحدّث كل 20 ثانية. الشارت الكامل بصفحة الأسواق."))}
-            >
-              <span className="w-10 text-start font-semibold">XAU</span>
-              <span className="num hidden flex-1 text-end sm:block">{fmtPrice(gold.p, 2)}</span>
-              <span className="w-16 text-end text-mute">{t(l("spot", "فوري"))} ↗</span>
-            </Link>
-          </li>
-        )}
       </ul>
     </div>
   );
 }
 
+/** Gold and silver charts are recorded by our server; right after launch, or while the market is shut, there is little to draw. */
+function ChartEmptyNote({ pair }: { pair: string }) {
+  const { t } = useI18n();
+  useMarket(); // re-check as candles arrive
+  if ((allCandles.get(pair)?.length ?? 0) >= 2) return null;
+  return (
+    <p className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto max-w-sm px-6 text-center text-sm text-mute">
+      {t(
+        l(
+          "Recording live prices for this market. The chart fills in minute by minute while the market is open.",
+          "عم نسجّل الأسعار المباشرة لهالسوق. الشارت بيتعبّى دقيقة بدقيقة طول ما السوق مفتوح.",
+        ),
+      )}
+    </p>
+  );
+}
+
 export function MarketHero({ badge }: { badge?: ReactNode }) {
   const { t } = useI18n();
-  const [sym, setSym] = useState<Market>(MARKETS[0]);
+  const [sym, setSym] = useState<Market>(MARKETS.find((m) => m.id === "BTC")!);
   // the chart reads the candles every frame, straight from the live store
   const candles = useMemo(() => ({ get current(): Candle[] { return allCandles.get(sym.pair) ?? []; } }), [sym]);
 
@@ -407,6 +413,7 @@ export function MarketHero({ badge }: { badge?: ReactNode }) {
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 1.2 }} className="relative min-h-[300px] flex-1" dir="ltr">
         <ChartCanvas candles={candles} digits={sym.digits} />
+        <ChartEmptyNote pair={sym.pair} />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-ink to-transparent" />
       </motion.div>
     </section>
