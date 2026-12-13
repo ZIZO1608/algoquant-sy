@@ -97,6 +97,46 @@ a:hover .link-u, a.link-u:hover { background-size: 100% 1px; }
 a:hover .shot { border-color: #2a4a73; }
 a:hover .shot img { transform: scale(1.03); }
 
+/* headings: words come up one after another (Words in components/ui.tsx) */
+.words .w { display: inline-block; white-space: pre; }
+.words-load .w {
+  animation: word-up 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--wd, 0ms) + var(--wi, 0) * 55ms);
+}
+@keyframes word-up { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
+/* section titles wait for the scroll reveal; the title itself stays put and only its words move */
+.rv[data-words] { opacity: 1; transform: none; transition: none; }
+.rv[data-words] .w { transition: opacity 550ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 550ms cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: calc(var(--wi, 0) * 45ms); }
+.rv[data-words]:not(.rv-in) .w { opacity: 0; transform: translateY(0.45em); }
+
+/* cards: a soft blue light follows the pointer along the border (pointer position from useSpotlight) */
+@media (hover: hover) and (pointer: fine) {
+  .card-hover { position: relative; isolation: isolate; }
+  .card-hover::before, .card-hover::after {
+    content: ""; position: absolute; border-radius: inherit; pointer-events: none;
+    opacity: 0; transition: opacity 300ms ease-out;
+  }
+  /* the lit border: a 1px ring cut out of a radial gradient */
+  .card-hover::before {
+    inset: -1px; padding: 1px;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(8, 155, 251, 1), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  /* a very faint wash under the content */
+  .card-hover::after {
+    inset: 0; z-index: -1;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(8, 155, 251, 0.08), transparent 70%);
+  }
+  .card-hover:hover::before, .card-hover:hover::after { opacity: 1; }
+}
+
+/* service cards: the corner arrow lifts out toward its point */
+.corner-arrow { transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1), color 200ms ease-out; }
+.service-card:hover .corner-arrow { transform: translate(2px, -2px); color: #fff; }
+[dir="rtl"] .service-card:hover .corner-arrow { transform: translate(-2px, -2px) scaleX(-1); }
+
 /* arrows lean the way they point */
 svg.nudge { transition: translate 200ms ease-out; }
 :is(a, button):hover > svg.nudge { translate: 3px 0; }
@@ -104,6 +144,7 @@ svg.nudge { transition: translate 200ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .words .w, .rise { animation: none !important; }
 }
 
 /* Quote form choice tiles */

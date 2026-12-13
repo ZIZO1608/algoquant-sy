@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Sparkles } from "lucide-react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
 import { PageHero, PriceTag, SectionHead } from "../../components/ui";
@@ -10,7 +10,7 @@ import { projects } from "../../content/projects";
 import { useConfig, type Service } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";
-import { useScrollReveal } from "../../lib/reveal";
+import { useScrollReveal, useSpotlight } from "../../lib/reveal";
 
 const nav: NavItem[] = [
   { to: "/", label: l("Home", "الرئيسية") },
@@ -118,15 +118,26 @@ function ServicesSection() {
     <section id="services" className="wrap mt-24 scroll-mt-24">
       <SectionHead title={l("What we build", "شو منبني")} />
       <div className="grid gap-4 md:grid-cols-2">
-        {serviceGroups.map((g) => (
-          <div key={g.to} className="card card-hover">
-            <h3 className="text-lg font-semibold">{t(g.label)}</h3>
-            <p className="mt-1 text-sm text-mute">{t(g.desc)}</p>
-            <div className="mt-3">
-              <ArrowLink to={g.to}>{t(l("Explore", "اكتشف"))}</ArrowLink>
-            </div>
-          </div>
-        ))}
+        {serviceGroups.map((g, i) => {
+          const Icon = g.icon;
+          return (
+            <Link key={g.to} to={g.to} className="card card-hover service-card group flex flex-col gap-6 sm:p-7">
+              <span className="flex items-start justify-between">
+                <span className="grid h-11 w-11 place-items-center rounded-[10px] border border-ink-line bg-ink">
+                  <Icon size={20} strokeWidth={1.75} className="card-icon text-mute" aria-hidden />
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className="num text-xs text-mute/70" dir="ltr">0{i + 1}</span>
+                  <ArrowUpRight size={18} className="corner-arrow text-mute rtl:-scale-x-100" aria-hidden />
+                </span>
+              </span>
+              <span>
+                <h3 className="text-lg font-semibold">{t(g.label)}</h3>
+                <p className="mt-1 text-sm text-mute">{t(g.desc)}</p>
+              </span>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
@@ -409,6 +420,7 @@ export default function AiSite() {
   const { t } = useI18n();
   const location = useLocation();
   useScrollReveal(location.pathname);
+  useSpotlight();
   return (
     <Shell
       site="ai"

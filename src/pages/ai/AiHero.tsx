@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { l, useI18n } from "../../lib/i18n";
 import { AgentDemo } from "./AgentDemo";
+import { Words } from "../../components/ui";
 
 /** Home hero: what we do on one side, a live agent to talk to on the other. */
 export function AiHero() {
@@ -11,7 +12,9 @@ export function AiHero() {
     <section data-hero className="wrap grid items-center gap-12 pt-28 sm:pt-32 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
       <div>
         <p className="kicker rise mb-4">{t(l("AI agents · Systems · Websites", "وكلاء ذكاء اصطناعي · أنظمة · مواقع"))}</p>
-        <h1 className="h-display rise mb-5 max-w-xl" style={{ "--i": 1 } as CSSProperties}>{t(l("AI that answers your customers in their dialect.", "ذكاء اصطناعي بيرد على زباينك بلهجتهم."))}</h1>
+        <h1 className="h-display mb-5 max-w-xl">
+          <Words text={t(l("AI that answers your customers in their dialect.", "ذكاء اصطناعي بيرد على زباينك بلهجتهم."))} load delay={80} />
+        </h1>
         <p className="lead rise mb-8 max-w-xl" style={{ "--i": 2 } as CSSProperties}>
           {t(
             l(

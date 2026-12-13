@@ -16,6 +16,24 @@ export function OrbexBadge({ className = "h-5", tone = "white" }: { className?: 
   return <img src={`/brand/orbex-powered-${tone}.svg`} alt="Powered by Orbex" className={`w-auto ${className}`} />;
 }
 
+/**
+ * Splits a heading into words that come up one after another. Whole words only, so Arabic letters stay joined.
+ * `load`: plays on page load (heroes). Otherwise it waits for the scroll reveal (src/lib/reveal.ts) to add .rv-in.
+ */
+export function Words({ text, load = false, delay = 0 }: { text: string; load?: boolean; delay?: number }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <span className={load ? "words words-load" : "words"} style={{ "--wd": `${delay}ms` } as CSSProperties}>
+      {words.map((w, i) => (
+        <span key={i} className="w" style={{ "--wi": i } as CSSProperties}>
+          {w}
+          {i < words.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** A plain block (it used to fade in on scroll; `delay` is accepted and ignored). */
 export function Reveal({ children, delay: _delay, ...rest }: { children: ReactNode; delay?: number } & ComponentProps<"div">) {
   return <div {...rest}>{children}</div>;
@@ -26,7 +44,9 @@ export function SectionHead({ kicker, title, lead, center = false }: { kicker?: 
   return (
     <div className={`mb-8 max-w-3xl ${center ? "mx-auto text-center" : ""}`}>
       {kicker && <p className="kicker mb-2">{t(kicker)}</p>}
-      <h2 className="h-section">{t(title)}</h2>
+      <h2 className="h-section" data-words>
+        <Words text={t(title)} />
+      </h2>
       {lead && <p className="lead mt-3">{t(lead)}</p>}
     </div>
   );
@@ -59,7 +79,9 @@ export function PageHero({ kicker, title, lead, children }: { kicker?: L; title:
   return (
     <section data-hero className="wrap pb-12 pt-32">
       {kicker && <p className="kicker rise mb-3">{t(kicker)}</p>}
-      <h1 className="h-display rise mb-5 max-w-4xl" style={{ "--i": 1 } as CSSProperties}>{t(title).replace(/\*/g, "")}</h1>
+      <h1 className="h-display mb-5 max-w-4xl">
+        <Words text={t(title).replace(/\*/g, "")} load delay={80} />
+      </h1>
       <p className="lead rise" style={{ "--i": 2 } as CSSProperties}>{t(lead)}</p>
       {children && <div className="rise mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as CSSProperties}>{children}</div>}
     </section>

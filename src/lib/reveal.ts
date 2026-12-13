@@ -25,7 +25,8 @@ export function useScrollReveal(routeKey: string) {
           io.unobserve(el);
           // hand the element back to its own hover transitions once it has arrived
           const done = (ev: TransitionEvent) => {
-            if (ev.target !== el) return; // a link inside the card finished its own transition
+            // only the element's own fade counts: not a link inside it, not its hover border or highlight
+            if (ev.target !== el || ev.pseudoElement || ev.propertyName !== "opacity") return;
             el.removeEventListener("transitionend", done);
             el.classList.remove("rv", "rv-in");
             el.classList.add("rv-done");
@@ -47,4 +48,23 @@ export function useScrollReveal(routeKey: string) {
     }
     return () => io.disconnect();
   }, [routeKey]);
+}
+
+/**
+ * Hover highlight on cards (.card-hover): passes the pointer position to CSS as --mx/--my, where a soft blue light
+ * follows it along the border. Mouse and pen only; one listener for the whole page.
+ */
+export function useSpotlight() {
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const move = (e: PointerEvent) => {
+      const card = (e.target as Element | null)?.closest?.<HTMLElement>(".card-hover");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => document.removeEventListener("pointermove", move);
+  }, []);
 }
