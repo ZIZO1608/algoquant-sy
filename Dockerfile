@@ -8,7 +8,12 @@ COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
 RUN node -e "const D=require('better-sqlite3');new D(':memory:').prepare('select 1').get();console.log('better-sqlite3 ok')"
 COPY . .
-RUN --mount=type=cache,target=/root/.npm npm run build && npm prune --omit=dev --no-audit --no-fund
+# after the build only the server's own packages stay (React, icons and fonts are already bundled into dist/);
+# better-sqlite3's C source and its macOS/Windows binaries are dropped too, which keeps the image small and quick to ship
+RUN --mount=type=cache,target=/root/.npm npm run build \
+ && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
+ && rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src node_modules/better-sqlite3/prebuilds/darwin-* node_modules/better-sqlite3/prebuilds/win32-* \
+ && node -e "const D=require('better-sqlite3');new D(':memory:').prepare('select 1').get()"
 
 FROM node:22-bookworm-slim
 WORKDIR /app
