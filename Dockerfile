@@ -1,9 +1,12 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-# No compiler needed: better-sqlite3 ships its Linux binary inside the package ("gypfile": false).
 COPY package*.json ./
-# npm's download cache stays on the server between builds, so a cache miss doesn't re-download every package
-RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
+# better-sqlite3 ships its Linux binary in prebuilds/, but npm still runs node-gyp for it because the package has a
+# binding.gyp. --ignore-scripts skips that compile (no Python or g++ in this image); the next line fails the build
+# if the bundled binary doesn't load, so a broken image never replaces the running one.
+# npm's download cache stays on the server between builds, so a cache miss doesn't re-download every package.
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+RUN node -e "const D=require('better-sqlite3');new D(':memory:').prepare('select 1').get();console.log('better-sqlite3 ok')"
 COPY . .
 RUN --mount=type=cache,target=/root/.npm npm run build && npm prune --omit=dev --no-audit --no-fund
 
