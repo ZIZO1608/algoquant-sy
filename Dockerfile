@@ -1,10 +1,11 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
+# No compiler needed: better-sqlite3 ships its Linux binary inside the package ("gypfile": false).
 COPY package*.json ./
-RUN npm ci
+# npm's download cache stays on the server between builds, so a cache miss doesn't re-download every package
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
 COPY . .
-RUN npm run build && npm prune --omit=dev
+RUN --mount=type=cache,target=/root/.npm npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:22-bookworm-slim
 WORKDIR /app
