@@ -10,6 +10,7 @@ import { projects } from "../../content/projects";
 import { useConfig, type Service } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";
+import { useScrollReveal } from "../../lib/reveal";
 
 const nav: NavItem[] = [
   { to: "/", label: l("Home", "الرئيسية") },
@@ -25,7 +26,7 @@ const nav: NavItem[] = [
 function ArrowLink({ to, children, onClick }: { to: string; children: string; onClick?: () => void }) {
   return (
     <Link to={to} onClick={onClick} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-aq hover:underline">
-      {children} <ArrowRight size={16} className="rtl:rotate-180" />
+      {children} <ArrowRight size={16} className="nudge rtl:rotate-180" />
     </Link>
   );
 }
@@ -34,7 +35,7 @@ function ItemCard({ item, quote = item.key, isNew = false }: { item: Item; quote
   const { t } = useI18n();
   const Icon = item.icon;
   return (
-    <article id={item.key} className="card flex h-full scroll-mt-24 flex-col">
+    <article id={item.key} className="card card-hover flex h-full scroll-mt-24 flex-col">
       {(item.tag || isNew) && (
         <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-mute">
           {isNew && <span className="chip">{t(l("New", "جديد"))}</span>}
@@ -118,7 +119,7 @@ function ServicesSection() {
       <SectionHead title={l("What we build", "شو منبني")} />
       <div className="grid gap-4 md:grid-cols-2">
         {serviceGroups.map((g) => (
-          <div key={g.to} className="card">
+          <div key={g.to} className="card card-hover">
             <h3 className="text-lg font-semibold">{t(g.label)}</h3>
             <p className="mt-1 text-sm text-mute">{t(g.desc)}</p>
             <div className="mt-3">
@@ -144,7 +145,7 @@ function AgentsSection() {
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {agents.map((a) => (
-          <div key={a.key} className="card flex flex-col">
+          <div key={a.key} className="card card-hover flex flex-col">
             {a.tag && <p className="mb-1 text-sm text-mute">{t(a.tag)}</p>}
             <h3 className="text-lg font-semibold">{t(a.name)}</h3>
             <p className="mb-3 mt-1 text-sm leading-relaxed text-mute">{t(a.desc)}</p>
@@ -359,7 +360,7 @@ function Automations() {
             <p className="mb-3 text-sm text-mute">{t(l("Monthly plan", "اشتراك شهري"))}</p>
             <PriceTag k="social_agent" />
             <Link to="/contact?service=social_agent" className="btn-primary mt-5 self-start">
-              {t(l("Get a quote", "اطلب عرض سعر"))} <ArrowRight size={16} className="rtl:rotate-180" />
+              {t(l("Get a quote", "اطلب عرض سعر"))} <ArrowRight size={16} className="nudge rtl:rotate-180" />
             </Link>
           </div>
         </div>
@@ -405,6 +406,7 @@ function Contact() {
 export default function AiSite() {
   const { t } = useI18n();
   const location = useLocation();
+  useScrollReveal(location.pathname);
   return (
     <Shell
       site="ai"

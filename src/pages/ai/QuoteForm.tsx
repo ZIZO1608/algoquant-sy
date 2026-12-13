@@ -284,13 +284,13 @@ export function QuoteForm() {
             </button>
             <button form="quote-contact" value="site" disabled={state === "sending"} className="btn-primary px-7">
               {state === "sending" ? t(l("Sending…", "عم نبعت…")) : t(l("Send request", "ابعت الطلب"))}
-              <ArrowRight size={16} className="rtl:rotate-180" />
+              <ArrowRight size={16} className="nudge rtl:rotate-180" />
             </button>
           </div>
         ) : step >= 0 && q && (q.kind !== "one" || q.optional || answers[q.id]) ? (
           <button type="button" disabled={!answered(q, answers)} onClick={() => go(step + 1)} className="btn-primary px-7 disabled:opacity-40">
             {q.kind === "text" && !String(answers[q.id] ?? "").trim() ? t(l("Skip", "تخطّي")) : t(l("Next", "التالي"))}
-            <ArrowRight size={16} className="rtl:rotate-180" />
+            <ArrowRight size={16} className="nudge rtl:rotate-180" />
           </button>
         ) : null}
       </div>

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useConfig } from "../lib/config";
 import { useI18n, type L } from "../lib/i18n";
 
@@ -57,11 +57,11 @@ export function PriceTag({ k }: { k: string }) {
 export function PageHero({ kicker, title, lead, children }: { kicker?: L; title: L; lead: L; children?: ReactNode }) {
   const { t } = useI18n();
   return (
-    <section className="wrap pb-12 pt-32">
-      {kicker && <p className="kicker mb-3">{t(kicker)}</p>}
-      <h1 className="h-display mb-5 max-w-4xl">{t(title).replace(/\*/g, "")}</h1>
-      <p className="lead">{t(lead)}</p>
-      {children && <div className="mt-8 flex flex-wrap gap-3">{children}</div>}
+    <section data-hero className="wrap pb-12 pt-32">
+      {kicker && <p className="kicker rise mb-3">{t(kicker)}</p>}
+      <h1 className="h-display rise mb-5 max-w-4xl" style={{ "--i": 1 } as CSSProperties}>{t(title).replace(/\*/g, "")}</h1>
+      <p className="lead rise" style={{ "--i": 2 } as CSSProperties}>{t(lead)}</p>
+      {children && <div className="rise mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as CSSProperties}>{children}</div>}
     </section>
   );
 }

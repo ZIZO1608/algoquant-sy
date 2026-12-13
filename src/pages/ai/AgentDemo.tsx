@@ -167,7 +167,7 @@ export function AgentDemo() {
           {msgs.map((m, i) => (
             <div
               key={`${active.key}-${i}`}
-              className={`max-w-[85%] whitespace-pre-wrap rounded-[14px] px-3.5 py-2.5 ${m.role === "user" ? "self-end rounded-ee-sm bg-aq-strong text-white" : "self-start rounded-es-sm bg-ink-3"}`}
+              className={`animate-msg-in max-w-[85%] whitespace-pre-wrap rounded-[14px] px-3.5 py-2.5 ${m.role === "user" ? "self-end rounded-ee-sm bg-aq-strong text-white" : "self-start rounded-es-sm bg-ink-3"}`}
             >
               {m.content || <TypingDots />}
             </div>
@@ -219,7 +219,7 @@ export function AgentDemo() {
         className="mt-4 flex min-h-[44px] items-center justify-center gap-1.5 text-sm font-medium text-aq hover:underline"
       >
         {t(l(`Get ${active.name} for your business`, `بدي ${active.name} لشغلي`))}
-        <ArrowRight size={15} className="rtl:rotate-180" />
+        <ArrowRight size={15} className="nudge rtl:rotate-180" />
       </Link>
       <p className="mt-1 text-center text-xs text-mute">{t(l("Demo business. Real AI replies. Nothing is actually booked.", "شغل تجريبي. الردود ذكاء اصطناعي حقيقي. ما في حجز فعلي."))}</p>
     </div>
