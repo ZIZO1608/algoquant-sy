@@ -14,7 +14,7 @@ export function ProcessTimeline() {
       />
       <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
         {steps.map((s, i) => (
-          <li key={s.name.en} className="border-t border-ink-line pt-4">
+          <li key={s.name.en} className="step border-t border-ink-line pt-4">
             <span className="num text-sm text-mute" dir="ltr">
               {String(i + 1).padStart(2, "0")}
             </span>

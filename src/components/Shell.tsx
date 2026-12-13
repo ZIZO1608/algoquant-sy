@@ -80,7 +80,7 @@ function Header({ nav, cta }: { nav: NavItem[]; cta: ReactNode }) {
             n.children ? (
               <Dropdown key={n.label.en} item={n} />
             ) : (
-              <NavLink key={n.to} to={n.to} end className={({ isActive }) => `${navLink} ${isActive ? "text-aq" : "text-[#c4d4ea] hover:text-white"}`}>
+              <NavLink key={n.to} to={n.to} end className={({ isActive }) => `${navLink} nav-u ${isActive ? "active " : ""}${isActive ? "text-aq" : "text-[#c4d4ea] hover:text-white"}`}>
                 {t(n.label)}
               </NavLink>
             ),
@@ -143,7 +143,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
             {links.map((n) => (
               <li key={n.to}>
                 <Link to={n.to} className="inline-block py-1.5 text-[#c4d4ea] transition-colors duration-150 hover:text-white">
-                  {t(n.label)}
+                  <span className="link-u">{t(n.label)}</span>
                 </Link>
               </li>
             ))}
@@ -152,9 +152,9 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
         <div>
           <p className="kicker mb-3">{t(l("Contact", "تواصل"))}</p>
           <ul className="space-y-0.5 text-sm text-[#c4d4ea]">
-            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white">{cfg.email}</a></li>}
-            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white">WhatsApp {cfg.whatsapp}</a></li>}
-            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white">{cfg.instagram}</a></li>}
+            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white"><span className="link-u">{cfg.email}</span></a></li>}
+            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white"><span className="link-u">WhatsApp {cfg.whatsapp}</span></a></li>}
+            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white"><span className="link-u">{cfg.instagram}</span></a></li>}
           </ul>
           <a href={siteHref(site === "ai" ? "trading" : "ai", "/", site)} className="btn-ghost mt-5 text-xs">
             {site === "ai" ? t(l("Visit AlgoQuant Trading", "زور AlgoQuant للتداول")) : t(l("Visit AlgoQuant AI", "زور AlgoQuant للذكاء الاصطناعي"))}

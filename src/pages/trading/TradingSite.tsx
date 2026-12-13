@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, Bot, ChevronDown, Download } from "lucide-react";
+import { ArrowRight, Bot, ChevronDown, Download, Maximize2, Minimize2 } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
@@ -136,6 +136,52 @@ function Home() {
   );
 }
 
+/** Big live chart. On phones the drawing toolbar is hidden so the candles get the width; the button opens it full screen. */
+function MarketChart() {
+  const { t } = useI18n();
+  const [full, setFull] = useState(false);
+  const [narrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
+
+  useEffect(() => {
+    if (!full) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full]);
+
+  const label = full ? t(l("Exit full screen", "إغلاق ملء الشاشة")) : t(l("Full screen", "ملء الشاشة"));
+  return (
+    <div className={full ? "fixed inset-0 z-[70] flex flex-col bg-ink p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "card overflow-hidden p-2"}>
+      <div className="flex items-center justify-between gap-2 px-2 pb-2">
+        <p className="text-sm font-medium text-[#c4d4ea]">{t(l("Live chart", "الشارت المباشر"))}</p>
+        <button type="button" onClick={() => setFull((f) => !f)} className="btn-ghost h-9 px-3 text-xs" aria-pressed={full}>
+          {full ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
+          {label}
+        </button>
+      </div>
+      <TradingView
+        widget="advanced-chart"
+        className={full ? "min-h-0 flex-1" : "h-[min(72vh,560px)] min-h-[420px] lg:h-[min(78vh,720px)]"}
+        config={{
+          autosize: true,
+          symbol: "OANDA:XAUUSD",
+          interval: "60",
+          style: "1",
+          allow_symbol_change: true,
+          hide_side_toolbar: narrow,
+          hide_volume: narrow,
+          backgroundColor: "rgba(13,26,49,1)",
+        }}
+      />
+    </div>
+  );
+}
+
 function Markets() {
   const { t } = useI18n();
   return (
@@ -146,12 +192,8 @@ function Markets() {
         lead={l("Charts, currency heatmap and the economic calendar, updated in real time.", "شارتات، خريطة العملات، والتقويم الاقتصادي، بتتحدّث لحظياً.")}
       />
       <section className="wrap space-y-6">
-        <Reveal className="card overflow-hidden p-2">
-          <TradingView
-            widget="advanced-chart"
-            height={560}
-            config={{ autosize: true, symbol: "OANDA:XAUUSD", interval: "60", style: "1", allow_symbol_change: true, hide_side_toolbar: false, backgroundColor: "rgba(13,26,49,1)" }}
-          />
+        <Reveal>
+          <MarketChart />
         </Reveal>
         <div className="grid gap-6 lg:grid-cols-2">
           <Reveal className="card p-4">

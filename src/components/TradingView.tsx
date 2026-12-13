@@ -37,5 +37,10 @@ export const TradingView = memo(function TradingView({
     };
   }, [widget, json, lang]);
 
-  return <div ref={box} className={`tradingview-widget-container w-full ${className}`} style={height ? { height } : undefined} dir="ltr" />;
+  // TradingView's script rewrites the container's style to height:100%, so the size lives on an outer box
+  return (
+    <div className={`w-full ${className}`} style={height ? { height } : undefined}>
+      <div ref={box} className="tradingview-widget-container h-full w-full" dir="ltr" />
+    </div>
+  );
 });

@@ -25,8 +25,8 @@ const nav: NavItem[] = [
 /** Text link with an arrow that turns around on Arabic pages. */
 function ArrowLink({ to, children, onClick }: { to: string; children: string; onClick?: () => void }) {
   return (
-    <Link to={to} onClick={onClick} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-aq hover:underline">
-      {children} <ArrowRight size={16} className="nudge rtl:rotate-180" />
+    <Link to={to} onClick={onClick} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-aq">
+      <span className="link-u">{children}</span> <ArrowRight size={16} className="nudge rtl:rotate-180" />
     </Link>
   );
 }
@@ -43,7 +43,7 @@ function ItemCard({ item, quote = item.key, isNew = false }: { item: Item; quote
         </p>
       )}
       <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold">
-        <Icon size={20} strokeWidth={1.75} className="shrink-0 text-mute" aria-hidden />
+        <Icon size={20} strokeWidth={1.75} className="card-icon shrink-0 text-mute" aria-hidden />
         {t(item.name)}
       </h3>
       <p className="mb-5 text-sm leading-relaxed text-mute">{t(item.desc)}</p>
@@ -169,8 +169,10 @@ function OurWork() {
         {projects.slice(0, 6).map((p) => {
           const body = (
             <>
-              <img src={p.image} alt="" width={960} height={600} loading="lazy" className="aspect-[16/10] w-full rounded-xl border border-ink-line object-cover" />
-              <h3 className="mt-4 text-lg font-semibold">{t(p.title)}</h3>
+              <div className="shot">
+                <img src={p.image} alt="" width={960} height={600} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+              </div>
+              <h3 className="mt-4 text-lg font-semibold"><span className="link-u">{t(p.title)}</span></h3>
               <p className="text-sm text-mute">
                 {t(p.type)} · {p.client}
               </p>
@@ -180,7 +182,7 @@ function OurWork() {
           return (
             <li key={p.key}>
               {p.url ? (
-                <a href={p.url} target="_blank" rel="noreferrer" className="block hover:[&_h3]:underline">
+                <a href={p.url} target="_blank" rel="noreferrer" className="block">
                   {body}
                 </a>
               ) : (
@@ -274,7 +276,7 @@ function DashboardMock() {
           </div>
           <div className="flex h-40 items-end gap-2 rounded-[10px] border border-ink-line bg-ink p-4">
             {bars.map((h, i) => (
-              <div key={i} className="flex-1 rounded-t bg-aq/70" style={{ height: `${h}%` }} />
+              <div key={i} className="flex-1 rounded-t bg-aq/70 transition-colors duration-150 hover:bg-aq" style={{ height: `${h}%` }} />
             ))}
           </div>
         </div>
