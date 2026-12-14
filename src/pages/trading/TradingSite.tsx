@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, Bot, ChevronDown, Download, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowRight, Bot, ChevronDown, Download, FlaskConical, Maximize2, Minimize2 } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
@@ -10,6 +10,7 @@ import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../compon
 import { OrbexBadge, PageHero, Reveal, SectionHead } from "../../components/ui";
 import { MarketHero } from "./MarketHero";
 import { LiveBoard } from "./LiveBoard";
+import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -18,8 +19,9 @@ import { orbexHref, track } from "../../lib/track";
 
 const nav: NavItem[] = [
   { to: "/", label: l("Home", "الرئيسية") },
+  { to: "/indicators", label: l("Indicators", "المؤشرات") },
+  { to: "/bots", label: l("Bots & EAs", "البوتات") },
   { to: "/markets", label: l("Markets", "الأسواق") },
-  { to: "/bots", label: l("Bot Vault", "البوتات") },
   { to: "/orbex", label: l("Orbex", "Orbex") },
   { to: "/risk", label: l("FAQ", "الأسئلة") },
 ];
@@ -74,7 +76,7 @@ function Journey() {
               </div>
               <h3 className="mb-2 text-2xl font-extrabold">{t(s.title)}</h3>
               <p className="mb-6 text-sm leading-relaxed text-mute">{t(s.desc)}</p>
-              <Link to={s.to} className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+              <Link to={s.to} className="mt-auto inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-aq-light">
                 <RollText text={t(l("Open", "افتح"))} /> <ArrowRight size={15} className="rtl:rotate-180" />
               </Link>
             </SpotCard>
@@ -82,6 +84,80 @@ function Journey() {
         })}
       </HorizontalScroll>
     </section>
+  );
+}
+
+/** The two main sections of the trading site, side by side on the home page. */
+function TwoSections() {
+  const { t } = useI18n();
+  const items = [
+    {
+      to: "/indicators",
+      icon: FlaskConical,
+      kicker: l("Section 1", "القسم 1"),
+      title: l("Indicators, tested on real data", "مؤشرات مدروسة على بيانات حقيقية"),
+      desc: l(
+        "Moving Average, MACD, RSI, Fibonacci and more. Pick gold, EUR/USD, oil or any market and see which setting of each indicator actually made money, with every win and loss counted.",
+        "الموفينج أفريج، الماكدي، RSI، فيبوناتشي وغيرهم. اختار الذهب أو اليورو أو النفط أو أي سوق، وشوف أي إعداد لكل مؤشر ربح فعلاً، مع عدد الصفقات الرابحة والخاسرة.",
+      ),
+      cta: l("See the best settings", "شوف أفضل الإعدادات"),
+    },
+    {
+      to: "/bots",
+      icon: Bot,
+      kicker: l("Section 2", "القسم 2"),
+      title: l("Bots & Expert Advisors", "البوتات والإكسبرتات"),
+      desc: l(
+        "Ready-made robots for MetaTrader 4 and 5 that trade for you, with their past results. Download and run them on your Orbex account.",
+        "روبوتات جاهزة لـ MetaTrader 4 و 5 بتتداول عنك، مع نتائجها السابقة. نزّلها وشغّلها على حسابك على Orbex.",
+      ),
+      cta: l("Open the Bot Vault", "افتح البوتات"),
+    },
+  ];
+  return (
+    <section className="wrap mt-24">
+      <SectionHead kicker={l("What you'll find here", "شو في هون")} title={l("Two ways to trade smarter", "طريقتين لتتداول أذكى")} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {items.map((x) => {
+          const Icon = x.icon;
+          return (
+            <Link key={x.to} to={x.to} className="card card-hover flex flex-col p-7">
+              <span className="mb-6 grid h-14 w-14 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/30 to-transparent text-aq-light">
+                <Icon size={28} />
+              </span>
+              <p className="kicker mb-1">{t(x.kicker)}</p>
+              <h3 className="mb-2 text-2xl font-extrabold">{t(x.title)}</h3>
+              <p className="mb-6 text-sm leading-relaxed text-mute">{t(x.desc)}</p>
+              <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">
+                {t(x.cta)} <ArrowRight size={15} className="rtl:rotate-180" />
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function IndicatorsPage() {
+  return (
+    <>
+      <PageHero
+        kicker={l("Indicator Lab", "مختبر المؤشرات")}
+        title={l("The best setting for every indicator, tested", "أفضل إعداد لكل مؤشر، مدروس إحصائياً")}
+        lead={l(
+          "Don't guess between MA 10, 20 or 200. We test every common setting of each indicator on real prices every day, and show how many of its signals won and lost.",
+          "لا تحزر بين أفريج 10 أو 20 أو 200. منختبر كل إعداد معروف لكل مؤشر على أسعار حقيقية كل يوم، ومنوريك كم إشارة ربحت وكم خسرت.",
+        )}
+      />
+      <IndicatorLab />
+      <section className="wrap mt-8">
+        <div className="flex justify-center">
+          <OrbexCta from="/indicators" />
+        </div>
+        <RiskLine />
+      </section>
+    </>
   );
 }
 
@@ -93,6 +169,8 @@ function Home() {
       <div className="border-y border-ink-line bg-ink-2/40">
         <TradingView widget="ticker-tape" config={TICKERS} height={46} />
       </div>
+
+      <TwoSections />
 
 
       <section className="wrap mt-28 max-w-4xl">
@@ -240,7 +318,7 @@ function Bots() {
   return (
     <>
       <PageHero
-        kicker={l("Bot Vault", "Bot Vault")}
+        kicker={l("Bots & Expert Advisors", "البوتات والإكسبرتات")}
         title={l("Ready-made MetaTrader bots", "بوتات MetaTrader جاهزة")}
         lead={l("Expert Advisors for MT4 and MT5, tested and compiled before release. Run them on your Orbex MetaTrader account.", "Expert Advisors لـ MT4 و MT5، مُختبرة ومُجمّعة قبل النشر. شغّلها على حساب MetaTrader تبعك على Orbex.")}
       />
@@ -434,6 +512,7 @@ export default function TradingSite() {
     >
       <Routes location={location}>
         <Route path="/" element={<Home />} />
+        <Route path="/indicators" element={<IndicatorsPage />} />
         <Route path="/markets" element={<Markets />} />
         <Route path="/bots" element={<Bots />} />
         <Route path="/orbex" element={<OrbexPage />} />

@@ -23,12 +23,15 @@ import { offsiteBackupStatus, startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
 import { addMarketRoutes, startMetals } from "./market.mjs";
+import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
+import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion } from "./ai.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || "dev-secret-change-me";
-const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || "";
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
+// the key can be set in the admin (server/ai.mjs) or with OPENROUTER_API_KEY
+const aiModel = () => getSettings().openrouter_model || OPENROUTER_MODEL;
 const IS_PROD = process.env.NODE_ENV === "production";
 
 // In production the admin needs a long password and a real session secret (with the default one anyone could
@@ -164,6 +167,8 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 
 // live prices for the trading site (server/market.mjs); 30 snapshots a minute per visitor is plenty
 addMarketRoutes(app, (c) => limited(`market:${ipOf(c)}`, 30, 60_000));
+// indicator study results (server/indicators.mjs); a visitor browsing markets and trade lists stays far below this
+addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000));
 
 /** What the public pages need: contact details, bots, prices and added services. Also sent inline with each page. */
 function publicConfig() {
@@ -315,13 +320,28 @@ function aiCallAllowed() {
   return true;
 }
 
+/** The visitor has no free questions left with this bot: a 429 the pages recognise by X-Limit-Reached. */
+function limitReached(c, lang) {
+  c.header("X-Limit-Reached", "1");
+  c.header("X-Questions-Left", "0");
+  return c.text(LIMIT_TEXT[lang](), 429);
+}
+/** Passes on the AI stream with the visitor's cookie (set by takeQuestion) and how many questions are left. */
+function withQuota(c, res, left) {
+  const headers = new Headers(res.headers);
+  if (left !== null) headers.set("X-Questions-Left", String(left));
+  const cookie = c.res.headers.get("set-cookie");
+  if (cookie) headers.append("Set-Cookie", cookie);
+  return new Response(res.body, { status: res.status, headers });
+}
+
 // Algo guide agent: streams plain text from OpenRouter and saves the conversation.
 // Only the new user message comes from the browser; earlier turns are read from the chats table,
 // so a visitor can't put words in the assistant's mouth.
 const CHAT_HISTORY = 12;
 app.post("/api/chat", async (c) => {
   if (limited(`chat:${ipOf(c)}`, 20, 60_000)) return c.text("Too many messages, please wait a minute.", 429);
-  if (!OPENROUTER_KEY) return c.text("The Algo assistant is not configured yet.", 503);
+  if (!openrouterKey()) return c.text("The Algo assistant is not configured yet.", 503);
   const b = await c.req.json().catch(() => ({}));
   const sessionId = clean(b.sessionId, 64) || randomUUID();
   const site = ["ai", "trading", "hub"].includes(b.site) ? b.site : siteOf(c);
@@ -337,6 +357,8 @@ app.post("/api/chat", async (c) => {
     .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
   const history = [...past, last];
   if (!aiCallAllowed()) return c.text(BUSY.chat[lang], 429);
+  const q = takeQuestion(c, "algo", ipOf(c));
+  if (!q.ok) return limitReached(c, lang);
 
   const insert = db.prepare("INSERT INTO chats (session_id, site, role, content, created_at) VALUES (?, ?, ?, ?, ?)");
   const isNew = past.length === 0;
@@ -356,9 +378,12 @@ app.post("/api/chat", async (c) => {
     temperature: 0.5,
     onDone: (full) => insert.run(sessionId, site, "assistant", full, now()),
   });
-  if (!res) return c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+  if (!res) {
+    q.refund();
+    return c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+  }
   res.headers.set("X-Session-Id", sessionId);
-  return res;
+  return withQuota(c, res, q.left);
 });
 
 /** Calls OpenRouter and streams the reply back as plain text. Returns null if the call fails. */
@@ -366,13 +391,13 @@ async function streamCompletion({ messages, maxTokens, temperature, onDone }) {
   const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${OPENROUTER_KEY}`,
+      Authorization: `Bearer ${openrouterKey()}`,
       "Content-Type": "application/json",
       "HTTP-Referer": `https://${process.env.ROOT_DOMAIN || "algoquant-sy.com"}`,
       "X-Title": "AlgoQuant",
     },
     body: JSON.stringify({
-      model: getSettings().openrouter_model || OPENROUTER_MODEL,
+      model: aiModel(),
       stream: true,
       max_tokens: maxTokens,
       temperature,
@@ -431,8 +456,9 @@ app.post("/api/demo", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const lang = b.lang === "ar" ? "ar" : "en";
   const busy = BUSY.demo[lang];
-  if (limited(`demo:${ipOf(c)}`, 12, 10 * 60_000) || limited(`demo-day:${ipOf(c)}`, 40, 24 * 60 * 60_000)) return c.text(busy, 429);
-  if (!OPENROUTER_KEY) return c.text("The demo is not configured yet.", 503);
+  // flood guard only: many phones in Syria share one IP address. Fair use is the per-visitor question limit (server/ai.mjs).
+  if (limited(`demo:${ipOf(c)}`, 40, 10 * 60_000)) return c.text(busy, 429);
+  if (!openrouterKey()) return c.text("The demo is not configured yet.", 503);
   const agent = DEMO_AGENTS.includes(b.agent) ? b.agent : null;
   if (!agent) return c.text("Unknown agent.", 400);
   // Nothing is stored for the demo, so the history comes from the browser. Real demo replies are short
@@ -445,13 +471,29 @@ app.post("/api/demo", async (c) => {
   while (history.length > 1 && history.reduce((n, m) => n + m.content.length, 0) > DEMO_MAX_CHARS) history.shift();
   if (history[history.length - 1]?.role !== "user") return c.text("No message.", 400);
   if (!aiCallAllowed()) return c.text(busy, 429);
+  const q = takeQuestion(c, agent, ipOf(c));
+  if (!q.ok) return limitReached(c, lang);
 
   const res = await streamCompletion({
     messages: [{ role: "system", content: demoPrompt(agent, lang) }, ...history],
     maxTokens: 250,
     temperature: 0.6,
   });
-  return res ?? c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+  if (!res) {
+    q.refund();
+    return c.text(lang === "ar" ? "صار في مشكلة، جرّب كمان شوي." : "Something went wrong, please try again.", 502);
+  }
+  return withQuota(c, res, q.left);
+});
+
+// Free questions left per bot for this visitor (the pages show it under the chat box).
+app.get("/api/ai/quota", (c) => {
+  const bots = String(c.req.query("bots") || "")
+    .split(",")
+    .filter((b) => b === "algo" || DEMO_AGENTS.includes(b))
+    .slice(0, 10);
+  c.header("Cache-Control", "no-store");
+  return c.json(questionsLeft(c, bots, ipOf(c)));
 });
 
 // The Content-Security-Policy runs in report-only mode: browsers send what it would have blocked here.
@@ -563,6 +605,7 @@ app.post("/api/admin/logout", (c) => {
 const admin = new Hono();
 admin.use("*", requireAdmin);
 admin.get("/me", (c) => c.json({ ok: true }));
+addAiAdminRoutes(admin, { audit, model: aiModel });
 // Ends every admin session, this one included.
 admin.post("/logout-all", (c) => {
   setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
@@ -584,7 +627,7 @@ const SETTING_KEYS = [
   "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat", "notify_stale",
   "google_site_verification", "bing_site_verification",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
-  "ai_daily_cap",
+  "ai_daily_cap", "ai_questions_per_bot", "ai_questions_scope",
 ];
 admin.get("/settings", (c) => {
   const s = getSettings();
@@ -602,6 +645,9 @@ admin.put("/settings", async (c) => {
   const orbex = clean(String(b.orbex_referral_url ?? ""), 1000);
   if (orbex && !isHttpsUrl(orbex)) return c.json({ error: "The Orbex referral link must start with https://" }, 400);
   if ("ai_daily_cap" in b && !/^\d{1,6}$/.test(String(b.ai_daily_cap).trim())) return c.json({ error: "The daily AI limit must be a whole number (0 turns the AI off)." }, 400);
+  if ("ai_questions_per_bot" in b && String(b.ai_questions_per_bot).trim() !== "" && !/^\d{1,3}$/.test(String(b.ai_questions_per_bot).trim()))
+    return c.json({ error: "Questions per bot must be a whole number (0 means no limit)." }, 400);
+  if ("ai_questions_scope" in b && !["all", "mobile", ""].includes(String(b.ai_questions_scope))) return c.json({ error: "Unknown setting for who gets the question limit." }, 400);
   const changed = [];
   const s = getSettings();
   for (const k of SETTING_KEYS) {
@@ -954,6 +1000,16 @@ admin.post("/market/check", async (c) => {
   return c.json(await marketStatus());
 });
 
+// ----- indicator study -----
+admin.get("/indicators", (c) => c.json(studyStatus()));
+admin.post("/indicators/run", (c) => {
+  if (limited("indicators-run", 3, 60 * 60_000)) return c.json({ error: "Already run several times this hour. Try later." }, 429);
+  if (studyStatus().running) return c.json({ error: "The study is already running." }, 409);
+  runStudy().catch((e) => console.error("[indicators]", e));
+  audit(c, "indicators.run");
+  return c.json(studyStatus());
+});
+
 // ----- search engines -----
 admin.get("/indexing", (c) => c.json(indexingStatus()));
 admin.post("/indexing/submit", async (c) => {
@@ -1101,6 +1157,7 @@ if (existsSync("./dist/index.html")) {
 startBackups();
 startMetals();
 startMarketWatch();
+startIndicatorStudy();
 startLeadReminders();
 startIndexing(publicConfig);
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

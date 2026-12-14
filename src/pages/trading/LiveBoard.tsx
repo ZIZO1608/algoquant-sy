@@ -47,8 +47,11 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
 
   // biggest move up and down over 24h, among markets whose change is known
   const moves = MARKETS.map((m) => ({ m, ch: changePct(tickers[m.pair]) })).filter((x): x is { m: Market; ch: number } => x.ch !== null);
-  const best = moves.length ? moves.reduce((a, b) => (b.ch > a.ch ? b : a)) : null;
-  const worst = moves.length ? moves.reduce((a, b) => (b.ch < a.ch ? b : a)) : null;
+  // a "gainer" has to be up and a "loser" down: on a day when everything falls there is no top gainer
+  const top = moves.length ? moves.reduce((a, b) => (b.ch > a.ch ? b : a)) : null;
+  const bottom = moves.length ? moves.reduce((a, b) => (b.ch < a.ch ? b : a)) : null;
+  const best = top && top.ch > 0 ? top : null;
+  const worst = bottom && bottom.ch < 0 ? bottom : null;
 
   return (
     <div className="card overflow-hidden p-0">
@@ -60,14 +63,18 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
             {t(st.text)}
           </span>
         </div>
-        {best && worst && best.m !== worst.m && (
+        {(best || worst) && (
           <div className="flex flex-wrap gap-2 text-xs" dir="ltr">
-            <button type="button" onClick={() => onPick(best.m)} className="chip hover:border-emerald-400/50">
-              <span className="text-mute">{t(l("Top gainer", "الأكثر صعوداً"))}</span> <b className="text-white">{best.m.id}</b> <Change v={best.ch} />
-            </button>
-            <button type="button" onClick={() => onPick(worst.m)} className="chip hover:border-rose-400/50">
-              <span className="text-mute">{t(l("Top loser", "الأكثر هبوطاً"))}</span> <b className="text-white">{worst.m.id}</b> <Change v={worst.ch} />
-            </button>
+            {best && (
+              <button type="button" onClick={() => onPick(best.m)} className="chip min-h-[36px] hover:border-emerald-400/50">
+                <span className="text-mute">{t(l("Top gainer", "الأكثر صعوداً"))}</span> <b className="text-white">{best.m.id}</b> <Change v={best.ch} />
+              </button>
+            )}
+            {worst && (
+              <button type="button" onClick={() => onPick(worst.m)} className="chip min-h-[36px] hover:border-rose-400/50">
+                <span className="text-mute">{t(l("Top loser", "الأكثر هبوطاً"))}</span> <b className="text-white">{worst.m.id}</b> <Change v={worst.ch} />
+              </button>
+            )}
           </div>
         )}
       </div>

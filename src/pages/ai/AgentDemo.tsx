@@ -1,9 +1,11 @@
-import { ArrowRight, Building2, ChefHat, HeartPulse, RotateCcw, Send, ShoppingBag, type LucideIcon } from "lucide-react";
+import { ArrowRight, Building2, ChefHat, HeartPulse, MessageCircle, RotateCcw, Send, ShoppingBag, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { TypingDots } from "../../components/AlgoChat";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";
+import { useConfig } from "../../lib/config";
+import { useQuota } from "../../lib/quota";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type DemoAgent = { key: string; service: string; icon: LucideIcon; tab: L; name: string; business: L; hello: L; starters: L[] };
@@ -63,6 +65,11 @@ export function AgentDemo() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const cfg = useConfig();
+  const quota = useQuota(demoAgents.map((a) => a.key));
+  // free questions left with this agent (null = no limit); 0 shows the "get it for your business" box
+  const left = quota.left[active.key] ?? null;
+  const used = left === 0;
   const msgs = threads[active.key] ?? [];
   const turns = msgs.filter((m) => m.role === "user").length;
   const Icon = active.icon;
@@ -77,7 +84,7 @@ export function AgentDemo() {
 
   async function send(text: string) {
     const content = text.trim();
-    if (!content || busy || turns >= MAX_TURNS) return;
+    if (!content || busy || turns >= MAX_TURNS || used) return;
     const agent = active;
     const next: Msg[] = [...msgs, { role: "user", content }];
     setMsgs(agent.key, [...next, { role: "assistant", content: "" }]);
@@ -90,6 +97,12 @@ export function AgentDemo() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ agent: agent.key, messages: next, lang }),
       });
+      const limit = quota.fromResponse(agent.key, res);
+      if (limit) {
+        setMsgs(agent.key, [...next, { role: "assistant", content: await res.text() }]);
+        track("ai", "demo_limit", undefined, { agent: agent.key });
+        return;
+      }
       if (!res.ok || !res.body) {
         const why = res.status === 429 || res.status === 503 ? await res.text() : "";
         throw new Error(why);
@@ -188,7 +201,27 @@ export function AgentDemo() {
           )}
         </div>
 
-        {turns >= MAX_TURNS ? (
+        {used ? (
+          <div className="mt-3 rounded-[10px] border border-aq/40 bg-aq/10 p-3 text-center">
+            <p className="text-xs text-[#c4d4ea]">
+              {t(l(`Want ${active.name} answering your own customers?`, `بدك ${active.name} يرد على زباينك إنت؟`))}
+            </p>
+            <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+              <Link to={`/contact?service=${active.service}`} onClick={() => track("ai", "demo_quote", undefined, { agent: active.key, from: "limit" })} className="btn-primary h-10 px-4 text-xs">
+                {t(l("Get a quote", "اطلب عرض سعر"))}
+              </Link>
+              {cfg.whatsapp && (
+                <a
+                  href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`}
+                  onClick={() => track("ai", "whatsapp_click", undefined, { from: "demo_limit" })}
+                  className="btn h-10 bg-emerald-700 px-4 text-xs text-white hover:bg-emerald-600"
+                >
+                  <MessageCircle size={15} /> WhatsApp
+                </a>
+              )}
+            </div>
+          </div>
+        ) : turns >= MAX_TURNS ? (
           <p className="mt-3 rounded-[10px] border border-ink-line bg-ink-3 px-3 py-2.5 text-center text-xs text-[#c4d4ea]">
             {t(l("That's the end of the demo. Want one like this for your business?", "هون بتخلص التجربة. بدك واحد متله لشغلك؟"))}
           </p>
@@ -202,7 +235,7 @@ export function AgentDemo() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t(l("Write like a customer…", "اكتب متل الزبون…"))}
-              className="input flex-1 py-2.5"
+              className="input min-w-0 flex-1 py-2.5"
               maxLength={300}
               enterKeyHint="send"
             />
@@ -210,6 +243,15 @@ export function AgentDemo() {
               <Send size={16} className="rtl:-scale-x-100" />
             </button>
           </form>
+        )}
+        {left !== null && !used && (
+          <p className="mt-2 text-center text-xs text-mute" aria-live="polite">
+            {lang === "ar"
+              ? left === 1
+                ? "باقيلك سؤال واحد مجاني مع هالوكيل"
+                : `باقيلك ${left} أسئلة مجانية مع هالوكيل`
+              : `${left} free question${left === 1 ? "" : "s"} left with this agent`}
+          </p>
         )}
       </div>
 

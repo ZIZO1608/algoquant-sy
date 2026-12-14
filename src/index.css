@@ -38,7 +38,7 @@
   :is(.btn, .btn-primary, .btn-ghost):active { transform: scale(0.98); }
   .btn-primary { @apply bg-aq-strong text-white hover:bg-aq-deep; }
   .btn-ghost { @apply border border-ink-line bg-transparent text-white hover:border-[#2a4a73] hover:bg-white/5; }
-  .input { @apply w-full rounded-[10px] border border-ink-line bg-ink px-4 py-3 text-sm text-white placeholder:text-mute/70 focus:border-aq focus:outline-none; }
+  .input { @apply w-full rounded-[10px] border border-ink-line bg-ink px-4 py-3 text-base text-white sm:text-sm placeholder:text-mute/70 focus:border-aq focus:outline-none; }
   .num { @apply font-mono tabular-nums; }
 }
 

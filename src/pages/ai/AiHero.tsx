@@ -9,7 +9,7 @@ import { Words } from "../../components/ui";
 export function AiHero() {
   const { t } = useI18n();
   return (
-    <section data-hero className="wrap grid items-center gap-12 pt-28 sm:pt-32 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+    <section data-hero className="wrap grid grid-cols-[minmax(0,1fr)] items-center gap-12 pt-28 sm:pt-32 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
       <div>
         <p className="kicker rise mb-4">{t(l("AI agents · Systems · Websites", "وكلاء ذكاء اصطناعي · أنظمة · مواقع"))}</p>
         <h1 className="h-display mb-5 max-w-xl">

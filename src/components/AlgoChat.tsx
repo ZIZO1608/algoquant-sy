@@ -1,9 +1,11 @@
-import { ArrowRight, Send, X } from "lucide-react";
+import { ArrowRight, MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { l, useI18n } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
 import { getConsent, track } from "../lib/track";
+import { useConfig } from "../lib/config";
+import { useQuota } from "../lib/quota";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const STORE = "aq_chat";
@@ -84,6 +86,11 @@ export function AlgoChat({ site }: { site: Site }) {
   const [msgs, setMsgs] = useState<Msg[]>(loadMsgs);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const cfg = useConfig();
+  // free questions left with Algo; only asked once the chat is open
+  const quota = useQuota(open ? ["algo"] : []);
+  const left = quota.left.algo ?? null;
+  const used = left === 0;
   const scroller = useRef<HTMLDivElement>(null);
   // Wait until the cookie bar is answered so the two never sit on top of each other.
   const [ready, setReady] = useState(() => getConsent() !== null);
@@ -113,7 +120,7 @@ export function AlgoChat({ site }: { site: Site }) {
 
   async function send(text: string) {
     const content = text.trim();
-    if (!content || busy) return;
+    if (!content || busy || used) return;
     const next: Msg[] = [...msgs, { role: "user", content }];
     setMsgs([...next, { role: "assistant", content: "" }]);
     setInput("");
@@ -125,6 +132,7 @@ export function AlgoChat({ site }: { site: Site }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next, site, lang, sessionId: sessionId() }),
       });
+      if (quota.fromResponse("algo", res)) track(site, "algo_limit");
       if (!res.body) throw new Error("no body");
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -230,18 +238,40 @@ export function AlgoChat({ site }: { site: Site }) {
               ))}
             </div>
 
-            <form onSubmit={submit} className="flex items-center gap-2 border-t border-ink-line p-3">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={t(l("Ask Algo anything…", "اسأل Algo أي شي…"))}
-                className="input flex-1 py-2.5"
-                maxLength={1000}
-              />
-              <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 p-0" aria-label={t(l("Send", "إرسال"))}>
-                <Send size={16} className="rtl:-scale-x-100" />
-              </button>
-            </form>
+            {used ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ink-line p-3">
+                {cfg.whatsapp && (
+                  <a
+                    href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`}
+                    onClick={() => track(site, "whatsapp_click", undefined, { from: "algo_limit" })}
+                    className="btn h-10 bg-emerald-700 px-4 text-xs text-white hover:bg-emerald-600"
+                  >
+                    <MessageCircle size={15} /> {t(l("Chat with us on WhatsApp", "احكينا عالواتساب"))}
+                  </a>
+                )}
+                <button type="button" onClick={() => go("ai", "/contact")} className="btn-ghost h-10 px-4 text-xs">
+                  {t(l("Send us a message", "ابعتلنا رسالة"))}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="flex items-center gap-2 border-t border-ink-line p-3">
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={t(l("Ask Algo anything…", "اسأل Algo أي شي…"))}
+                  className="input min-w-0 flex-1 py-2.5"
+                  maxLength={1000}
+                />
+                <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-11 w-11 shrink-0 p-0" aria-label={t(l("Send", "إرسال"))}>
+                  <Send size={16} className="rtl:-scale-x-100" />
+                </button>
+              </form>
+            )}
+            {left !== null && !used && (
+              <p className="px-4 pb-2 text-center text-[11px] text-mute" aria-live="polite">
+                {lang === "ar" ? (left === 1 ? "باقيلك سؤال واحد مجاني" : `باقيلك ${left} أسئلة مجانية`) : `${left} free question${left === 1 ? "" : "s"} left`}
+              </p>
+            )}
             {site === "trading" && (
               <p className="px-4 pb-3 text-[10px] text-mute/80">{t(l("Algo gives information, not financial advice.", "Algo بيعطي معلومات، مو نصيحة مالية."))}</p>
             )}

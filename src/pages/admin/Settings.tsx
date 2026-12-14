@@ -1,5 +1,6 @@
-import { Database, Download, ExternalLink, LogOut, Save, Search, Send } from "lucide-react";
+import { Database, Download, ExternalLink, FlaskConical, LogOut, Play, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { AiKeyPanel } from "./AiKey";
 import { Field, Panel, Skeleton, useAction, useToast } from "./kit";
 import { ago, api, send, UNAUTHORIZED, type Json } from "./lib";
 
@@ -92,10 +93,33 @@ export function Settings() {
           </div>
         </Panel>
 
-        <Panel title="Algo AI guide">
+        <AiKeyPanel />
+
+        <Panel title="AI chats: Algo guide and agent demos">
           <Field label="Model (OpenRouter)" hint="Leave empty to use OPENROUTER_MODEL from the server. Examples: openai/gpt-4o-mini, google/gemini-2.0-flash-001">
             <input className="input" dir="ltr" value={s.openrouter_model} onChange={set("openrouter_model")} />
           </Field>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <Field
+              label="Free questions per bot"
+              hint="Each visitor can ask this many questions to each agent demo and to Algo, per 24 hours. Then they see a “set this up for your business” message with your contact buttons. 0 = no limit."
+            >
+              <input
+                className="input max-w-[140px]"
+                type="number"
+                min={0}
+                max={999}
+                value={s.ai_questions_per_bot === "" ? 3 : s.ai_questions_per_bot}
+                onChange={set("ai_questions_per_bot")}
+              />
+            </Field>
+            <Field label="Who gets the limit" hint="Phones only: visitors on a computer can ask as much as they like.">
+              <select className="input" value={s.ai_questions_scope || "all"} onChange={set("ai_questions_scope")}>
+                <option value="all">Every visitor</option>
+                <option value="mobile">Only visitors on a phone</option>
+              </select>
+            </Field>
+          </div>
           <div className="mt-5">
             <Field
               label="Daily limit for AI replies"
@@ -143,6 +167,7 @@ export function Settings() {
             <LogOut size={15} /> Sign out of all devices
           </button>
         </Panel>
+        <IndicatorStudy />
         <SearchEngines />
         <Panel title="Sites">
           <ul className="space-y-2 text-sm">
@@ -219,6 +244,59 @@ function SearchEngines() {
         <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-aq-light hover:underline">
           Open Google Search Console <ExternalLink size={12} />
         </a>
+      </div>
+    </Panel>
+  );
+}
+
+/** The daily indicator study behind /indicators on the trading site (server/indicators.mjs). */
+function IndicatorStudy() {
+  const [st, setSt] = useState<Json | null>(null);
+  const { run, busy } = useAction();
+  const load = () => api<Json>("/indicators").then(setSt).catch(() => setSt(null));
+  useEffect(() => {
+    load();
+  }, []);
+  // while it runs, check every few seconds
+  useEffect(() => {
+    if (!st?.running) return;
+    const id = setInterval(load, 4000);
+    return () => clearInterval(id);
+  }, [st?.running]);
+  if (!st) return null;
+  const failed = (st.markets as Json[]).filter((m) => m.error);
+  const missing = (st.markets as Json[]).filter((m) => !m.updatedAt);
+  return (
+    <Panel title="Indicator study">
+      <div className="space-y-3 text-sm">
+        <p className="flex items-start gap-2 text-[#c9d7ea]">
+          <FlaskConical size={16} className="mt-0.5 shrink-0 text-aq-light" /> Tests every indicator setting on 11 markets. Runs by itself every day after 22:00 UTC.
+        </p>
+        <p className="text-xs text-mute">
+          {st.running ? "Running now…" : st.lastUpdate ? `Last updated ${ago(st.lastUpdate)}.` : "Not run yet."}
+          {missing.length > 0 && !st.running && ` No results yet for ${missing.map((m) => m.id).join(", ")}.`}
+        </p>
+        {failed.length > 0 && (
+          <ul className="space-y-1 rounded-lg border border-rose-400/30 bg-rose-500/10 p-2 text-xs text-rose-200">
+            {failed.map((m) => (
+              <li key={m.id}>
+                {m.id}: {m.error} (keeps its previous results)
+              </li>
+            ))}
+          </ul>
+        )}
+        {st.on ? (
+          <button
+            type="button"
+            disabled={busy || st.running}
+            onClick={() => run(async () => setSt(await api<Json>("/indicators/run", send("POST"))), "Study started, takes about a minute")}
+            className="btn-ghost w-full py-2.5 text-xs"
+          >
+            <Play size={15} /> Run the study now
+          </button>
+        ) : (
+          <p className="text-xs text-mute">Turned off on this server (INDICATOR_STUDY=off).</p>
+        )}
       </div>
     </Panel>
   );
