@@ -277,11 +277,11 @@ function DashboardMock() {
           ))}
         </div>
         <div>
-          <div className="mb-4 grid grid-cols-3 gap-3">
+          <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[["Sales", "$48.2k"], ["Orders", "1,284"], ["Customers", "3,910"]].map(([k, v]) => (
-              <div key={k} className="rounded-[10px] border border-ink-line bg-ink p-3">
-                <p className="text-xs text-mute">{k}</p>
-                <p className="num text-lg font-medium">{v}</p>
+              <div key={k} className="min-w-0 rounded-[10px] border border-ink-line bg-ink p-2.5 sm:p-3">
+                <p className="truncate text-xs text-mute">{k}</p>
+                <p className="num text-base font-medium sm:text-lg">{v}</p>
               </div>
             ))}
           </div>

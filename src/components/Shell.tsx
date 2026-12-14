@@ -8,7 +8,7 @@ import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
-import { Logo, OrbexBadge } from "./ui";
+import { Logo, OrbexLogoLink } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
 
@@ -63,7 +63,7 @@ function Dropdown({ item }: { item: NavItem }) {
   );
 }
 
-function Header({ nav, cta }: { nav: NavItem[]; cta: ReactNode }) {
+function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode }) {
   const { t } = useI18n();
   const [mobile, setMobile] = useState(false);
   const loc = useLocation();
@@ -72,9 +72,16 @@ function Header({ nav, cta }: { nav: NavItem[]; cta: ReactNode }) {
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-ink-line bg-ink">
       <div className="wrap flex h-16 items-center gap-4">
-        <Link to="/" className="logo-link shrink-0" aria-label="AlgoQuant home">
+        <Link to="/" className="logo-link inline-flex min-h-[44px] shrink-0 items-center" aria-label="AlgoQuant home">
           <Logo size={30} />
         </Link>
+        {site === "trading" && (
+          // "AlgoQuant | Powered by Orbex", the usual partner lockup; on phones it moves into the menu
+          <div className="hidden items-center gap-3 sm:flex">
+            <span aria-hidden className="h-6 w-px bg-ink-line" />
+            <OrbexLogoLink site={site} from="/header-logo" className="h-4" />
+          </div>
+        )}
         <nav className="ms-4 hidden flex-1 items-center gap-1 lg:flex">
           {nav.map((n) =>
             n.children ? (
@@ -108,6 +115,11 @@ function Header({ nav, cta }: { nav: NavItem[]; cta: ReactNode }) {
               </NavLink>
             ))}
             <div className="mt-2 pb-2">{cta}</div>
+            {site === "trading" && (
+              <div className="border-t border-ink-line/60 pt-1">
+                <OrbexLogoLink site={site} from="/menu-logo" className="h-4" />
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -132,7 +144,10 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
               ),
             )}
           </p>
-          <OrbexBadge className="mt-6 h-5 opacity-80" />
+          <div className="mt-6">
+            <p className="kicker mb-1">{t(l("Partner broker", "الوسيط الشريك"))}</p>
+            <OrbexLogoLink site={site} from="/footer-logo" />
+          </div>
           <div className="mt-4">
             <NotifyButton site={site} />
           </div>
@@ -142,7 +157,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
           <ul className="space-y-0.5 text-sm">
             {links.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="inline-block py-1.5 text-[#c4d4ea] transition-colors duration-150 hover:text-white">
+                <Link to={n.to} className="inline-block py-2.5 text-[#c4d4ea] transition-colors sm:py-1.5 duration-150 hover:text-white">
                   <span className="link-u">{t(n.label)}</span>
                 </Link>
               </li>
@@ -152,9 +167,9 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
         <div>
           <p className="kicker mb-3">{t(l("Contact", "تواصل"))}</p>
           <ul className="space-y-0.5 text-sm text-[#c4d4ea]">
-            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white"><span className="link-u">{cfg.email}</span></a></li>}
-            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white"><span className="link-u">WhatsApp {cfg.whatsapp}</span></a></li>}
-            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-1.5 transition-colors duration-150 hover:text-white"><span className="link-u">{cfg.instagram}</span></a></li>}
+            {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.email}</span></a></li>}
+            {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">WhatsApp {cfg.whatsapp}</span></a></li>}
+            {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.instagram}</span></a></li>}
           </ul>
           <a href={siteHref(site === "ai" ? "trading" : "ai", "/", site)} className="btn-ghost mt-5 text-xs">
             {site === "ai" ? t(l("Visit AlgoQuant Trading", "زور AlgoQuant للتداول")) : t(l("Visit AlgoQuant AI", "زور AlgoQuant للذكاء الاصطناعي"))}
@@ -165,8 +180,8 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
         <div className="wrap pb-6 text-xs leading-relaxed text-mute/80">
           {t(
             l(
-              "Risk warning: CFDs are complex instruments and come with a high risk of losing money rapidly due to leverage. Past performance of any bot or strategy does not guarantee future results. AlgoQuant provides tools and technology, not financial advice. Orbex services may not be available in every country.",
-              "تنبيه المخاطر: عقود الفروقات أدوات معقّدة وفيها مخاطرة عالية بخسارة المال بسرعة بسبب الرافعة المالية. النتائج السابقة لأي بوت أو استراتيجية ما بتضمن النتائج المستقبلية. AlgoQuant بتقدّم أدوات وتكنولوجيا، مو نصيحة مالية. خدمات Orbex ممكن ما تكون متاحة بكل الدول.",
+              "Risk warning: CFDs are complex instruments and come with a high risk of losing money rapidly due to leverage. Past performance of any bot or strategy does not guarantee future results. AlgoQuant provides tools and technology, not financial advice. Orbex services may not be available in every country. AlgoQuant is an Orbex partner and may earn a commission when you open an account through our link, at no extra cost to you.",
+              "تنبيه المخاطر: عقود الفروقات أدوات معقّدة وفيها مخاطرة عالية بخسارة المال بسرعة بسبب الرافعة المالية. النتائج السابقة لأي بوت أو استراتيجية ما بتضمن النتائج المستقبلية. AlgoQuant بتقدّم أدوات وتكنولوجيا، مو نصيحة مالية. خدمات Orbex ممكن ما تكون متاحة بكل الدول. AlgoQuant شريك لـ Orbex وممكن تاخد عمولة لما تفتح حساب عن طريق رابطنا، بدون أي تكلفة إضافية عليك.",
             ),
           )}
         </div>
@@ -255,7 +270,7 @@ export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]
   return (
     <div className="relative min-h-dvh overflow-x-clip">
       <RouteEffects site={site} />
-      <Header nav={nav} cta={cta} />
+      <Header site={site} nav={nav} cta={cta} />
       <main>{children}</main>
       <Footer site={site} nav={nav} />
       <ConsentBar site={site} />

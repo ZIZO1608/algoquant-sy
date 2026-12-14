@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { Magnetic, SplitWords } from "../../components/motion";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
-import { orbexHref } from "../../lib/track";
+import { orbexLink } from "../../lib/track";
 import { candles as allCandles, changePct, fmtCompact, fmtPrice, MARKETS, useMarket, type Candle, type Market, type Status } from "../../lib/market";
 
 const UP = "#34d399";
@@ -300,7 +300,7 @@ function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void 
     <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl" dir="ltr">
       <div className="flex items-center justify-between text-xs text-mute">
         <span className="font-semibold">
-          {sym.id} / USD <span className="font-normal text-mute/70">· {sym.name}</span>
+          {sym.id} / USD <span className="font-normal text-mute">· {sym.name}</span>
         </span>
         <span className="inline-flex items-center gap-1.5 font-semibold" aria-live="polite">
           <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
@@ -340,7 +340,7 @@ function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void 
                 type="button"
                 onClick={() => setSym(m)}
                 aria-pressed={on}
-                className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-xs transition-colors duration-150 ${on ? "bg-aq/15 text-white ring-1 ring-aq/40" : "text-[#c4d4ea] hover:bg-white/5"}`}
+                className={`flex min-h-[40px] w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-xs sm:min-h-0 transition-colors duration-150 ${on ? "bg-aq/15 text-white ring-1 ring-aq/40" : "text-[#c4d4ea] hover:bg-white/5"}`}
               >
                 <span className="w-10 text-start font-semibold">{m.id}</span>
                 <span className="num hidden flex-1 text-end sm:block">{x ? fmtPrice(x.p, m.digits) : "–"}</span>
@@ -400,7 +400,7 @@ export function MarketHero({ badge }: { badge?: ReactNode }) {
                 <RollText text={t(l("Explore the markets", "تصفّح الأسواق"))} /> <ArrowRight size={17} className="rtl:rotate-180" />
               </Link>
             </Magnetic>
-            <a href={orbexHref("trading", "/home-hero")} className="btn-ghost px-6 py-3.5">
+            <a {...orbexLink("trading", "/home-hero")} className="btn-ghost px-6 py-3.5">
               <RollText text={t(l("Open your Orbex account", "افتح حسابك على Orbex"))} />
             </a>
           </motion.div>

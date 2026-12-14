@@ -47,9 +47,9 @@ export function Settings() {
     <div className="grid max-w-5xl gap-5 xl:grid-cols-[1fr_320px]">
       <form onSubmit={save} className="space-y-5">
         <Panel title="Orbex">
-          <Field label="Referral link" hint="Every “Open Orbex account” button on the trading site uses this link. Clicks are counted in Overview.">
+          <Field label="Referral link" hint="Every Orbex button and Orbex logo on the site uses this link. Leave it empty to use AlgoQuant's link (ref_id 1001872). Clicks are counted in Overview.">
             <div className="flex gap-2">
-              <input className="input" dir="ltr" value={s.orbex_referral_url} onChange={set("orbex_referral_url")} placeholder="https://…" type="url" />
+              <input className="input" dir="ltr" value={s.orbex_referral_url} onChange={set("orbex_referral_url")} placeholder="https://www.orbex.com/en/open-real-account?ref_id=1001872" type="url" />
               {s.orbex_referral_url && (
                 <a href={s.orbex_referral_url} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 px-3" aria-label="Open link">
                   <ExternalLink size={16} />

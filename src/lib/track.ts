@@ -60,3 +60,8 @@ export function orbexHref(site: Site, from: string) {
   const v = getConsent() === "accepted" ? visitorId() : "";
   return `/go/orbex?s=${site}&from=${encodeURIComponent(from)}${v ? `&v=${v}` : ""}`;
 }
+
+/** Props for any Orbex link (buttons and logos): the referral redirect, in a new tab so AlgoQuant stays open. */
+export function orbexLink(site: Site, from: string) {
+  return { href: orbexHref(site, from), target: "_blank", rel: "sponsored noopener" } as const;
+}

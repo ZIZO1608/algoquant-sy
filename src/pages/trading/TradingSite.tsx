@@ -7,7 +7,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
-import { OrbexBadge, PageHero, Reveal, SectionHead } from "../../components/ui";
+import { OrbexLogoLink, PageHero, Reveal, SectionHead } from "../../components/ui";
 import { MarketHero } from "./MarketHero";
 import { LiveBoard } from "./LiveBoard";
 import { IndicatorLab } from "./Indicators";
@@ -15,7 +15,7 @@ import { MARKETS, type Market } from "../../lib/market";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
-import { orbexHref, track } from "../../lib/track";
+import { orbexLink, track } from "../../lib/track";
 
 const nav: NavItem[] = [
   { to: "/", label: l("Home", "الرئيسية") },
@@ -44,7 +44,7 @@ const TICKERS = {
 function OrbexCta({ from, label, big = false }: { from: string; label?: L; big?: boolean }) {
   const { t } = useI18n();
   return (
-    <a href={orbexHref("trading", from)} className={`btn-primary ${big ? "px-7 py-4 text-base" : ""}`}>
+    <a {...orbexLink("trading", from)} className={`btn-primary ${big ? "px-5 py-4 text-base sm:px-7" : ""}`}>
       <RollText text={t(label ?? l("Open your Orbex account", "افتح حسابك على Orbex"))} /> <ArrowRight size={18} className="rtl:rotate-180" />
     </a>
   );
@@ -72,7 +72,7 @@ function Journey() {
                 <span className="grid h-16 w-16 place-items-center rounded-2xl border border-aq/40 bg-gradient-to-br from-aq/30 to-transparent text-aq-light icon-tile">
                   <Icon size={30} />
                 </span>
-                <span className="text-xs font-bold uppercase tracking-widest text-aq-light/70">{t(l("Step", "خطوة"))} {i + 1}</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-aq-light">{t(l("Step", "خطوة"))} {i + 1}</span>
               </div>
               <h3 className="mb-2 text-2xl font-extrabold">{t(s.title)}</h3>
               <p className="mb-6 text-sm leading-relaxed text-mute">{t(s.desc)}</p>
@@ -165,9 +165,10 @@ function Home() {
   const { t } = useI18n();
   return (
     <>
-      <MarketHero badge={<OrbexBadge className="h-6 opacity-90" />} />
+      <MarketHero badge={<OrbexLogoLink site="trading" from="/hero-logo" className="h-6" />} />
       <div className="border-y border-ink-line bg-ink-2/40">
-        <TradingView widget="ticker-tape" config={TICKERS} height={46} />
+        {/* no fixed height: TradingView draws one row on wide screens and a taller layout on phones */}
+        <TradingView widget="ticker-tape" config={TICKERS} className="min-h-[46px]" />
       </div>
 
       <TwoSections />
@@ -203,7 +204,7 @@ function Home() {
             );
           })}
         </div>
-        <ZoomReveal className="mt-6 flex flex-col items-start gap-4 border border-aq/40 bg-gradient-to-br from-aq/20 to-ink-2 p-8 sm:flex-row sm:items-center sm:justify-between">
+        <ZoomReveal className="mt-6 flex flex-col items-start gap-4 border border-aq/40 bg-gradient-to-br from-aq/20 to-ink-2 p-6 sm:p-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <GlowText as="h3" className="mb-1 block text-2xl font-extrabold" text={t(l("Done practicing?", "خلّصت تمرين؟"))} />
             <p className="text-mute">{t(l("Open your Orbex account through AlgoQuant. Your money stays with Orbex, in your own account.", "افتح حسابك على Orbex عن طريق AlgoQuant. مصاريك بتضل عند Orbex، بحسابك الشخصي."))}</p>
@@ -241,7 +242,7 @@ function MarketChart({ market }: { market: Market }) {
         <p className="text-sm font-medium text-[#c4d4ea]">
           {t(l("Live chart", "الشارت المباشر"))} <span className="text-mute" dir="ltr">· {market.id}/USD</span>
         </p>
-        <button type="button" onClick={() => setFull((f) => !f)} className="btn-ghost h-9 px-3 text-xs" aria-pressed={full}>
+        <button type="button" onClick={() => setFull((f) => !f)} className="btn-ghost h-10 whitespace-nowrap px-3 text-xs sm:h-9" aria-pressed={full}>
           {full ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
           {label}
         </button>
@@ -314,7 +315,7 @@ function Bots() {
   // only offer the market groups that some bot actually trades
   const groups = MARKET_GROUPS.filter((g) => bots.some((b) => marketGroup(b.market) === g.id));
   const list = bots.filter((b) => (filter === "all" || b.platform === filter) && (market === "all" || marketGroup(b.market) === market));
-  const chip = (on: boolean) => `rounded-xl border px-4 py-2 text-sm font-bold transition ${on ? "border-aq bg-aq/15" : "border-ink-line text-mute hover:text-white"}`;
+  const chip = (on: boolean) => `min-h-[44px] rounded-xl border px-4 py-2 text-sm font-bold transition ${on ? "border-aq bg-aq/15" : "border-ink-line text-mute hover:text-white"}`;
   return (
     <>
       <PageHero
@@ -413,7 +414,7 @@ function Bots() {
                         <Download size={15} /> {t(l("Download", "تحميل"))}
                       </a>
                     )}
-                    <a href={orbexHref("trading", `/bots/${b.id}`)} className="btn-primary px-4 py-2.5 text-xs">
+                    <a {...orbexLink("trading", `/bots/${b.id}`)} className="btn-primary px-4 py-2.5 text-xs">
                       <RollText text={t(l("Run it on Orbex", "شغّله على Orbex"))} />
                     </a>
                   </div>
@@ -445,7 +446,7 @@ function OrbexPage() {
             const Icon = s.icon;
             return (
               <Reveal key={i} delay={i * 0.07} className="card relative">
-                <span className="absolute end-5 top-5 text-4xl font-extrabold text-ink-line">0{i + 1}</span>
+                <span aria-hidden className="absolute end-5 top-5 text-4xl font-extrabold text-ink-line">0{i + 1}</span>
                 <Icon size={26} className="mb-6 text-aq-light" />
                 <h3 className="mb-1.5 text-lg font-bold">{t(s.title)}</h3>
                 <p className="text-sm leading-relaxed text-mute">{t(s.desc)}</p>
@@ -454,7 +455,7 @@ function OrbexPage() {
           })}
         </div>
         <Reveal className="mt-10 flex flex-col items-center gap-5 rounded-3xl border border-ink-line bg-ink-2/60 p-10 text-center">
-          <OrbexBadge className="h-7" />
+          <OrbexLogoLink site="trading" from="/orbex-logo" className="h-7" />
           <p className="max-w-xl text-mute">{t(l("Orbex services may not be available in every country. Orbex checks eligibility during registration.", "خدمات Orbex ممكن ما تكون متاحة بكل الدول. Orbex بتتحقّق من الأهلية وقت التسجيل."))}</p>
           <OrbexCta from="/orbex-bottom" big />
         </Reveal>
@@ -505,7 +506,7 @@ export default function TradingSite() {
       site="trading"
       nav={nav}
       cta={
-        <a href={orbexHref("trading", "/header")} className="btn-primary h-10 py-0">
+        <a {...orbexLink("trading", "/header")} className="btn-primary h-10 py-0">
           <RollText text={t(l("Open account", "افتح حساب"))} />
         </a>
       }

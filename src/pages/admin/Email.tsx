@@ -67,7 +67,7 @@ function RecipientInput({ value, onChange, max }: { value: Recipient[]; onChange
         </span>
       ))}
       <input
-        className="min-w-[10rem] flex-1 bg-transparent px-1.5 py-1 text-sm text-white placeholder:text-mute/60 focus:outline-none"
+        className="min-w-[10rem] flex-1 bg-transparent px-1.5 py-1 text-base text-white sm:text-sm placeholder:text-mute/60 focus:outline-none"
         placeholder={value.length ? "Add another…" : "name@example.com, then Enter"}
         value={text}
         onChange={(e) => setText(e.target.value)}

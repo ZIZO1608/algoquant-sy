@@ -192,7 +192,7 @@ export function AgentDemo() {
                   key={s.en}
                   type="button"
                   onClick={() => send(t(s))}
-                  className="min-h-[36px] rounded-full border border-ink-line px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-white/5"
+                  className="min-h-[40px] rounded-full border border-ink-line px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-white/5"
                 >
                   {t(s)}
                 </button>

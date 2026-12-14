@@ -56,7 +56,7 @@ function consistency(s: Setting) {
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; text: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-ink-line bg-ink-2 p-1">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap rounded-xl border border-ink-line bg-ink-2 p-1 sm:inline-flex sm:flex-nowrap">
       {options.map((o) => (
         <button
           key={o.id}
@@ -64,7 +64,7 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`min-h-[40px] rounded-lg px-3 text-sm font-semibold transition-colors ${value === o.id ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}
+          className={`min-h-[40px] whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition-colors sm:px-3 ${value === o.id ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}
         >
           {o.text}
         </button>
@@ -255,30 +255,30 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
         {st ? (
           <dl className="grid grid-cols-3 gap-3 text-center sm:grid-cols-5" dir="ltr">
             <div className="col-span-3 sm:col-span-1">
-              <dt className="text-[11px] text-mute">{t(l("Net result", "صافي النتيجة"))}</dt>
+              <dt className="text-xs text-mute">{t(l("Net result", "صافي النتيجة"))}</dt>
               <dd className={`num text-xl font-extrabold ${tone(st[2])}`}>{pct(st[2])}</dd>
             </div>
             <div>
-              <dt className="text-[11px] text-mute">{t(l("Trades", "صفقات"))}</dt>
+              <dt className="text-xs text-mute">{t(l("Trades", "صفقات"))}</dt>
               <dd className="num font-bold">{st[0]}</dd>
             </div>
             <div>
-              <dt className="text-[11px] text-mute">{t(l("Won / Lost", "ربح / خسارة"))}</dt>
+              <dt className="text-xs text-mute">{t(l("Won / Lost", "ربح / خسارة"))}</dt>
               <dd className="num font-bold">
                 <span className="text-emerald-300">{st[1]}</span> / <span className="text-rose-300">{st[0] - st[1]}</span>
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-mute">{t(l("Win rate", "نسبة النجاح"))}</dt>
+              <dt className="text-xs text-mute">{t(l("Win rate", "نسبة النجاح"))}</dt>
               <dd className="num font-bold">{Math.round((st[1] / st[0]) * 100)}%</dd>
             </div>
             <div className="hidden sm:block">
-              <dt className="text-[11px] text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
+              <dt className="text-xs text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
               <dd className="num font-bold text-rose-300/90">{st[4] ? `-${st[4].toFixed(2)}%` : "0%"}</dd>
             </div>
             <div className="col-span-3 sm:col-span-5">
               <WinBar wins={st[1]} n={st[0]} />
-              <p className="mt-1.5 text-[11px] text-mute" dir={lang === "ar" ? "rtl" : "ltr"}>
+              <p className="mt-1.5 text-xs text-mute" dir={lang === "ar" ? "rtl" : "ltr"}>
                 {best!.few
                   ? t(l(`Fewer than ${MIN_TRADES[period]} trades in this period: too few to trust.`, `أقل من ${MIN_TRADES[period]} صفقات بهالفترة: قليلة لنعتمد عليها.`))
                   : st[2] <= 0
@@ -388,19 +388,19 @@ export function IndicatorLab() {
       {sum && (
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="card p-3 sm:p-4">
-            <p className="text-[11px] leading-tight text-mute sm:text-xs">{t(l("Market", "السوق"))}</p>
+            <p className="text-xs leading-tight text-mute">{t(l("Market", "السوق"))}</p>
             <p className="mt-1 text-base font-bold sm:text-lg">
               {t(inst.name)} <span className="num block text-xs font-medium text-mute sm:inline sm:text-sm">{fmtPx(sum.last)}</span>
             </p>
           </div>
           <div className="card p-3 sm:p-4">
-            <p className="text-[11px] leading-tight text-mute sm:text-xs">{t(l("Indicators that made money", "مؤشرات ربحت"))}</p>
+            <p className="text-xs leading-tight text-mute">{t(l("Indicators that made money", "مؤشرات ربحت"))}</p>
             <p className="num mt-1 text-base font-bold sm:text-lg">
               {profitable} / {INDICATORS.length}
             </p>
           </div>
           <div className="card p-3 sm:p-4">
-            <p className="text-[11px] leading-tight text-mute sm:text-xs">{t(l("Just buying and holding", "لو اشتريت وتركت"))}</p>
+            <p className="text-xs leading-tight text-mute">{t(l("Just buying and holding", "لو اشتريت وتركت"))}</p>
             <p className={`num mt-1 text-base font-bold sm:text-lg ${hold != null ? tone(hold) : "text-mute"}`} dir="ltr">
               {hold != null ? pct(hold) : "–"}
             </p>

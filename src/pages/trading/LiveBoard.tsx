@@ -66,12 +66,12 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
         {(best || worst) && (
           <div className="flex flex-wrap gap-2 text-xs" dir="ltr">
             {best && (
-              <button type="button" onClick={() => onPick(best.m)} className="chip min-h-[36px] hover:border-emerald-400/50">
+              <button type="button" onClick={() => onPick(best.m)} className="chip min-h-[40px] hover:border-emerald-400/50">
                 <span className="text-mute">{t(l("Top gainer", "الأكثر صعوداً"))}</span> <b className="text-white">{best.m.id}</b> <Change v={best.ch} />
               </button>
             )}
             {worst && (
-              <button type="button" onClick={() => onPick(worst.m)} className="chip min-h-[36px] hover:border-rose-400/50">
+              <button type="button" onClick={() => onPick(worst.m)} className="chip min-h-[40px] hover:border-rose-400/50">
                 <span className="text-mute">{t(l("Top loser", "الأكثر هبوطاً"))}</span> <b className="text-white">{worst.m.id}</b> <Change v={worst.ch} />
               </button>
             )}
@@ -102,7 +102,7 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
                   className={`cursor-pointer border-t border-ink-line transition-colors duration-150 ${on ? "bg-aq/10" : "hover:bg-white/[0.03]"}`}
                 >
                   <td className="px-4 py-3 sm:px-5">
-                    <button type="button" className="text-start" aria-pressed={on} onClick={(e) => (e.stopPropagation(), onPick(m))}>
+                    <button type="button" className="min-h-[40px] text-start" aria-pressed={on} onClick={(e) => (e.stopPropagation(), onPick(m))}>
                       <span className="block font-semibold text-white">{m.id}/USD</span>
                       <span className="block text-xs text-mute">{m.name}</span>
                     </button>

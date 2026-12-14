@@ -1,6 +1,8 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useConfig } from "../lib/config";
 import { useI18n, type L } from "../lib/i18n";
+import type { Site } from "../lib/site";
+import { orbexLink } from "../lib/track";
 
 export function Logo({ size = 36, withText = true }: { size?: number; withText?: boolean }) {
   return (
@@ -14,6 +16,20 @@ export function Logo({ size = 36, withText = true }: { size?: number; withText?:
 /** Official Orbex lockup. Never recolor or rebuild it (Orbex brand book). */
 export function OrbexBadge({ className = "h-5", tone = "white" }: { className?: string; tone?: "white" | "black" }) {
   return <img src={`/brand/orbex-powered-${tone}.svg`} alt="Powered by Orbex" className={`w-auto ${className}`} />;
+}
+
+/** The Orbex lockup as a referral link: pressing the logo opens an Orbex account, like every Orbex button. */
+export function OrbexLogoLink({ site, from, className = "h-5", tone = "white" }: { site: Site; from: string; className?: string; tone?: "white" | "black" }) {
+  return (
+    <a
+      {...orbexLink(site, from)}
+      className="inline-flex min-h-[44px] items-center rounded-md opacity-85 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+      aria-label="Powered by Orbex — open an Orbex account"
+      title="Open an Orbex account"
+    >
+      <OrbexBadge className={className} tone={tone} />
+    </a>
+  );
 }
 
 /**

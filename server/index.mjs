@@ -186,7 +186,7 @@ function publicConfig() {
   for (const r of db.prepare("SELECT id, price_en, price_ar FROM services WHERE visible = 1").all())
     prices[`svc_${r.id}`] = { key: `svc_${r.id}`, value_en: r.price_en, value_ar: r.price_ar };
   return {
-    orbexReady: Boolean(s.orbex_referral_url),
+    orbexReady: Boolean(orbexUrl(s)),
     whatsapp: s.whatsapp || "+963 984 623 568",
     email: s.email || "",
     instagram: s.instagram || "",
@@ -198,9 +198,16 @@ function publicConfig() {
 }
 app.get("/api/public/config", (c) => c.json(publicConfig()));
 
-// Every Orbex button links here, so clicks are counted and the referral link can change from the admin.
+// AlgoQuant's own Orbex referral link. The admin can save another one; an empty field falls back to this.
+const ORBEX_REFERRAL_DEFAULT = "https://www.orbex.com/en/open-real-account?ref_id=1001872";
+function orbexUrl(s = getSettings()) {
+  return s.orbex_referral_url || ORBEX_REFERRAL_DEFAULT;
+}
+
+// Every Orbex button and logo links here, so clicks are counted and the referral link can change from the admin.
 app.get("/go/orbex", (c) => {
-  const url = getSettings().orbex_referral_url;
+  const url = orbexUrl();
+  c.header("X-Robots-Tag", "noindex, nofollow");
   // same limit as /api/track: past it the visitor is still sent on, only the click isn't counted
   if (!limited(`track:${ipOf(c)}`, 120, 60_000)) db.prepare("INSERT INTO events (visitor_id, site, type, path, created_at) VALUES (?, ?, 'orbex_click', ?, ?)").run(
     clean(c.req.query("v"), 64) || null,
