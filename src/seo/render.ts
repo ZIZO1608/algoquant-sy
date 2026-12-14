@@ -4,6 +4,7 @@
 import { agents, core, launch, reach, serviceGroups, socialPoints, steps, type Item } from "../content/ai";
 import { realProjects } from "../content/projects";
 import { faq, journey, orbexSteps, partnerPoints, riskLine } from "../content/trading";
+import { INDICATORS, INSTRUMENTS, studyNote } from "../content/indicators";
 import { l, type L, type Lang } from "../lib/i18n";
 import { PAGES, pageMeta, type SeoSite } from "./pages";
 
@@ -151,6 +152,13 @@ function tradingSections(path: string, cfg: SeoConfig, lang: Lang): string {
         .map((s) => `<li><a href="${href(s.to, lang)}">${esc(t(s.title))}</a>: ${esc(t(s.desc))}</li>`)
         .join("")}</ol></section>` +
       `<section><h2>${esc(lang === "ar" ? "بالشراكة مع Orbex" : "Powered by Orbex")}</h2>${list(partnerPoints.map((p) => `<strong>${esc(t(p.v))}</strong>: ${esc(t(p.d))}`))}</section>` +
+      risk
+    );
+  if (path === "/indicators")
+    return (
+      `<section><h2>${esc(lang === "ar" ? "المؤشرات المدروسة" : "Indicators tested")}</h2>${list(INDICATORS.map((i) => `<strong>${esc(t(i.name))}</strong>: ${esc(t(i.rule))}`))}</section>` +
+      `<section><h2>${esc(lang === "ar" ? "الأسواق" : "Markets")}</h2><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>` +
+      `<section><h2>${esc(lang === "ar" ? "كيف بتنحسب النتائج" : "How results are calculated")}</h2><p>${esc(t(studyNote))}</p></section>` +
       risk
     );
   if (path === "/markets")
@@ -419,7 +427,7 @@ export function llmsTxt(site: SeoSite, origins: Record<SeoSite, string>, cfg: Se
     lines.push(
       "# AlgoQuant Trading",
       "",
-      "> AlgoQuant Trading offers live market charts, ready-made MetaTrader bots (Expert Advisors for MT4 and MT5) and account opening with its broker partner Orbex. AlgoQuant does not hold client money and does not give financial advice.",
+      "> AlgoQuant Trading offers an Indicator Lab (the best tested setting of Moving Average, MACD, RSI, Bollinger, Stochastic and Fibonacci for gold, forex, oil, indices and crypto, recalculated daily), live market charts, ready-made MetaTrader bots (Expert Advisors for MT4 and MT5) and account opening with its broker partner Orbex. AlgoQuant does not hold client money and does not give financial advice.",
       "",
       "Every page is also available in Arabic by adding ?lang=ar to the address.",
       "",

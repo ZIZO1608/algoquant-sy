@@ -93,6 +93,19 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       ),
       crumb: l("Home", "الرئيسية"),
     },
+    "/indicators": {
+      title: TITLES.trading["/indicators"],
+      desc: l(
+        "Which Moving Average, MACD, RSI, Bollinger, Stochastic or Fibonacci setting worked on gold, EUR/USD, oil, indices and crypto? Tested daily on real prices, with wins, losses and net result.",
+        "أي إعداد للموفينج أو الماكدي أو RSI أو البولينجر أو الستوكاستيك أو فيبوناتشي نجح على الذهب واليورو والنفط والمؤشرات والكريبتو؟ مدروس يومياً على أسعار حقيقية، مع الصفقات الرابحة والخاسرة والنتيجة الصافية.",
+      ),
+      h1: l("The best setting for every indicator, tested", "أفضل إعداد لكل مؤشر، مدروس إحصائياً"),
+      lead: l(
+        "Don't guess between MA 10, 20 or 200. We test every common setting of each indicator on real prices every day, and show how many of its signals won and lost.",
+        "لا تحزر بين أفريج 10 أو 20 أو 200. منختبر كل إعداد معروف لكل مؤشر على أسعار حقيقية كل يوم، ومنوريك كم إشارة ربحت وكم خسرت.",
+      ),
+      crumb: l("Indicators", "المؤشرات"),
+    },
     "/markets": {
       title: TITLES.trading["/markets"],
       desc: l(

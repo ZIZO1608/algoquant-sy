@@ -10,6 +10,7 @@ const AI_PAGES = `ai.algoquant-sy.com (AI & business services):
 
 const TRADING_PAGES = `trading.algoquant-sy.com (trading, powered by Orbex):
 - /           Home: trading intro and the Orbex partnership
+- /indicators Indicator Lab: for each market (gold, silver, EUR/USD, GBP/USD, USD/JPY, oil, S&P 500, Nasdaq, Dow, Bitcoin, Ethereum) it shows the best tested setting of Moving Average (SMA/EMA), MA crossover, MACD, RSI, Bollinger Bands, Stochastic and Fibonacci, on 1-hour, 4-hour or daily charts, over the last week to year, with trades won/lost and net result. Recalculated daily on real prices. Past results, not a promise.
 - /markets    Live charts, heatmaps and economic calendar
 - /bots       Bot Vault: MetaTrader bots (MQL4 / MQL5) that run on MT4/MT5
 - /orbex      How to open an Orbex account
