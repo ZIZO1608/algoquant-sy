@@ -54,7 +54,8 @@ export function TypingDots() {
 function Rich({ text, site, onGo }: { text: string; site: Site; onGo: (s: Site, p: string) => void }) {
   const links: { s: Site; p: string; label: string }[] = [];
   const body = text.replace(TOKEN, (_m, s, p, label) => {
-    links.push({ s: s as Site, p: p.trim(), label: label.trim() });
+    // the trading site keeps to itself: no buttons to the AI site
+    if (!(site === "trading" && s !== "trading")) links.push({ s: s as Site, p: p.trim(), label: label.trim() });
     return "";
   });
   return (
@@ -249,9 +250,11 @@ export function AlgoChat({ site }: { site: Site }) {
                     <MessageCircle size={15} /> {t(l("Chat with us on WhatsApp", "احكينا عالواتساب"))}
                   </a>
                 )}
-                <button type="button" onClick={() => go("ai", "/contact")} className="btn-ghost h-10 px-4 text-xs">
-                  {t(l("Send us a message", "ابعتلنا رسالة"))}
-                </button>
+                {site !== "trading" && (
+                  <button type="button" onClick={() => go("ai", "/contact")} className="btn-ghost h-10 px-4 text-xs">
+                    {t(l("Send us a message", "ابعتلنا رسالة"))}
+                  </button>
+                )}
               </div>
             ) : (
               <form onSubmit={submit} className="flex items-center gap-2 border-t border-ink-line p-3">

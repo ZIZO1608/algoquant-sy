@@ -138,10 +138,15 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
           <Logo />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-mute">
             {t(
-              l(
-                "AI agents, business systems and trading tools under one brand. Built in Arabic and English.",
-                "وكلاء ذكاء اصطناعي، أنظمة أعمال، وأدوات تداول تحت علامة وحدة. بالعربي والإنكليزي.",
-              ),
+              site === "trading"
+                ? l(
+                    "Live markets, tested indicators and MetaTrader bots. Built in Arabic and English.",
+                    "أسواق مباشرة، مؤشرات مُختبرة، وبوتات MetaTrader. بالعربي والإنكليزي.",
+                  )
+                : l(
+                    "AI agents, business systems and websites. Built in Arabic and English.",
+                    "وكلاء ذكاء اصطناعي، أنظمة أعمال، ومواقع. بالعربي والإنكليزي.",
+                  ),
             )}
           </p>
           {site === "trading" && (

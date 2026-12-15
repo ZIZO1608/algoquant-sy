@@ -207,15 +207,16 @@ const areaServed = (lang: Lang) => [
 function structuredData(input: SeoInput, url: string): object[] {
   const { site, path, lang, origins, cfg } = input;
   const meta = pageMeta(site, path)!;
-  const org = `${origins.ai}/#org`;
+  const home = origins[site]; // each site stands alone: the trading pages never point at the AI site
+  const org = `${home}/#org`;
   const ig = cfg.instagram ? (cfg.instagram.startsWith("http") ? cfg.instagram : `https://instagram.com/${cfg.instagram.replace("@", "")}`) : null;
   const graph: object[] = [
     {
       "@type": "Organization",
       "@id": org,
       name: "AlgoQuant",
-      url: origins.ai,
-      logo: `${origins.ai}/brand/algoquant-icon.png`,
+      url: home,
+      logo: `${home}/brand/algoquant-icon.png`,
       email: cfg.email || undefined,
       ...(ig ? { sameAs: [ig] } : {}),
       areaServed: areaServed(lang),
@@ -354,7 +355,7 @@ export function renderPage(input: SeoInput): SeoPage {
   const sections = site === "ai" ? aiSections(path, input.cfg, lang) : tradingSections(path, input.cfg, lang);
   // Visually hidden: the app replaces it as soon as it starts. Crawlers that don't run JavaScript read it.
   const body = `<div id="seo-content" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">
-<header><p>AlgoQuant</p><nav><ul>${nav}<li><a href="${esc(`${origins[other]}${href("/", lang)}`)}">${esc(tr(SITE_NAME[other], lang))}</a></li></ul></nav></header>
+<header><p>AlgoQuant</p><nav><ul>${nav}${site === "ai" ? `<li><a href="${esc(`${origins[other]}${href("/", lang)}`)}">${esc(tr(SITE_NAME[other], lang))}</a></li>` : ""}</ul></nav></header>
 <main><h1>${esc(tr(meta.h1, lang))}</h1><p>${esc(tr(meta.lead, lang))}</p>${sections}</main>
 <footer><p>${esc(site === "trading" ? (lang === "ar" ? "AlgoQuant · بالشراكة مع Orbex" : "AlgoQuant · Powered by Orbex") : "AlgoQuant")}</p><p><a href="${esc(
     `${origin}${href(path, lang === "ar" ? "en" : "ar")}`,
@@ -443,6 +444,7 @@ export function llmsTxt(site: SeoSite, origins: Record<SeoSite, string>, cfg: Se
     for (const f of faq) lines.push(`- ${f.q.en} ${f.a.en}`);
     lines.push("", `Risk warning: ${riskLine.en}`);
   }
-  lines.push("", `Other AlgoQuant site: ${site === "ai" ? origins.trading : origins.ai}`, "");
+  if (site === "ai") lines.push("", `Other AlgoQuant site: ${origins.trading}`);
+  lines.push("");
   return lines.filter((x, i, a) => !(x === "" && a[i - 1] === "")).join("\n");
 }
