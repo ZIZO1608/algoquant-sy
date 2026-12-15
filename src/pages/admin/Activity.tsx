@@ -6,11 +6,22 @@ import { ago, api, fmt, type Json } from "./lib";
 const LABELS: Record<string, string> = {
   login: "Signed in",
   "login.failed": "Failed sign-in attempt",
+  "login.lockout": "Sign-in locked (too many failed attempts)",
+  "logout.all": "Signed out on every device",
+  "password.change": "Changed admin password",
+  "password.failed": "Wrong current password when changing it",
   "settings.update": "Changed settings",
   "bot.create": "Added bot",
   "bot.update": "Edited bot",
   "bot.delete": "Deleted bot",
   "prices.update": "Updated prices",
+  "service.create": "Added AI service",
+  "service.update": "Edited AI service",
+  "service.delete": "Deleted AI service",
+  "ai.key_set": "Set AI key",
+  "ai.key_removed": "Removed AI key",
+  "indicators.run": "Ran indicator study",
+  "indexing.submit": "Sent pages to search engines",
   "lead.status": "Lead status",
   "lead.delete": "Deleted lead",
   "chat.delete": "Deleted conversation",
@@ -38,7 +49,7 @@ export function Activity() {
       ) : (
         <ul className="divide-y divide-ink-line/50">
           {rows.map((r) => {
-            const warn = r.action === "login.failed";
+            const warn = r.action === "login.failed" || r.action === "login.lockout" || r.action === "password.failed";
             return (
               <li key={r.id} className="flex items-start gap-3 px-5 py-3 text-sm">
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${warn ? "bg-rose-400" : r.action.includes("delete") ? "bg-amber-400" : "bg-aq"}`} />

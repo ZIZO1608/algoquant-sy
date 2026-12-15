@@ -5,7 +5,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,8 +37,35 @@ const IS_PROD = process.env.NODE_ENV === "production";
 // In production the admin needs a long password and a real session secret (with the default one anyone could
 // sign their own admin cookie). Until both are set, login is refused.
 const MIN_PASSWORD = 16;
-const LOGIN_BLOCKED = IS_PROD && (ADMIN_PASSWORD.length < MIN_PASSWORD || SESSION_SECRET === "dev-secret-change-me");
-if (LOGIN_BLOCKED) {
+
+// A password set in the admin (Settings → Security) is kept as a scrypt hash and replaces ADMIN_PASSWORD.
+// Forgotten? Restart once with ADMIN_PASSWORD_RESET=1: the stored one is dropped and ADMIN_PASSWORD works again.
+if (process.env.ADMIN_PASSWORD_RESET === "1" && getSettings().admin_password_hash) {
+  setSetting("admin_password_hash", "");
+  console.warn("[warn] ADMIN_PASSWORD_RESET=1: the password set in the admin was removed; ADMIN_PASSWORD works again. Remove the variable now.");
+}
+const storedPasswordHash = () => getSettings().admin_password_hash || "";
+const hashPassword = (pw) => {
+  const salt = randomBytes(16);
+  return `scrypt:${salt.toString("hex")}:${scryptSync(pw, salt, 64).toString("hex")}`;
+};
+function passwordMatches(pw) {
+  const given = String(pw ?? "");
+  const stored = storedPasswordHash();
+  if (stored) {
+    const [, salt, hash] = stored.split(":");
+    const a = scryptSync(given, Buffer.from(salt, "hex"), 64);
+    const e = Buffer.from(hash, "hex");
+    return a.length === e.length && timingSafeEqual(a, e);
+  }
+  if (!ADMIN_PASSWORD) return false;
+  const a = Buffer.from(given);
+  const e = Buffer.from(ADMIN_PASSWORD);
+  return a.length === e.length && timingSafeEqual(a, e);
+}
+const loginBlocked = () =>
+  IS_PROD && (SESSION_SECRET === "dev-secret-change-me" || (!storedPasswordHash() && ADMIN_PASSWORD.length < MIN_PASSWORD));
+if (loginBlocked()) {
   console.warn(`[warn] Set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET in production. Admin login is disabled until then.`);
 }
 
@@ -186,7 +213,6 @@ function publicConfig() {
   for (const r of db.prepare("SELECT id, price_en, price_ar FROM services WHERE visible = 1").all())
     prices[`svc_${r.id}`] = { key: `svc_${r.id}`, value_en: r.price_en, value_ar: r.price_ar };
   return {
-    orbexReady: Boolean(orbexUrl(s)),
     whatsapp: s.whatsapp || "+963 984 623 568",
     email: s.email || "",
     instagram: s.instagram || "",
@@ -209,6 +235,12 @@ function orbexUrl(s = getSettings()) {
 }
 
 // Every Orbex button and logo links here, so clicks are counted and the referral link can change from the admin.
+// /practice was removed from the trading site: send old links and search results to the home page
+app.get("/practice", (c) => {
+  const url = new URL(c.req.url);
+  return c.redirect(`/${url.search}`, 301);
+});
+
 app.get("/go/orbex", (c) => {
   const url = orbexUrl();
   c.header("X-Robots-Tag", "noindex, nofollow");
@@ -585,27 +617,20 @@ function loginFailed(c) {
   });
 }
 
+const COOKIE_OPTS = { httpOnly: true, secure: IS_PROD, sameSite: "Lax", path: "/", maxAge: 60 * 60 * 24 * 7 };
 app.post("/api/admin/login", async (c) => {
   if (Date.now() < loginLockedUntil) return c.json({ error: "Login is locked for a few minutes after too many wrong passwords." }, 429);
   if (limited(`login:${ipOf(c)}`, 8, 15 * 60_000)) return c.json({ error: "too many attempts" }, 429);
-  if (!ADMIN_PASSWORD) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
-  if (LOGIN_BLOCKED) return c.json({ error: `Login is off: set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET on the server.` }, 503);
+  if (!ADMIN_PASSWORD && !storedPasswordHash()) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
+  if (loginBlocked()) return c.json({ error: `Login is off: set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET on the server.` }, 503);
   const { password } = await c.req.json().catch(() => ({}));
-  const a = Buffer.from(String(password || ""));
-  const e = Buffer.from(ADMIN_PASSWORD);
-  if (a.length !== e.length || !timingSafeEqual(a, e)) {
+  if (!passwordMatches(password)) {
     audit(c, "login.failed");
     loginFailed(c);
     return c.json({ error: "wrong password" }, 401);
   }
   audit(c, "login");
-  setCookie(c, "aq_admin", makeToken(), {
-    httpOnly: true,
-    secure: IS_PROD,
-    sameSite: "Lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  setCookie(c, "aq_admin", makeToken(), COOKIE_OPTS);
   return c.json({ ok: true });
 });
 app.post("/api/admin/logout", (c) => {
@@ -622,6 +647,24 @@ admin.post("/logout-all", (c) => {
   setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
   audit(c, "logout.all");
   deleteCookie(c, "aq_admin", { path: "/" });
+  return c.json({ ok: true });
+});
+// Changes the admin password. Every other device is signed out; this one gets a fresh cookie.
+admin.post("/password", async (c) => {
+  if (limited(`password:${ipOf(c)}`, 5, 15 * 60_000)) return c.json({ error: "Too many tries. Wait 15 minutes." }, 429);
+  const b = await c.req.json().catch(() => ({}));
+  const next = typeof b.next === "string" ? b.next : "";
+  if (!passwordMatches(b.current)) {
+    audit(c, "password.failed");
+    return c.json({ error: "Your current password is wrong." }, 400);
+  }
+  if (next.length < MIN_PASSWORD) return c.json({ error: `The new password needs at least ${MIN_PASSWORD} characters.` }, 400);
+  if (next.length > 200) return c.json({ error: "The new password is too long (200 characters at most)." }, 400);
+  if (passwordMatches(next)) return c.json({ error: "That is already your password. Choose a new one." }, 400);
+  setSetting("admin_password_hash", hashPassword(next));
+  setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
+  audit(c, "password.change");
+  setCookie(c, "aq_admin", makeToken(), COOKIE_OPTS);
   return c.json({ ok: true });
 });
 

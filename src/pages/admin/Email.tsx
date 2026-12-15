@@ -187,6 +187,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
   const [picker, setPicker] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState("");
+  const [previewSubject, setPreviewSubject] = useState("");
   const [previewErr, setPreviewErr] = useState("");
   const startedFromLead = useRef(false);
 
@@ -243,14 +244,16 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
   useEffect(() => {
     if (!subject.trim() || !body.trim()) {
       setPreview("");
+      setPreviewSubject("");
       setPreviewErr("");
       return;
     }
     const ctrl = new AbortController();
     const t = setTimeout(() => {
-      api<{ html: string }>("/email/preview", { ...send("POST", { subject, body, lang, name: first?.name ?? "", service: firstService }), signal: ctrl.signal })
+      api<{ html: string; subject: string }>("/email/preview", { ...send("POST", { subject, body, lang, name: first?.name ?? "", service: firstService }), signal: ctrl.signal })
         .then((r) => {
           setPreview(r.html);
+          setPreviewSubject(r.subject);
           setPreviewErr("");
         })
         .catch((e) => !ctrl.signal.aborted && setPreviewErr(e instanceof Error ? e.message : "Preview failed"));
@@ -384,8 +387,13 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
             <b>{recipients.length}</b> {recipients.length === 1 ? "person" : "people"} will each get their own copy of:
           </p>
           <p className="rounded-xl border border-ink-line bg-ink/60 p-3 font-semibold" dir={dir}>
-            {subject}
+            {previewSubject || subject}
           </p>
+          {/\{\{\s*(name|service)\s*\}\}/i.test(subject) && first && (
+            <p className="-mt-2 text-xs text-mute">
+              As {first.name || first.email} will see it. Each person gets their own name{/service/i.test(subject) ? " and service" : ""}.
+            </p>
+          )}
           <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-mute" dir="ltr">
             {recipients.map((r) => (
               <li key={r.email} className="truncate">

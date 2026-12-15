@@ -2,8 +2,8 @@ import { l, type L } from "../lib/i18n";
 
 /**
  * "Our work" on the AI home page (and in its plain-HTML copy for search engines).
- * Show 3 to 6 projects. The section is hidden while the list is empty, and search engines
- * don't get it while any entry is still a placeholder.
+ * Show 3 to 6 projects. Entries marked placeholder are never shown (not on the page, not to search engines);
+ * the section stays hidden until at least one real project is listed.
  * image: 16:10, put the file in public/work/. url: optional link to the live project.
  */
 export type Project = { key: string; title: L; client: string; type: L; summary: L; image: string; url?: string; placeholder?: boolean };

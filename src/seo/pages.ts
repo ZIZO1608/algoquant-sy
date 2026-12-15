@@ -14,7 +14,7 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     "/": {
       title: TITLES.ai["/"],
       desc: l(
-        "AI agents that answer customers in Arabic and English on WhatsApp, Instagram and your website, plus CRM, ERP, POS and websites. From Aleppo, Syria.",
+        "Arabic and English AI agents for WhatsApp and Instagram, plus CRM, ERP, POS systems and websites. From Aleppo, Syria.",
         "وكلاء ذكاء اصطناعي بيردّوا على زباينك بالعربي والإنكليزي على واتساب وإنستغرام وموقعك، مع أنظمة CRM و ERP و POS ومواقع سريعة. من حلب، سوريا.",
       ),
       h1: l("AI that answers your customers in their dialect", "ذكاء اصطناعي بيرد على زباينك بلهجتهم"),
@@ -88,8 +88,8 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       ),
       h1: l("Watch live prices. Trade when you're ready.", "تابع الأسعار مباشرة. وتداول لما تكون جاهز."),
       lead: l(
-        "Markets move fast. The traders who last watch first, practice with virtual money, and never risk what they can't afford to lose.",
-        "الأسواق بتتحرّك بسرعة. المتداول اللي بيكمّل بيراقب أول، بيتمرّن بمصاري وهمية، وما بيخاطر بشي ما بيقدر يخسره.",
+        "Markets move fast. The traders who last watch first, test before they trade, and never risk what they can't afford to lose.",
+        "الأسواق بتتحرّك بسرعة. المتداول اللي بيكمّل بيراقب أول، بيجرّب قبل ما يتداول، وما بيخاطر بشي ما بيقدر يخسره.",
       ),
       crumb: l("Home", "الرئيسية"),
     },

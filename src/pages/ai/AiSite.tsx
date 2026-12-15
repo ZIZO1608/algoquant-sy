@@ -6,7 +6,7 @@ import { AiHero } from "./AiHero";
 import { ProcessTimeline } from "./ProcessTimeline";
 import { QuoteForm } from "./QuoteForm";
 import { agents, core, launch, reach, serviceGroups, socialPoints, type Item } from "../../content/ai";
-import { projects } from "../../content/projects";
+import { realProjects as projects } from "../../content/projects";
 import { useConfig, type Service } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";

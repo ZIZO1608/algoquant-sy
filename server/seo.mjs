@@ -131,6 +131,8 @@ export function createPageRenderer(indexHtml, publicConfig) {
     c.header("Content-Security-Policy-Report-Only", contentSecurityPolicy(nonce));
     const path = c.req.path;
     if (path.startsWith("/admin")) {
+      // robots.txt lets crawlers in here on purpose: they must read this to drop /admin from search results
+      c.header("X-Robots-Tag", "noindex, nofollow");
       return c.html(withNonce(base.replace("</head>", `<title>AlgoQuant Admin</title><meta name="robots" content="noindex, nofollow" /></head>`), nonce));
     }
     const site = requestSite(c);

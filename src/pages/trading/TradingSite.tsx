@@ -90,6 +90,7 @@ function Journey() {
 /** The two main sections of the trading site, side by side on the home page. */
 function TwoSections() {
   const { t } = useI18n();
+  const { bots } = useConfig();
   const items = [
     {
       to: "/indicators",
@@ -107,10 +108,16 @@ function TwoSections() {
       icon: Bot,
       kicker: l("Section 2", "القسم 2"),
       title: l("Bots & Expert Advisors", "البوتات والإكسبرتات"),
-      desc: l(
-        "Ready-made robots for MetaTrader 4 and 5 that trade for you, with their past results. Download and run them on your Orbex account.",
-        "روبوتات جاهزة لـ MetaTrader 4 و 5 بتتداول عنك، مع نتائجها السابقة. نزّلها وشغّلها على حسابك على Orbex.",
-      ),
+      // while the Bot Vault is empty, don't promise downloads
+      desc: bots.length
+        ? l(
+            "Ready-made robots for MetaTrader 4 and 5 that trade for you, with their past results. Download and run them on your Orbex account.",
+            "روبوتات جاهزة لـ MetaTrader 4 و 5 بتتداول عنك، مع نتائجها السابقة. نزّلها وشغّلها على حسابك على Orbex.",
+          )
+        : l(
+            "Ready-made robots for MetaTrader 4 and 5, each shown with its past results. The first ones are on the way.",
+            "روبوتات جاهزة لـ MetaTrader 4 و 5، كل واحد مع نتائجه السابقة. أول دفعة جايّة قريباً.",
+          ),
       cta: l("Open the Bot Vault", "افتح البوتات"),
     },
   ];
@@ -179,8 +186,8 @@ function Home() {
           className="text-2xl font-bold leading-snug sm:text-4xl"
           text={t(
             l(
-              "Markets move fast. The traders who last watch first, practice with virtual money, and never risk what they can't afford to lose.",
-              "الأسواق بتتحرّك بسرعة. المتداول اللي بيكمّل بيراقب أول، بيتمرّن بمصاري وهمية، وما بيخاطر بشي ما بيقدر يخسره.",
+              "Markets move fast. The traders who last watch first, test before they trade, and never risk what they can't afford to lose.",
+              "الأسواق بتتحرّك بسرعة. المتداول اللي بيكمّل بيراقب أول، بيجرّب قبل ما يتداول، وما بيخاطر بشي ما بيقدر يخسره.",
             ),
           )}
         />

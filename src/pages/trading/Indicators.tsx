@@ -233,7 +233,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <span className="num text-xs font-bold text-mute">#{rank}</span>
-            <h3 className="truncate text-lg font-bold">{t(ind.name)}</h3>
+            <h2 className="truncate text-lg font-bold">{t(ind.name)}</h2>
           </div>
           {best ? (
             <p className="text-sm text-[#c4d4ea]">
@@ -253,7 +253,8 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
         </div>
 
         {st ? (
-          <dl className="grid grid-cols-3 gap-3 text-center sm:grid-cols-5" dir="ltr">
+          <div className="grid grid-cols-3 gap-3 text-center sm:grid-cols-5" dir="ltr">
+            <dl className="contents">
             <div className="col-span-3 sm:col-span-1">
               <dt className="text-xs text-mute">{t(l("Net result", "صافي النتيجة"))}</dt>
               <dd className={`num text-xl font-extrabold ${tone(st[2])}`}>{pct(st[2])}</dd>
@@ -276,6 +277,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
               <dt className="text-xs text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
               <dd className="num font-bold text-rose-300/90">{st[4] ? `-${st[4].toFixed(2)}%` : "0%"}</dd>
             </div>
+            </dl>
             <div className="col-span-3 sm:col-span-5">
               <WinBar wins={st[1]} n={st[0]} />
               <p className="mt-1.5 text-xs text-mute" dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -286,7 +288,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
                     : cons && t(l(`Profitable in ${cons.ok} of ${cons.of} test periods.`, `رابح بـ ${cons.ok} من أصل ${cons.of} فترات اختبار.`))}
               </p>
             </div>
-          </dl>
+          </div>
         ) : (
           <div />
         )}
@@ -419,9 +421,9 @@ export function IndicatorLab() {
       {(state === "notready" || state === "error" || (state === "ok" && !sum)) && (
         <div className="card flex flex-col items-center py-14 text-center">
           <FlaskConical size={36} className="mb-3 text-aq-light" />
-          <h3 className="mb-1 text-lg font-bold">
+          <h2 className="mb-1 text-lg font-bold">
             {state === "error" ? t(l("Couldn't load the study", "ما قدرنا نحمّل الدراسة")) : t(l("The study for this market is being prepared", "دراسة هالسوق عم تتجهّز"))}
-          </h3>
+          </h2>
           <p className="max-w-md text-sm text-mute">
             {state === "error"
               ? t(l("Check your connection and try again.", "تأكّد من الاتصال وجرّب مرة تانية."))

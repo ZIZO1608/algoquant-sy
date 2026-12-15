@@ -194,7 +194,7 @@ function AdminApp() {
   const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "notifications" ? summary.unread : 0);
 
   const nav = (
-    <nav data-tour="admin-nav" className="flex flex-1 flex-col gap-5 overflow-y-auto">
+    <nav data-tour="admin-nav" className="flex flex-1 flex-col gap-5 overflow-y-auto [@media(max-height:860px)]:gap-3">
       {groups.map((g) => (
         <div key={g}>
           <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-mute/70">{g}</p>
@@ -208,7 +208,7 @@ function AdminApp() {
                   key={t.id}
                   data-tour={`nav-${t.id}`}
                   onClick={() => go(t.id)}
-                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${on ? "bg-aq/15 text-white" : "text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white"}`}
+                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 text-sm font-semibold transition ${on ? "bg-aq/15 text-white" : "text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white"}`}
                 >
                   {on && <motion.span layoutId="admin-nav" className="absolute inset-y-2 start-0 w-1 rounded-full bg-aq" />}
                   <Icon size={17} className={on ? "text-aq-light" : ""} />
@@ -224,11 +224,11 @@ function AdminApp() {
   );
 
   const sidebarFooter = (
-    <div className="space-y-1 border-t border-ink-line/70 pt-4">
-      <a href="/" target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+    <div className="space-y-1 border-t border-ink-line/70 pt-4 [@media(max-height:860px)]:pt-2">
+      <a href="/" target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
         <ExternalLink size={17} /> View site
       </a>
-      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
         <LogOut size={17} /> Log out
       </button>
     </div>
@@ -237,7 +237,7 @@ function AdminApp() {
   return (
     <div className="min-h-dvh bg-ink lg:ps-[264px]" dir="ltr">
       {/* desktop sidebar */}
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col gap-6 border-e border-ink-line bg-ink-2/50 p-4 lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col gap-6 [@media(max-height:860px)]:gap-4 border-e border-ink-line bg-ink-2/50 p-4 lg:flex">
         <div className="px-2 pt-1">
           <Logo size={30} />
           <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-mute">Admin · all sites</p>

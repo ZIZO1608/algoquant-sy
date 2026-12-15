@@ -320,7 +320,8 @@ export function renderPage(input: SeoInput): SeoPage {
   const url = `${origin}${href(path, lang)}`;
   const title = tr(meta.title, lang);
   const desc = tr(meta.desc, lang);
-  const image = `${origin}/og/${site}.png`;
+  // bump v= when a share image changes, so WhatsApp, Facebook and X fetch the new one
+  const image = `${origin}/og/${site}.png?v=2`;
 
   const head = [
     `<title>${esc(title)}</title>`,
@@ -394,7 +395,6 @@ export function robots(origin: string): string {
     "# Search engines and AI assistants are welcome on the public pages.",
     "User-agent: *",
     "Allow: /",
-    "Disallow: /admin",
     "Disallow: /api/",
     "Disallow: /go/",
     "",

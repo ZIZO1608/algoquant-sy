@@ -52,7 +52,7 @@ export function fillDays<T extends { day: string }>(rows: T[], days: number, emp
 export function contactLinks(contact: string) {
   const c = contact.trim();
   const links: { label: string; href: string }[] = [];
-  if (/@/.test(c) && !c.startsWith("@")) links.push({ label: "Email", href: `mailto:${c}` });
+  if (/@/.test(c) && !c.startsWith("@")) links.push({ label: "Mail app", href: `mailto:${c}` });
   const digits = c.replace(/[^\d]/g, "");
   if (digits.length >= 8 && !/@/.test(c)) {
     links.push({ label: "WhatsApp", href: `https://wa.me/${digits}` });

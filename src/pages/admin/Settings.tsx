@@ -1,4 +1,4 @@
-import { Database, Download, ExternalLink, FlaskConical, LogOut, Play, Save, Search, Send } from "lucide-react";
+import { Database, Download, ExternalLink, FlaskConical, KeyRound, LogOut, Play, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { AiKeyPanel } from "./AiKey";
 import { Field, Panel, Skeleton, useAction, useToast } from "./kit";
@@ -166,6 +166,7 @@ export function Settings() {
           <button type="button" onClick={logoutAll} className="btn-ghost mt-4 w-full py-2.5 text-xs">
             <LogOut size={15} /> Sign out of all devices
           </button>
+          <ChangePassword />
         </Panel>
         <IndicatorStudy />
         <SearchEngines />
@@ -190,6 +191,59 @@ export function Settings() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+const MIN_PASSWORD = 16;
+
+/** New admin password. The server signs out every other device; this one stays signed in. */
+function ChangePassword() {
+  const { run, busy } = useAction();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const problem =
+    next.length > 0 && next.length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters (${next.length} so far).` : again && next !== again ? "The two new passwords don't match." : "";
+  const ready = current.length > 0 && next.length >= MIN_PASSWORD && next === again;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    run(async () => {
+      await api("/password", send("POST", { current, next }));
+      setCurrent("");
+      setNext("");
+      setAgain("");
+      setOpen(false);
+    }, "Password changed. Other devices are signed out.");
+  };
+
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="btn-ghost mt-2 w-full py-2.5 text-xs">
+        <KeyRound size={15} /> Change password
+      </button>
+    );
+  return (
+    <form onSubmit={submit} className="mt-4 space-y-3 border-t border-ink-line/70 pt-4">
+      <Field label="Current password">
+        <input className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+      </Field>
+      <Field label="New password" hint={`At least ${MIN_PASSWORD} characters. A short sentence is easy to remember.`}>
+        <input className="input" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+      </Field>
+      <Field label="New password again" hint={problem ? <span className="text-amber-300">{problem}</span> : undefined}>
+        <input className="input" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+      </Field>
+      <div className="flex gap-2">
+        <button type="button" className="btn-ghost flex-1 py-2.5 text-xs" disabled={busy} onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+        <button type="submit" className="btn-primary flex-1 py-2.5 text-xs" disabled={busy || !ready}>
+          <KeyRound size={15} /> {busy ? "Saving…" : "Save password"}
+        </button>
+      </div>
+    </form>
   );
 }
 

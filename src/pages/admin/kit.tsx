@@ -230,10 +230,12 @@ export function StatCard({ label, value, change, icon: Icon, spark, hint }: { la
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-aq/10 text-aq-light">
           <Icon size={16} />
         </span>
-        <p className="flex-1 truncate text-xs font-semibold text-mute">{label}</p>
+        <p className="min-w-0 flex-1 text-xs font-semibold leading-tight text-mute">{label}</p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <p className="text-2xl font-extrabold tabular-nums tracking-tight">{typeof value === "number" ? num(value) : value}</p>
         {change !== undefined && <Delta value={change} />}
       </div>
-      <p className="mt-3 text-2xl font-extrabold tabular-nums tracking-tight">{typeof value === "number" ? num(value) : value}</p>
       {hint && <p className="text-[11px] text-mute">{hint}</p>}
       {spark && <Sparkline values={spark} className="mt-2 opacity-80 transition group-hover:opacity-100" />}
     </div>

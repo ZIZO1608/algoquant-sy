@@ -29,7 +29,6 @@ export type Service = {
 };
 export type Price = { key: string; value_en: string; value_ar: string };
 export type PublicConfig = {
-  orbexReady: boolean;
   whatsapp: string;
   email: string;
   instagram: string;
@@ -40,7 +39,6 @@ export type PublicConfig = {
 };
 
 const fallback: PublicConfig = {
-  orbexReady: false,
   whatsapp: "+963 984 623 568",
   email: "info@algoquant-sy.com",
   instagram: "",
