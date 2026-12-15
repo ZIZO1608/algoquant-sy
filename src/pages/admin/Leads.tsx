@@ -224,7 +224,7 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
+        <div data-tour="leads-search" className="relative min-w-[200px] flex-1">
           <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
           <input className="input ps-10" placeholder="Search name, contact, service, notes…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
@@ -237,12 +237,12 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
             { id: "trading", label: "Trading" },
           ]}
         />
-        <button className="btn-ghost px-4 py-2.5 text-xs" onClick={exportExcel} disabled={!filtered.length}>
+        <button data-tour="leads-export" className="btn-ghost px-4 py-2.5 text-xs" onClick={exportExcel} disabled={!filtered.length}>
           <Download size={15} /> Export Excel
         </button>
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div data-tour="leads-status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {[{ id: "all", label: "All", tone: "" }, ...LEAD_STATUSES].map((s) => {
           const n = s.id === "all" ? rows?.length ?? 0 : count(s.id);
           const on = status === s.id;
@@ -259,7 +259,7 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
         })}
       </div>
 
-      <Panel pad={false}>
+      <Panel pad={false} tour="leads-list">
         {!rows ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 5 }, (_, i) => (

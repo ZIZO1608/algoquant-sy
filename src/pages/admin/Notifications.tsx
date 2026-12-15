@@ -53,7 +53,7 @@ function DeviceAlerts() {
   };
 
   return (
-    <Panel title="Alerts on your phone" action={state === "on" && <span className="chip">Active</span>}>
+    <Panel tour="notif-device" title="Alerts on your phone" action={state === "on" && <span className="chip">Active</span>}>
       {!state || !status ? (
         <Skeleton className="h-28" />
       ) : (
@@ -171,6 +171,7 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
   return (
     <>
       <Panel
+        tour="notif-broadcast"
         title={
           <span className="inline-flex items-center gap-2">
             <Megaphone size={16} className="text-aq-light" /> Send a push notification to visitors
@@ -313,6 +314,7 @@ function MarketAlerts({ onSent }: { onSent: () => void }) {
 
   return (
     <Panel
+      tour="notif-market"
       title={
         <span className="inline-flex items-center gap-2">
           <Activity size={16} className="text-emerald-300" /> Market move alerts · automatic
@@ -422,6 +424,7 @@ function InboxPanel({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange:
   const clear = () => confirm("Clear all notifications from the inbox?") && run(() => api("/notifications", send("DELETE"))).then(() => (load(), onChange()));
   return (
     <Panel
+      tour="notif-inbox"
       title={`Inbox${data?.unread ? ` · ${data.unread} unread` : ""}`}
       pad={false}
       action={

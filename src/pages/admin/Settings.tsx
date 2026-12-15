@@ -46,7 +46,7 @@ export function Settings() {
   return (
     <div className="grid max-w-5xl gap-5 xl:grid-cols-[1fr_320px]">
       <form onSubmit={save} className="space-y-5">
-        <Panel title="Orbex">
+        <Panel title="Orbex" tour="settings-orbex">
           <Field label="Referral link" hint="Every Orbex button and Orbex logo on the site uses this link. Leave it empty to use AlgoQuant's link (ref_id 1001872). Clicks are counted in Overview.">
             <div className="flex gap-2">
               <input className="input" dir="ltr" value={s.orbex_referral_url} onChange={set("orbex_referral_url")} placeholder="https://www.orbex.com/en/open-real-account?ref_id=1001872" type="url" />
@@ -64,7 +64,7 @@ export function Settings() {
           </div>
         </Panel>
 
-        <Panel title="Contact details">
+        <Panel title="Contact details" tour="settings-contact">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="WhatsApp number" hint="With country code, e.g. +963 9xx xxx xxx">
               <input className="input" dir="ltr" value={s.whatsapp} onChange={set("whatsapp")} />
@@ -95,7 +95,7 @@ export function Settings() {
 
         <AiKeyPanel />
 
-        <Panel title="AI chats: Algo guide and agent demos">
+        <Panel title="AI chats: Algo guide and agent demos" tour="settings-ai">
           <Field label="Model (OpenRouter)" hint="Leave empty to use OPENROUTER_MODEL from the server. Examples: openai/gpt-4o-mini, google/gemini-2.0-flash-001">
             <input className="input" dir="ltr" value={s.openrouter_model} onChange={set("openrouter_model")} />
           </Field>
@@ -130,7 +130,7 @@ export function Settings() {
           </div>
         </Panel>
 
-        <div className="sticky bottom-4 z-20 flex items-center gap-3 rounded-2xl border border-ink-line bg-ink-2/95 p-3 backdrop-blur">
+        <div data-tour="settings-save" className="sticky bottom-4 z-20 flex items-center gap-3 rounded-2xl border border-ink-line bg-ink-2/95 p-3 backdrop-blur">
           <p className="flex-1 ps-2 text-sm text-mute">{dirty ? "You have unsaved changes" : "All changes saved"}</p>
           <button className="btn-primary px-5 py-2.5" disabled={!dirty || busy}>
             <Save size={16} /> Save settings
@@ -139,7 +139,7 @@ export function Settings() {
       </form>
 
       <div className="space-y-5">
-        <Panel title="Data & backup">
+        <Panel title="Data & backup" tour="settings-backup">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-aq/10 text-aq-light">
               <Database size={18} />
@@ -161,7 +161,7 @@ export function Settings() {
             </p>
           )}
         </Panel>
-        <Panel title="Security">
+        <Panel title="Security" tour="settings-security">
           <p className="text-sm text-[#c9d7ea]">Lost a phone or shared a computer? This ends every admin session, here and on all other devices.</p>
           <button type="button" onClick={logoutAll} className="btn-ghost mt-4 w-full py-2.5 text-xs">
             <LogOut size={15} /> Sign out of all devices

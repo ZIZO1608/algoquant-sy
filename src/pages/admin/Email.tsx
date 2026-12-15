@@ -287,9 +287,9 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Panel title="Compose">
         <div className="space-y-4">
-          <Field label="To" hint={tooMany ? <span className="text-rose-300">At most {setup.maxRecipients} people per send.</span> : "Type an address and press Enter or comma. Each person gets their own copy."}>
+          <div data-tour="email-to"><Field label="To" hint={tooMany ? <span className="text-rose-300">At most {setup.maxRecipients} people per send.</span> : "Type an address and press Enter or comma. Each person gets their own copy."}>
             <RecipientInput value={recipients} onChange={setRecipients} max={setup.maxRecipients} />
-          </Field>
+          </Field></div>
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-ghost px-3.5 py-2 text-xs" onClick={() => setPicker(true)}>
               <Users size={15} /> Pick from Leads
@@ -341,7 +341,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
             <textarea className="input min-h-[14rem] leading-relaxed" rows={10} value={body} onChange={(e) => setBody(e.target.value)} maxLength={BODY_MAX} dir={dir} placeholder={lang === "ar" ? "اكتب رسالتك هون…" : "Write your message…"} />
           </Field>
 
-          <div className="flex flex-col-reverse gap-2 border-t border-ink-line/70 pt-4 sm:flex-row sm:items-center">
+          <div data-tour="email-actions" className="flex flex-col-reverse gap-2 border-t border-ink-line/70 pt-4 sm:flex-row sm:items-center">
             <button className="btn-ghost px-4 py-2.5 text-xs" disabled={busy || !setup.mailEnabled || !!formError} onClick={sendTest} title={`Sends one copy to ${setup.team}`}>
               <FlaskConical size={15} /> Send test to me
             </button>
@@ -354,6 +354,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
       </Panel>
 
       <Panel
+        tour="email-preview"
         title="Preview"
         action={<span className="truncate text-xs text-mute">{first ? `As ${first.name || first.email} sees it` : "Add a recipient to preview their name"}</span>}
         pad={false}
@@ -587,6 +588,7 @@ export function Email({ leadId }: { leadId?: string }) {
 
   return (
     <div className="space-y-4">
+      <div data-tour="email-tabs" className="w-fit">
       <Segmented
         value={tab}
         onChange={setTab}
@@ -595,6 +597,7 @@ export function Email({ leadId }: { leadId?: string }) {
           { id: "history", label: "History" },
         ]}
       />
+      </div>
 
       {setup && !setup.mailEnabled && (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">

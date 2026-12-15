@@ -33,7 +33,7 @@ export function AiHero() {
         </div>
         <p className="rise mt-8 text-sm text-mute" style={{ "--i": 4 } as CSSProperties}>{t(l("Arabic & English · WhatsApp, Instagram, web · From Aleppo", "عربي وإنكليزي · واتساب، إنستغرام، ويب · من حلب"))}</p>
       </div>
-      <div className="rise" style={{ "--i": 3 } as CSSProperties}>
+      <div className="rise" data-tour="ai-demo" style={{ "--i": 3 } as CSSProperties}>
         <AgentDemo />
       </div>
     </section>

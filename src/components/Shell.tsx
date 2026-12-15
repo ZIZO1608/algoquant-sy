@@ -1,5 +1,5 @@
-import { ChevronDown, Globe, Menu, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Compass, Globe, Menu, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
@@ -11,6 +11,9 @@ import { NotifyButton } from "./NotifyButton";
 import { Logo, OrbexLogoLink } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
+
+// the tour engine and its text load after the page, in their own chunk
+const PublicTour = lazy(() => import("../tour/PublicTour"));
 
 const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150";
 
@@ -24,6 +27,28 @@ function LangToggle() {
     >
       <Globe size={16} className="text-mute" />
       {lang === "ar" ? "EN" : "عربي"}
+    </button>
+  );
+}
+
+/** Opens the tour menu (site-tour listens for clicks on [data-tour-start]). In the header from 640px; on phones it sits in the menu. */
+function TourButton({ inMenu = false }: { inMenu?: boolean }) {
+  const { t } = useI18n();
+  const label = t(l("Take a tour", "جولة تعريفية"));
+  if (inMenu)
+    return (
+      <button data-tour-start className="flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3 text-start font-medium text-white hover:bg-white/5">
+        <Compass size={18} className="text-mute" aria-hidden /> {label}
+      </button>
+    );
+  return (
+    <button
+      data-tour-start
+      className="hidden h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5 sm:inline-flex"
+      aria-label={label}
+    >
+      <Compass size={16} className="text-mute" aria-hidden />
+      {t(l("Tour", "جولة"))}
     </button>
   );
 }
@@ -95,8 +120,9 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
         </nav>
         <div className="ms-auto flex items-center gap-2">
           <LangToggle />
-          <div className="hidden sm:block">{cta}</div>
-          <button className="grid h-11 w-11 place-items-center rounded-[10px] border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu" aria-expanded={mobile}>
+          <TourButton />
+          <div className="hidden sm:block" data-tour="site-cta">{cta}</div>
+          <button data-tour="menu-button" className="grid h-11 w-11 place-items-center rounded-[10px] border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu" aria-expanded={mobile}>
             {mobile ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
@@ -114,7 +140,8 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
                 {t(n.label)}
               </NavLink>
             ))}
-            <div className="mt-2 pb-2">{cta}</div>
+            <TourButton inMenu />
+            <div className="mt-2 pb-2" data-tour="site-cta">{cta}</div>
             {site === "trading" && (
               <div className="border-t border-ink-line/60 pt-1">
                 <OrbexLogoLink site={site} from="/menu-logo" className="h-4" />
@@ -279,6 +306,9 @@ export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]
       <Footer site={site} nav={nav} />
       <ConsentBar site={site} />
       <AlgoChat site={site} />
+      <Suspense fallback={null}>
+        <PublicTour />
+      </Suspense>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function Activity() {
   }, [run]);
 
   return (
-    <Panel pad={false}>
+    <Panel pad={false} tour="activity-list">
       {!rows ? (
         <Skeleton className="m-4 h-40" />
       ) : rows.length === 0 ? (

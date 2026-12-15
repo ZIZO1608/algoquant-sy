@@ -1,0 +1,265 @@
+// Tours for the public sites. Text only: edit freely, keep each `text` to one or two short sentences.
+// Arabic follows the site's own Levantine wording («اطلب عرض سعر»، «شوف»).
+// Targets are the data-tour="…" attributes in the components. Nothing here clicks Save, Send or anything that changes data.
+import { detectSite } from "../lib/site";
+import type { TourDefinition } from "./site-tour";
+
+const onAi = () => detectSite() === "ai";
+const onTrading = () => detectSite() === "trading";
+const menu = '[data-tour="menu-button"]'; // phone menu: opened only when the target is inside it
+
+export const publicTours: TourDefinition[] = [
+  /* ---------------- AI site ---------------- */
+  {
+    id: "ai-intro",
+    when: onAi,
+    path: "/",
+    title: { en: "Quick look at AlgoQuant", ar: "جولة سريعة على AlgoQuant" },
+    description: { en: "What we build, and how to get a price", ar: "شو منبني، وكيف بتاخد سعر" },
+    steps: [
+      {
+        title: { en: "AI, systems and websites for your business", ar: "ذكاء اصطناعي وأنظمة ومواقع لشغلك" },
+        text: {
+          en: "We build agents that answer your customers, systems that run your work, and websites that sell. One minute.",
+          ar: "منبني وكلاء بيردّوا على زباينك، أنظمة بتدير شغلك، ومواقع بتبيع. دقيقة وحدة.",
+        },
+      },
+      {
+        target: '[data-tour="ai-demo"]',
+        title: { en: "Talk to a real agent", ar: "جرّب وكيل حقيقي" },
+        text: {
+          en: "Pick a restaurant, clinic, shop or hotel and write anything. It replies the way it would reply to your customers.",
+          ar: "اختار مطعم أو عيادة أو متجر أو فندق واكتب أي شي. بيردّ عليك متل ما رح يردّ على زباينك.",
+        },
+      },
+      {
+        target: '[data-tour="ai-services"]',
+        title: { en: "Four things we build", ar: "أربع شغلات منبنيها" },
+        text: {
+          en: "AI agents, business systems, websites and automations. Each card opens its page, with a quote button on every service.",
+          ar: "وكلاء ذكاء اصطناعي، أنظمة أعمال، مواقع، وأتمتة. كل بطاقة بتفتح صفحتها، وعلى كل خدمة زر لطلب السعر.",
+        },
+      },
+      {
+        target: '[data-tour="ai-process"]',
+        title: { en: "How a project runs", ar: "كيف بيمشي المشروع" },
+        text: {
+          en: "Five clear steps from the first call to launch, so you always know what comes next.",
+          ar: "خمس خطوات واضحة من أول اتصال للإطلاق، لتعرف دايماً شو الخطوة الجاية.",
+        },
+      },
+      {
+        target: '[data-tour="algo-chat"]',
+        optional: true, // shows after the cookie choice
+        title: { en: "Ask Algo anything", ar: "اسأل Algo أي شي" },
+        text: {
+          en: "Our assistant in the corner knows every service. Ask it which agent fits your business.",
+          ar: "مساعدنا بالزاوية بيعرف كل الخدمات. اسأله أي وكيل بيناسب شغلك.",
+        },
+      },
+      {
+        target: '[data-tour="site-cta"]',
+        reveal: menu,
+        title: { en: "Get a price", ar: "اطلب عرض سعر" },
+        text: {
+          en: "A few quick questions about your business. We reply within 24 to 48 hours with a plan and a price.",
+          ar: "كم سؤال سريع عن شغلك، ومنردّ خلال 24 لـ 48 ساعة بخطة وسعر.",
+        },
+      },
+    ],
+  },
+  {
+    id: "ai-quote",
+    when: onAi,
+    title: { en: "Find a service and get a price", ar: "لاقي الخدمة واطلب سعر" },
+    description: { en: "From a service page to the quote form", ar: "من صفحة الخدمة لطلب عرض السعر" },
+    steps: [
+      {
+        path: "/agents",
+        target: '[data-tour="ai-service-card"]',
+        title: { en: "Every service has a card", ar: "لكل خدمة بطاقة" },
+        text: {
+          en: "Read what it does, see the price when one is listed, then press Get a quote. Systems, Websites and Automations work the same way.",
+          ar: "اقرا شو بتعمل، وشوف السعر إذا موجود، وبعدين اضغط «اطلب عرض سعر». صفحات الأنظمة والمواقع والأتمتة نفس الشي.",
+        },
+      },
+      {
+        path: "/contact",
+        target: '[data-tour="quote-form"]',
+        title: { en: "Answer a few questions", ar: "جاوب على كم سؤال" },
+        text: {
+          en: "Pick the service, answer a few short questions, then leave your WhatsApp or email. We reply within 24 to 48 hours.",
+          ar: "اختار الخدمة، جاوب على كم سؤال قصير، وبعدين اترك رقم الواتساب أو الإيميل. منردّ خلال 24 لـ 48 ساعة.",
+        },
+      },
+      {
+        path: "/contact",
+        target: '[data-tour="contact-direct"]',
+        title: { en: "Prefer to talk?", ar: "بتفضّل تحكي مباشرة؟" },
+        text: {
+          en: "Message us on WhatsApp or by email, whichever is easier for you.",
+          ar: "راسلنا عالواتساب أو بالإيميل، متل ما بيريحك.",
+        },
+      },
+    ],
+  },
+
+  /* ---------------- Trading site ---------------- */
+  {
+    id: "trading-intro",
+    when: onTrading,
+    path: "/",
+    title: { en: "Quick look at the trading site", ar: "جولة سريعة على موقع التداول" },
+    description: { en: "Live prices, our tools, and opening an account", ar: "أسعار مباشرة، أدواتنا، وفتح حساب" },
+    steps: [
+      {
+        title: { en: "Watch first, trade when you're ready", ar: "راقب أول، وتداول لما تكون جاهز" },
+        text: {
+          en: "Live markets, tested indicators and ready-made MetaTrader bots, with our partner broker Orbex.",
+          ar: "أسواق مباشرة، مؤشرات مُختبرة، وبوتات MetaTrader جاهزة، مع الوسيط الشريك Orbex.",
+        },
+      },
+      {
+        target: '[data-tour="trade-price-panel"]',
+        title: { en: "Prices, live", ar: "الأسعار مباشرة" },
+        text: {
+          en: "Pick a market to see its price, its change over 24 hours, and its high and low. The chart behind it switches too.",
+          ar: "اختار سوق لتشوف سعره وتغيّره خلال 24 ساعة وأعلى وأدنى سعر. والشارت ورا بيتبدّل معه.",
+        },
+      },
+      {
+        target: '[data-tour="trade-sections"]',
+        title: { en: "Two tools to trade smarter", ar: "أداتين لتتداول أذكى" },
+        text: {
+          en: "Indicators shows which setting made money on real prices. Bots are ready robots for MetaTrader 4 and 5.",
+          ar: "المؤشرات بتوريك أي إعداد ربح على أسعار حقيقية. والبوتات روبوتات جاهزة لـ MetaTrader 4 و 5.",
+        },
+      },
+      {
+        target: '[data-tour="algo-chat"]',
+        optional: true, // shows after the cookie choice
+        title: { en: "Ask Algo", ar: "اسأل Algo" },
+        text: {
+          en: "Not sure where to start? Ask our assistant about the bots, the indicators or opening an account.",
+          ar: "مش عارف من وين تبلّش؟ اسأل مساعدنا عن البوتات أو المؤشرات أو فتح الحساب.",
+        },
+      },
+      {
+        path: "/orbex",
+        target: '[data-tour="orbex-steps"]',
+        title: { en: "Your Orbex account in 4 steps", ar: "حسابك على Orbex بـ 4 خطوات" },
+        text: {
+          en: "Your money stays with Orbex, in your own account. Orbex checks whether your country is eligible when you sign up.",
+          ar: "مصاريك بتضل عند Orbex، بحسابك الشخصي. وOrbex بتتأكّد إذا بلدك مسموح وقت التسجيل.",
+        },
+      },
+      {
+        path: "/risk",
+        target: '[data-tour="risk-faq"]',
+        title: { en: "Read the risks first", ar: "اقرا المخاطر أول" },
+        text: {
+          en: "Trading with leverage can lose money fast, and no bot guarantees profit. The answers here explain why.",
+          ar: "التداول بالرافعة ممكن يخسّرك بسرعة، وما في بوت بيضمن ربح. هون الأجوبة بتشرح ليش.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-indicators",
+    when: onTrading,
+    path: "/indicators",
+    title: { en: "Find the best indicator setting", ar: "لاقي أفضل إعداد للمؤشر" },
+    description: { en: "Pick a market and see what really made money", ar: "اختار سوق وشوف شو ربح فعلاً" },
+    steps: [
+      {
+        target: '[data-tour="ind-market"]',
+        title: { en: "Pick a market", ar: "اختار السوق" },
+        text: {
+          en: "Gold, currencies, oil, indices or Bitcoin. Every setting is tested on that market's real prices.",
+          ar: "ذهب، عملات، نفط، مؤشرات أو بيتكوين. كل إعداد مُختبر على أسعار هالسوق الحقيقية.",
+        },
+      },
+      {
+        target: '[data-tour="ind-options"]',
+        title: { en: "Match your own chart", ar: "طابق الشارت تبعك" },
+        text: {
+          en: "Choose the timeframe you trade on and how far back to test. The results change straight away.",
+          ar: "اختار الفريم اللي بتتداول عليه وقديش لورا بدك تختبر. النتائج بتتغيّر فوراً.",
+        },
+      },
+      {
+        target: '[data-tour="ind-summary"]',
+        optional: true, // only once the study has loaded
+        title: { en: "The short answer", ar: "الجواب المختصر" },
+        text: {
+          en: "How many indicators made money, next to what simply buying and holding would have made.",
+          ar: "كم مؤشر ربح، وجنبه قديش كنت ربحت لو اشتريت وتركت.",
+        },
+      },
+      {
+        target: '[data-tour="ind-top"]',
+        optional: true,
+        title: { en: "Best indicator first", ar: "الأفضل بالأول" },
+        text: {
+          en: "Each card shows the best setting, its wins and losses, and its biggest drop. All settings and trades lists every one.",
+          ar: "كل بطاقة بتوريك أفضل إعداد، كم ربح وكم خسر، وأكبر تراجع. و«كل الإعدادات والصفقات» بتعرضهم كلهم.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-bots",
+    when: onTrading,
+    title: { en: "Bots and live markets", ar: "البوتات والأسواق المباشرة" },
+    description: { en: "Choose a bot, then watch its market live", ar: "اختار بوت، وراقب سوقه مباشرة" },
+    steps: [
+      {
+        path: "/bots",
+        target: '[data-tour="bots-filters"]',
+        title: { en: "Match your MetaTrader", ar: "حسب الـ MetaTrader تبعك" },
+        text: {
+          en: "Show only bots for MT4 or MT5, whichever you use.",
+          ar: "اعرض بس بوتات MT4 أو MT5، حسب اللي بتستخدمه.",
+        },
+      },
+      {
+        path: "/bots",
+        target: '[data-tour="bots-card"]',
+        optional: true, // only when bots are listed
+        title: { en: "Read the card before you run it", ar: "اقرا البطاقة قبل ما تشغّله" },
+        text: {
+          en: "Platform, market and past results when we have them. Past results are not a promise. Run it on your Orbex account.",
+          ar: "المنصة والسوق والنتائج السابقة إذا موجودة. النتائج السابقة مو وعد. وشغّله على حسابك على Orbex.",
+        },
+      },
+      {
+        path: "/bots",
+        target: '[data-tour="bots-empty"]',
+        optional: true, // only while the vault is empty
+        title: { en: "New bots are on the way", ar: "بوتات جديدة جايّة" },
+        text: {
+          en: "Open your Orbex account now, so you're ready the day they launch.",
+          ar: "افتح حسابك على Orbex هلق، لتكون جاهز يوم بينزلوا.",
+        },
+      },
+      {
+        path: "/markets",
+        target: '[data-tour="markets-board"]',
+        title: { en: "Every market on one board", ar: "كل الأسواق بلوحة وحدة" },
+        text: {
+          en: "Prices and the change over 24 hours, updated live. Tap a market to open it on the big chart.",
+          ar: "الأسعار والتغيّر خلال 24 ساعة، بتتحدّث مباشرة. اضغط على سوق ليفتح عالشارت الكبير.",
+        },
+      },
+      {
+        path: "/markets",
+        target: '[data-tour="markets-chart"]',
+        title: { en: "The full chart", ar: "الشارت الكامل" },
+        text: {
+          en: "Draw, change the timeframe or open it full screen. Below it are the currency heatmap and the economic calendar.",
+          ar: "ارسم، غيّر الفريم، أو افتحه ملء الشاشة. وتحته خريطة العملات والتقويم الاقتصادي.",
+        },
+      },
+    ],
+  },
+];

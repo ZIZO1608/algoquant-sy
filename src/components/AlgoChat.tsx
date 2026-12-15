@@ -169,6 +169,7 @@ export function AlgoChat({ site }: { site: Site }) {
   return (
     <>
       <button
+        data-tour="algo-chat"
         onClick={() => setOpen((o) => !o)}
         className="fixed bottom-4 end-4 z-40 grid h-14 w-14 place-items-center rounded-[14px] border border-ink-line bg-ink-2 transition-colors duration-150 hover:border-[#2a4a73] sm:bottom-5 sm:end-5 sm:h-16 sm:w-16"
         aria-label={open ? t(l("Close Algo", "سكّر Algo")) : t(l("Open Algo assistant", "افتح المساعد Algo"))}

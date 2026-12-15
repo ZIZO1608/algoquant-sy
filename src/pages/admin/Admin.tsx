@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, ExternalLink, Lock, LogOut, Menu, RefreshCw, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Bell, Compass, ExternalLink, Lock, LogOut, Menu, RefreshCw, X } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Logo } from "../../components/ui";
 import { Activity } from "./Activity";
@@ -16,6 +16,9 @@ import { Overview } from "./Overview";
 import { Prices } from "./Prices";
 import { Services } from "./Services";
 import { Settings } from "./Settings";
+
+// the tour engine and its text load only after sign-in, in their own chunk
+const AdminTour = lazy(() => import("../../tour/AdminTour"));
 
 function Login({ onDone }: { onDone: () => void }) {
   const [err, setErr] = useState("");
@@ -79,7 +82,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
   };
   return (
     <div className="relative" ref={box}>
-      <button onClick={() => setOpen((o) => !o)} className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+      <button data-tour="admin-bell" onClick={() => setOpen((o) => !o)} className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
         <Bell size={17} />
         {unread > 0 && (
           <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-aq px-1 text-[10px] font-bold tabular-nums shadow-[0_0_12px_rgba(8,155,251,.8)]">
@@ -191,7 +194,7 @@ function AdminApp() {
   const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "notifications" ? summary.unread : 0);
 
   const nav = (
-    <nav className="flex flex-1 flex-col gap-5 overflow-y-auto">
+    <nav data-tour="admin-nav" className="flex flex-1 flex-col gap-5 overflow-y-auto">
       {groups.map((g) => (
         <div key={g}>
           <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-mute/70">{g}</p>
@@ -203,6 +206,7 @@ function AdminApp() {
               return (
                 <button
                   key={t.id}
+                  data-tour={`nav-${t.id}`}
                   onClick={() => go(t.id)}
                   className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${on ? "bg-aq/15 text-white" : "text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white"}`}
                 >
@@ -221,7 +225,7 @@ function AdminApp() {
 
   const sidebarFooter = (
     <div className="space-y-1 border-t border-ink-line/70 pt-4">
-      <a href="/" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+      <a href="/" target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
         <ExternalLink size={17} /> View site
       </a>
       <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
@@ -256,7 +260,7 @@ function AdminApp() {
             >
               <div className="flex items-center justify-between px-2 pt-1">
                 <Logo size={28} />
-                <button onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-white/5" aria-label="Close menu">
+                <button data-tour="admin-menu-close" onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-white/5" aria-label="Close menu">
                   <X size={18} />
                 </button>
               </div>
@@ -269,13 +273,21 @@ function AdminApp() {
 
       <header className="sticky top-0 z-20 border-b border-ink-line/70 bg-ink/85 backdrop-blur-md">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-8">
-          <button onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" aria-label="Open menu">
+          <button data-tour="admin-menu-button" onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" aria-label="Open menu">
             <Menu size={18} />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-lg font-extrabold leading-tight sm:text-xl">{current.label}</h1>
             <p className="hidden truncate text-xs text-mute sm:block">{current.sub}</p>
           </div>
+          <button
+            data-tour-start
+            className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border border-ink-line bg-white/5 px-2.5 text-sm font-semibold hover:border-aq/60 sm:px-3"
+            aria-label="Take a tour"
+            title="Take a tour"
+          >
+            <Compass size={16} /> <span className="hidden sm:inline">Tour</span>
+          </button>
           <button
             onClick={() => {
               setReloadKey((k) => k + 1);
@@ -302,6 +314,9 @@ function AdminApp() {
         {tab === "settings" && <Settings />}
         {tab === "activity" && <Activity />}
       </main>
+      <Suspense fallback={null}>
+        <AdminTour />
+      </Suspense>
     </div>
   );
 }

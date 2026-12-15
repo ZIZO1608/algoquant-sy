@@ -37,7 +37,7 @@ export function Chats({ openId }: { openId?: string }) {
     <div className="grid h-[calc(100dvh-210px)] min-h-[480px] gap-4 lg:grid-cols-[340px_1fr]">
       <div className={`flex min-h-0 flex-col rounded-2xl border border-ink-line bg-ink-3/80 ${open ? "hidden lg:flex" : "flex"}`}>
         <div className="border-b border-ink-line/70 p-3">
-          <div className="relative">
+          <div data-tour="chats-search" className="relative">
             <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-mute" />
             <input className="input py-2.5 ps-9" placeholder="Search messages…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>

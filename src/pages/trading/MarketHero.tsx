@@ -297,7 +297,7 @@ function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void 
     [t(l("24h volume", "حجم 24س")), tk?.qv != null ? `$${fmtCompact(tk.qv)}` : "–"],
   ];
   return (
-    <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl" dir="ltr">
+    <div data-tour="trade-price-panel" className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl" dir="ltr">
       <div className="flex items-center justify-between text-xs text-mute">
         <span className="font-semibold">
           {sym.id} / USD <span className="font-normal text-mute">· {sym.name}</span>

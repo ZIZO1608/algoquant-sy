@@ -31,11 +31,11 @@ function ArrowLink({ to, children, onClick }: { to: string; children: string; on
   );
 }
 
-function ItemCard({ item, quote = item.key, isNew = false }: { item: Item; quote?: string; isNew?: boolean }) {
+function ItemCard({ item, quote = item.key, isNew = false, tour }: { item: Item; quote?: string; isNew?: boolean; tour?: string }) {
   const { t } = useI18n();
   const Icon = item.icon;
   return (
-    <article id={item.key} className="card card-hover flex h-full scroll-mt-24 flex-col">
+    <article id={item.key} data-tour={tour} className="card card-hover flex h-full scroll-mt-24 flex-col">
       {(item.tag || isNew) && (
         <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-mute">
           {isNew && <span className="chip">{t(l("New", "جديد"))}</span>}
@@ -117,7 +117,7 @@ function ServicesSection() {
   return (
     <section id="services" className="wrap mt-24 scroll-mt-24">
       <SectionHead title={l("What we build", "شو منبني")} />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div data-tour="ai-services" className="grid gap-4 md:grid-cols-2">
         {serviceGroups.map((g, i) => {
           const Icon = g.icon;
           return (
@@ -232,8 +232,8 @@ function Agents() {
         )}
       />
       <section className="wrap grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {agents.map((a) => (
-          <ItemCard key={a.key} item={a} />
+        {agents.map((a, i) => (
+          <ItemCard key={a.key} item={a} tour={i === 0 ? "ai-service-card" : undefined} />
         ))}
         <AddedServices category="agents" />
       </section>
@@ -394,10 +394,10 @@ function Contact() {
         lead={l("A few quick questions so the price we send fits your business.", "كم سؤال سريع لنبعتلك سعر بيناسب شغلك.")}
       />
       <section className="wrap grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="card">
+        <div className="card" data-tour="quote-form">
           <QuoteForm />
         </div>
-        <div className="card flex flex-col gap-4 self-start">
+        <div className="card flex flex-col gap-4 self-start" data-tour="contact-direct">
           <h2 className="text-lg font-semibold">{t(l("Prefer to chat?", "بتفضّل تحكي مباشرة؟"))}</h2>
           {cfg.whatsapp && (
             <a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} className="btn bg-emerald-700 text-white hover:bg-emerald-600" onClick={() => track("ai", "whatsapp_click")}>

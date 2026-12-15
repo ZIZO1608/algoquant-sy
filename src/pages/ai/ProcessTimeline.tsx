@@ -12,7 +12,7 @@ export function ProcessTimeline() {
         title={l("From first call to launch", "من أول اتصال للإطلاق")}
         lead={l("Five clear steps. You always know what happens next.", "خمس خطوات واضحة. دايماً بتعرف شو الخطوة الجاية.")}
       />
-      <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
+      <ol data-tour="ai-process" className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
         {steps.map((s, i) => (
           <li key={s.name.en} className="step border-t border-ink-line pt-4">
             <span className="num text-sm text-mute" dir="ltr">

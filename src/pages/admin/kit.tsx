@@ -64,9 +64,9 @@ export function useAction() {
 }
 
 // ---------------- layout bits ----------------
-export function Panel({ title, action, children, className = "", pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
+export function Panel({ title, action, children, className = "", pad = true, tour }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean; tour?: string }) {
   return (
-    <section className={`rounded-2xl border border-ink-line bg-ink-3/80 ${className}`}>
+    <section data-tour={tour} className={`rounded-2xl border border-ink-line bg-ink-3/80 ${className}`}>
       {(title || action) && (
         <header className="flex items-center gap-3 border-b border-ink-line/70 px-5 py-3.5">
           <h2 className="flex-1 text-sm font-bold">{title}</h2>

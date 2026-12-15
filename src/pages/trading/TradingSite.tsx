@@ -117,7 +117,7 @@ function TwoSections() {
   return (
     <section className="wrap mt-24">
       <SectionHead kicker={l("What you'll find here", "شو في هون")} title={l("Two ways to trade smarter", "طريقتين لتتداول أذكى")} />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div data-tour="trade-sections" className="grid gap-4 md:grid-cols-2">
         {items.map((x) => {
           const Icon = x.icon;
           return (
@@ -237,7 +237,7 @@ function MarketChart({ market }: { market: Market }) {
 
   const label = full ? t(l("Exit full screen", "إغلاق ملء الشاشة")) : t(l("Full screen", "ملء الشاشة"));
   return (
-    <div className={full ? "fixed inset-0 z-[70] flex flex-col bg-ink p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "card overflow-hidden p-2"}>
+    <div data-tour="markets-chart" className={full ? "fixed inset-0 z-[70] flex flex-col bg-ink p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "card overflow-hidden p-2"}>
       <div className="flex items-center justify-between gap-2 px-2 pb-2">
         <p className="text-sm font-medium text-[#c4d4ea]">
           {t(l("Live chart", "الشارت المباشر"))} <span className="text-mute" dir="ltr">· {market.id}/USD</span>
@@ -324,7 +324,7 @@ function Bots() {
         lead={l("Expert Advisors for MT4 and MT5, tested and compiled before release. Run them on your Orbex MetaTrader account.", "Expert Advisors لـ MT4 و MT5، مُختبرة ومُجمّعة قبل النشر. شغّلها على حساب MetaTrader تبعك على Orbex.")}
       />
       <section className="wrap">
-        <div className="mb-6 flex flex-wrap items-center gap-2">
+        <div data-tour="bots-filters" className="mb-6 flex flex-wrap items-center gap-2">
           {(["all", "MQL4", "MQL5"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={chip(filter === f)} aria-pressed={filter === f}>
               {f === "all" ? t(l("All", "الكل")) : f === "MQL4" ? "MT4" : "MT5"}
@@ -355,7 +355,7 @@ function Bots() {
             </button>
           </Reveal>
         ) : list.length === 0 ? (
-          <Reveal className="card flex flex-col items-center py-16 text-center">
+          <Reveal className="card flex flex-col items-center py-16 text-center" data-tour="bots-empty">
             <Bot size={40} className="mb-4 text-aq-light" />
             <h3 className="mb-2 text-xl font-bold">{t(l("New bots are coming soon", "بوتات جديدة جايّة قريباً"))}</h3>
             <p className="max-w-md text-mute">{t(l("Open your Orbex account now to be ready when they launch.", "افتح حسابك على Orbex هلق لتكون جاهز لما تنزل."))}</p>
@@ -366,7 +366,7 @@ function Bots() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((b, i) => (
-              <Reveal key={b.id} delay={(i % 3) * 0.06} className="card card-hover flex flex-col overflow-hidden p-0">
+              <Reveal key={b.id} delay={(i % 3) * 0.06} className="card card-hover flex flex-col overflow-hidden p-0" data-tour={i === 0 ? "bots-card" : undefined}>
                 {b.image_url ? (
                   <img src={b.image_url} alt="" className="h-40 w-full object-cover" loading="lazy" />
                 ) : (
@@ -441,7 +441,7 @@ function OrbexPage() {
         <OrbexCta from="/orbex-hero" big />
       </PageHero>
       <section className="wrap">
-        <div className="grid gap-4 md:grid-cols-4">
+        <div data-tour="orbex-steps" className="grid gap-4 md:grid-cols-4">
           {orbexSteps.map((s, i) => {
             const Icon = s.icon;
             return (
@@ -476,7 +476,7 @@ function Risk() {
         lead={l("CFDs are complex instruments and come with a high risk of losing money rapidly due to leverage.", "عقود الفروقات أدوات معقّدة وفيها مخاطرة عالية بخسارة المال بسرعة بسبب الرافعة المالية.")}
       />
       <section className="wrap max-w-3xl">
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour="risk-faq">
           {faq.map((f, i) => (
             <Reveal key={i} delay={i * 0.04} className="card p-0">
               <button className="flex w-full items-center justify-between gap-4 p-5 text-start font-bold" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}>

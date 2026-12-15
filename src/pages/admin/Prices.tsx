@@ -77,8 +77,8 @@ export function Prices() {
       <p className="text-sm text-mute">
         Shown as “From …” on each service card. Leave empty to show “Ask for a quote”. <b className="text-white">{filled}</b> of {Object.keys(rows).length} have a price.
       </p>
-      {GROUPS.map((g) => (
-        <Panel key={g.title} title={g.title} pad={false}>
+      {GROUPS.map((g, i) => (
+        <Panel key={g.title} title={g.title} pad={false} tour={i === 0 ? "prices-group" : undefined}>
           <div className="divide-y divide-ink-line/60">
             {g.keys.map(([key, label]) => {
               const r = rows[key] ?? { value_en: "", value_ar: "" };

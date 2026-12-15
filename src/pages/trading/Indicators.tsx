@@ -228,7 +228,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
   const st = best?.st;
   const cons = best ? consistency(best.s) : null;
   return (
-    <article className={`card overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
+    <article data-tour={rank === 1 ? "ind-top" : undefined} className={`card overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
       <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
@@ -350,7 +350,7 @@ export function IndicatorLab() {
   return (
     <section className="wrap space-y-6">
       {/* 1. the market */}
-      <div className="card p-4 sm:p-5">
+      <div className="card p-4 sm:p-5" data-tour="ind-market">
         <p className="mb-3 text-sm font-semibold">{t(l("1. Pick a market", "1. اختار السوق"))}</p>
         <div className="space-y-2.5">
           {groups.map((g) => (
@@ -373,7 +373,7 @@ export function IndicatorLab() {
       </div>
 
       {/* 2. timeframe and period */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div data-tour="ind-options" className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="text-sm font-semibold">{t(l("2. Your chart timeframe", "2. فريم الشارت تبعك"))}</p>
           <Seg label={t(l("Timeframe", "الفريم"))} value={tf} onChange={(v) => set("tf", v)} options={TFS.map((x) => ({ id: x, text: t(TF_LABEL[x]) }))} />
@@ -386,7 +386,7 @@ export function IndicatorLab() {
 
       {/* summary */}
       {sum && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div data-tour="ind-summary" className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="card p-3 sm:p-4">
             <p className="text-xs leading-tight text-mute">{t(l("Market", "السوق"))}</p>
             <p className="mt-1 text-base font-bold sm:text-lg">

@@ -54,7 +54,7 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
   const worst = bottom && bottom.ch < 0 ? bottom : null;
 
   return (
-    <div className="card overflow-hidden p-0">
+    <div data-tour="markets-board" className="card overflow-hidden p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-line px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
           <h2 className="text-base font-semibold">{t(l("Live board", "اللوحة المباشرة"))}</h2>

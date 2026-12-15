@@ -57,7 +57,7 @@ export function Overview({ go }: { go: Go }) {
         <p className="text-xs text-mute">Compared with the {days} days before</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div data-tour="overview-stats" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard icon={Eye} label="Page views" value={t.pageviews} change={delta(t.pageviews, p.pageviews)} spark={series.map((d) => d.n)} />
         <StatCard icon={Users} label="Visitors" value={t.visitors} change={delta(t.visitors, p.visitors)} spark={series.map((d) => d.visitors)} hint="who accepted cookies" />
         <StatCard icon={Inbox} label="Leads" value={t.leads} change={delta(t.leads, p.leads)} spark={leadSeries.map((d) => d.n)} />
@@ -76,7 +76,7 @@ export function Overview({ go }: { go: Go }) {
             ]}
           />
         </Panel>
-        <Panel title="Conversion">
+        <Panel title="Conversion" tour="overview-conversion">
           <ul className="space-y-4">
             {[
               { label: "Visitor → lead", value: pct(t.leads, t.visitors), sub: `${num(t.leads)} leads from ${num(t.visitors)} visitors` },
@@ -100,6 +100,7 @@ export function Overview({ go }: { go: Go }) {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
+          tour="overview-latest-leads"
           title="Latest leads"
           pad={false}
           action={

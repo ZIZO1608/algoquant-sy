@@ -49,7 +49,7 @@ export function Services() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="flex-1 text-sm text-mute">Add new services to the AI site. They show on their page after the built-in ones, and you can tell subscribers about them.</p>
-        <button className="btn-primary px-4 py-2.5" onClick={() => setEdit({ ...emptyService, sort: (list?.length ?? 0) + 1 })}>
+        <button data-tour="services-add" className="btn-primary px-4 py-2.5" onClick={() => setEdit({ ...emptyService, sort: (list?.length ?? 0) + 1 })}>
           <Plus size={16} /> Add service
         </button>
       </div>
