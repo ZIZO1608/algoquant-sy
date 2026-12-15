@@ -200,8 +200,12 @@ app.get("/api/public/config", (c) => c.json(publicConfig()));
 
 // AlgoQuant's own Orbex referral link. The admin can save another one; an empty field falls back to this.
 const ORBEX_REFERRAL_DEFAULT = "https://www.orbex.com/en/open-real-account?ref_id=1001872";
+// http:// is upgraded to https://; anything that still isn't a valid https link falls back to ours,
+// so an Orbex button never lands on the home page by mistake
+const toHttps = (v) => String(v ?? "").trim().replace(/^http:\/\//i, "https://");
 function orbexUrl(s = getSettings()) {
-  return s.orbex_referral_url || ORBEX_REFERRAL_DEFAULT;
+  const saved = toHttps(s.orbex_referral_url);
+  return isHttpsUrl(saved) ? saved : ORBEX_REFERRAL_DEFAULT;
 }
 
 // Every Orbex button and logo links here, so clicks are counted and the referral link can change from the admin.
@@ -215,7 +219,7 @@ app.get("/go/orbex", (c) => {
     clean(c.req.query("from"), 200),
     now(),
   );
-  return c.redirect(isHttpsUrl(url) ? url : "/", 302);
+  return c.redirect(url, 302);
 });
 
 app.post("/api/leads", async (c) => {
@@ -649,7 +653,8 @@ admin.get("/settings", (c) => {
 });
 admin.put("/settings", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  const orbex = clean(String(b.orbex_referral_url ?? ""), 1000);
+  const orbex = toHttps(clean(String(b.orbex_referral_url ?? ""), 1000));
+  if ("orbex_referral_url" in b) b.orbex_referral_url = orbex;
   if (orbex && !isHttpsUrl(orbex)) return c.json({ error: "The Orbex referral link must start with https://" }, 400);
   if ("ai_daily_cap" in b && !/^\d{1,6}$/.test(String(b.ai_daily_cap).trim())) return c.json({ error: "The daily AI limit must be a whole number (0 turns the AI off)." }, 400);
   if ("ai_questions_per_bot" in b && String(b.ai_questions_per_bot).trim() !== "" && !/^\d{1,3}$/.test(String(b.ai_questions_per_bot).trim()))

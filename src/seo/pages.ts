@@ -96,8 +96,8 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     "/indicators": {
       title: TITLES.trading["/indicators"],
       desc: l(
-        "Which Moving Average, MACD, RSI, Bollinger, Stochastic or Fibonacci setting worked on gold, EUR/USD, oil, indices and crypto? Tested daily on real prices, with wins, losses and net result.",
-        "أي إعداد للموفينج أو الماكدي أو RSI أو البولينجر أو الستوكاستيك أو فيبوناتشي نجح على الذهب واليورو والنفط والمؤشرات والكريبتو؟ مدروس يومياً على أسعار حقيقية، مع الصفقات الرابحة والخاسرة والنتيجة الصافية.",
+        "Which MA, MACD, RSI, Bollinger, Stochastic or Fibonacci setting worked on gold, forex, oil and crypto? Tested daily on real prices, with net results.",
+        "أي إعداد للموفينج أو الماكدي أو RSI أو البولينجر أو فيبوناتشي نجح على الذهب والعملات والنفط والكريبتو؟ مدروس يومياً على أسعار حقيقية مع النتيجة الصافية.",
       ),
       h1: l("The best setting for every indicator, tested", "أفضل إعداد لكل مؤشر، مدروس إحصائياً"),
       lead: l(
