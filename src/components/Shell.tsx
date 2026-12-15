@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
-import { siteHref, type Site } from "../lib/site";
+import type { Site } from "../lib/site";
 import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
@@ -144,10 +144,12 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
               ),
             )}
           </p>
-          <div className="mt-6">
-            <p className="kicker mb-1">{t(l("Partner broker", "الوسيط الشريك"))}</p>
-            <OrbexLogoLink site={site} from="/footer-logo" />
-          </div>
+          {site === "trading" && (
+            <div className="mt-6">
+              <p className="kicker mb-1">{t(l("Partner broker", "الوسيط الشريك"))}</p>
+              <OrbexLogoLink site={site} from="/footer-logo" />
+            </div>
+          )}
           <div className="mt-4">
             <NotifyButton site={site} />
           </div>
@@ -171,9 +173,6 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
             {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">WhatsApp {cfg.whatsapp}</span></a></li>}
             {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.instagram}</span></a></li>}
           </ul>
-          <a href={siteHref(site === "ai" ? "trading" : "ai", "/", site)} className="btn-ghost mt-5 text-xs">
-            {site === "ai" ? t(l("Visit AlgoQuant Trading", "زور AlgoQuant للتداول")) : t(l("Visit AlgoQuant AI", "زور AlgoQuant للذكاء الاصطناعي"))}
-          </a>
         </div>
       </div>
       {site === "trading" && (

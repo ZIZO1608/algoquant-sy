@@ -21,8 +21,12 @@ export function buildSystemPrompt({ site, lang }) {
   const bots = db.prepare("SELECT name, platform, market FROM bots WHERE visible = 1 ORDER BY sort, id LIMIT 30").all();
   const prices = db.prepare("SELECT key, value_en FROM prices WHERE value_en != ''").all();
 
-  return `You are Algo, the guide on the AlgoQuant website. AlgoQuant is "powered by Orbex".
-Orbex is a multi-regulated online broker established in 2011 offering CFDs on 300+ instruments (forex, indices, stocks, futures, energies, metals, crypto). AlgoQuant is Orbex's partner.
+  const trading = site === "trading";
+  // Orbex belongs to the trading site only: the AI site never mentions it
+  const tradingPages = trading ? TRADING_PAGES : TRADING_PAGES.replace(", powered by Orbex", "").replace(" and the Orbex partnership", "").replace(/\n- \/orbex .*/, "");
+
+  return `You are Algo, the guide on the AlgoQuant website.${trading ? ` AlgoQuant is "powered by Orbex".
+Orbex is a multi-regulated online broker established in 2011 offering CFDs on 300+ instruments (forex, indices, stocks, futures, energies, metals, crypto). AlgoQuant is Orbex's partner.` : ""}
 
 The visitor is on: ${site === "trading" ? "the trading site" : "the AI services site"}.
 Reply in ${lang === "ar" ? "Arabic, in a friendly Syrian/Levantine tone (use مو not مش)" : "English"} unless the visitor writes in another language; then follow their language.
@@ -30,7 +34,7 @@ Reply in ${lang === "ar" ? "Arabic, in a friendly Syrian/Levantine tone (use م�
 Site map:
 ${AI_PAGES}
 
-${TRADING_PAGES}
+${tradingPages}
 
 Bots currently in the Bot Vault: ${bots.length ? bots.map((b) => `${b.name} (${b.platform}${b.market ? `, ${b.market}` : ""})`).join("; ") : "none listed yet"}.
 Prices set by the team: ${prices.length ? prices.map((p) => `${p.key}: ${p.value_en}`).join("; ") : "not published; invite the visitor to request a quote on /contact"}.
@@ -41,7 +45,7 @@ How to help:
 - To send the visitor to a page, add a link token on its own line: [[go:ai:/agents|AI agents]] or [[go:trading:/bots|Bot Vault]]. The site turns it into a button. Use at most 2 per answer.
 - For a tour, explain the site in steps and give one link token per step.
 - When someone wants a service, ask what their business is, suggest the right service, and point them to /contact on the AI site.
-- To open an Orbex account, link [[go:trading:/orbex|Open an Orbex account]].
+${trading ? "- To open an Orbex account, link [[go:trading:/orbex|Open an Orbex account]]." : "- Never mention Orbex or any broker on this site."}
 
 Rules:
 - Never give personal investment advice, trade signals, or promises of profit. Trading CFDs carries a high risk of losing money; say so when trading comes up.

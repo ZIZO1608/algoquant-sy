@@ -356,7 +356,7 @@ export function renderPage(input: SeoInput): SeoPage {
   const body = `<div id="seo-content" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">
 <header><p>AlgoQuant</p><nav><ul>${nav}<li><a href="${esc(`${origins[other]}${href("/", lang)}`)}">${esc(tr(SITE_NAME[other], lang))}</a></li></ul></nav></header>
 <main><h1>${esc(tr(meta.h1, lang))}</h1><p>${esc(tr(meta.lead, lang))}</p>${sections}</main>
-<footer><p>${esc(lang === "ar" ? "AlgoQuant · بالشراكة مع Orbex" : "AlgoQuant · Powered by Orbex")}</p><p><a href="${esc(
+<footer><p>${esc(site === "trading" ? (lang === "ar" ? "AlgoQuant · بالشراكة مع Orbex" : "AlgoQuant · Powered by Orbex") : "AlgoQuant")}</p><p><a href="${esc(
     `${origin}${href(path, lang === "ar" ? "en" : "ar")}`,
   )}">${lang === "ar" ? "English" : "العربية"}</a></p></footer>
 </div>`;

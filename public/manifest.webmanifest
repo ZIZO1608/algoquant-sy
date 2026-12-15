@@ -1,7 +1,7 @@
 {
   "name": "AlgoQuant",
   "short_name": "AlgoQuant",
-  "description": "AI agents, business systems and trading tools. Powered by Orbex.",
+  "description": "AI agents, business systems and trading tools.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",
