@@ -239,7 +239,7 @@ function ChangePassword() {
         <button type="button" className="btn-ghost flex-1 py-2.5 text-xs" disabled={busy} onClick={() => setOpen(false)}>
           Cancel
         </button>
-        <button type="submit" className="btn-primary flex-1 py-2.5 text-xs" disabled={busy || !ready}>
+        <button type="submit" className="btn-primary flex-1 whitespace-nowrap px-3 py-2.5 text-xs sm:px-5" disabled={busy || !ready}>
           <KeyRound size={15} /> {busy ? "Saving…" : "Save password"}
         </button>
       </div>
@@ -295,7 +295,7 @@ function SearchEngines() {
             </button>
           )}
         </div>
-        <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-aq-light hover:underline">
+        <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:min-h-0">
           Open Google Search Console <ExternalLink size={12} />
         </a>
       </div>

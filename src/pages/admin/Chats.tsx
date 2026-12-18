@@ -56,7 +56,7 @@ export function Chats({ openId }: { openId?: string }) {
                 <span className="text-mute">{s.messages} msgs</span>
                 <span className="ms-auto text-mute">{ago(s.last)}</span>
               </span>
-              <span className="mt-1.5 line-clamp-2 block text-sm text-[#c9d7ea]">{s.preview || "…"}</span>
+              <span className="mt-1.5 line-clamp-2 text-left text-sm text-[#c9d7ea]" dir="auto">{s.preview || "…"}</span>
             </button>
           ))}
         </div>
@@ -70,14 +70,14 @@ export function Chats({ openId }: { openId?: string }) {
         ) : (
           <>
             <header className="flex items-center gap-3 border-b border-ink-line/70 px-4 py-3">
-              <button onClick={() => setOpen(null)} className="grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-white/5 lg:hidden" aria-label="Back">
+              <button onClick={() => setOpen(null)} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-8 sm:w-8 hover:bg-white/5 lg:hidden" aria-label="Back">
                 <ArrowLeft size={18} />
               </button>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold">Conversation on the {meta?.site === "trading" ? "Trading" : "AI"} site</p>
                 {meta && <p className="text-xs text-mute">Started {fmt(meta.started)}</p>}
               </div>
-              <button onClick={del} className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-rose-500/10 hover:text-rose-300" aria-label="Delete conversation">
+              <button onClick={del} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-rose-500/10 hover:text-rose-300" aria-label="Delete conversation">
                 <Trash2 size={16} />
               </button>
             </header>
@@ -88,9 +88,9 @@ export function Chats({ openId }: { openId?: string }) {
                 return (
                   <div key={i} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
                     <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${mine ? "bg-white/10" : "bg-aq/20 text-aq-light"}`}>{mine ? <User size={14} /> : <Bot size={14} />}</span>
-                    <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${mine ? "rounded-ee-md bg-aq text-white" : "rounded-es-md border border-ink-line bg-ink"}`}>
-                      {m.content}
-                      <span className={`mt-1 block text-[10px] ${mine ? "text-white/70" : "text-mute"}`}>{fmt(m.created_at)}</span>
+                    <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${mine ? "rounded-ee-md bg-aq-strong text-white" : "rounded-es-md border border-ink-line bg-ink"}`}>
+                      <span className="block" dir={/[\u0600-\u06ff]/.test(m.content) ? "rtl" : "ltr"}>{m.content}</span>
+                      <span className={`mt-1 block text-[12px] sm:text-[10px] ${mine ? "text-white" : "text-mute"}`}>{fmt(m.created_at)}</span>
                     </div>
                   </div>
                 );

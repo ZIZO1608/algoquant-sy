@@ -104,7 +104,7 @@ export function Overview({ go }: { go: Go }) {
           title="Latest leads"
           pad={false}
           action={
-            <button onClick={() => go("leads")} className="inline-flex items-center gap-1 text-xs font-bold text-aq-light hover:underline">
+            <button onClick={() => go("leads")} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">
               All leads <ArrowRight size={13} />
             </button>
           }
@@ -112,7 +112,7 @@ export function Overview({ go }: { go: Go }) {
           {s.staleLeads > 0 && (
             <button
               onClick={() => go("leads", { status: "new" })}
-              className="flex w-full items-center gap-2 border-b border-ink-line/60 bg-amber-500/10 px-5 py-2.5 text-start text-xs font-semibold text-amber-200 hover:bg-amber-500/15"
+              className="flex min-h-10 w-full items-center gap-2 border-b sm:min-h-0 border-ink-line/60 bg-amber-500/10 px-5 py-2.5 text-start text-xs font-semibold text-amber-200 hover:bg-amber-500/15"
             >
               <Clock size={14} /> {s.staleLeads} lead{s.staleLeads === 1 ? " has" : "s have"} been waiting over a day. Reply now
               <ArrowRight size={13} className="ms-auto" />
@@ -129,10 +129,10 @@ export function Overview({ go }: { go: Go }) {
                     <button onClick={() => go("leads", { lead: String(r.id) })} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-white/[0.03]">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-aq/15 text-sm font-bold text-aq-light">{r.name.slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{r.name}</span>
-                        <span className="block truncate text-xs text-mute">{r.service || r.contact}</span>
+                        <span className="block truncate text-left text-sm font-semibold" dir="auto">{r.name}</span>
+                        <span className="block truncate text-left text-xs text-mute" dir="auto">{r.service || r.contact}</span>
                       </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${st.tone}`}>{st.label}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-[12px] sm:text-[11px] font-bold ${st.tone}`}>{st.label}</span>
                       <span className="hidden w-20 text-end text-xs text-mute sm:block">{ago(r.created_at)}</span>
                     </button>
                   </li>
@@ -142,7 +142,7 @@ export function Overview({ go }: { go: Go }) {
           )}
         </Panel>
         <Panel title="Top pages">
-          <BarList rows={(s.topPages as Json[]).map((r) => ({ key: `${r.site}${r.path}`, label: <><span className="me-2 rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-bold uppercase text-mute">{r.site}</span>{r.path || "/"}</>, value: r.n }))} />
+          <BarList rows={(s.topPages as Json[]).map((r) => ({ key: `${r.site}${r.path}`, label: <><span className="me-2 rounded bg-white/5 px-1.5 py-0.5 text-[12px] sm:text-[10px] font-bold uppercase text-mute">{r.site}</span>{r.path || "/"}</>, value: r.n }))} />
         </Panel>
       </div>
 
@@ -185,13 +185,13 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
     <Panel
       title="Push notifications"
       action={
-        <button onClick={() => go("notifications")} className="inline-flex items-center gap-1 text-xs font-bold text-aq-light hover:underline">
+        <button onClick={() => go("notifications")} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">
           Send one <ArrowRight size={13} />
         </button>
       }
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div>
+        <div className="min-w-0">
           <p className="flex items-baseline gap-2">
             <BellRing size={16} className="self-center text-aq-light" />
             <span className="text-3xl font-extrabold tabular-nums">{num(s.pushSubscribers)}</span>
@@ -208,7 +208,7 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
             ))}
           </div>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-mute">Latest sent · opened</p>
           {sent.length === 0 ? (
             <p className="rounded-xl border border-dashed border-ink-line p-5 text-center text-sm text-mute">Nothing sent yet. Add a bot or a price and we'll offer to tell your subscribers.</p>
@@ -219,7 +219,7 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
                 return (
                   <li key={b.id} className="flex items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{b.title_en || b.title_ar}</p>
+                      <p className="truncate text-left text-sm font-semibold" dir="auto">{b.title_en || b.title_ar}</p>
                       <p className="text-xs text-mute">
                         {b.site === "all" ? "Everyone" : SITE_LABEL[b.site]} · {b.kind === "auto" ? "Automatic" : b.kind === "suggested" ? "Approved" : "Manual"} · {ago(b.created_at)}
                       </p>

@@ -356,8 +356,9 @@ export function IndicatorLab() {
         <p className="mb-3 text-sm font-semibold">{t(l("1. Pick a market", "1. اختار السوق"))}</p>
         <div className="space-y-2.5">
           {groups.map((g) => (
-            <div key={g.en} className="flex flex-wrap items-center gap-2">
-              <span className="w-16 shrink-0 text-xs text-mute">{t(g)}</span>
+            <div key={g.en} className="flex items-start gap-2">
+              <span className="w-16 shrink-0 text-xs leading-[40px] text-mute">{t(g)}</span>
+              <div className="flex min-w-0 flex-1 flex-wrap gap-2">
               {INSTRUMENTS.filter((i) => i.group.en === g.en).map((i) => (
                 <button
                   key={i.id}
@@ -369,6 +370,7 @@ export function IndicatorLab() {
                   {t(i.name)}
                 </button>
               ))}
+              </div>
             </div>
           ))}
         </div>

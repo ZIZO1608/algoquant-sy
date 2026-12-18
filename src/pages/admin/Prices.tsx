@@ -86,7 +86,7 @@ export function Prices() {
                 <div key={key} className="grid items-center gap-2 px-5 py-3 sm:grid-cols-[180px_1fr_1fr] sm:gap-4">
                   <p className="text-sm font-semibold">
                     {label}
-                    {!r.value_en && !r.value_ar && <span className="ms-2 text-[11px] font-normal text-mute">quote</span>}
+                    {!r.value_en && !r.value_ar && <span className="ms-2 text-[12px] sm:text-[11px] font-normal text-mute">quote</span>}
                   </p>
                   <input className="input py-2" dir="ltr" value={r.value_en} onChange={(e) => set(key, "value_en", e.target.value)} placeholder="$150 / month" aria-label={`${label} price in English`} />
                   <input className="input py-2" dir="rtl" value={r.value_ar} onChange={(e) => set(key, "value_ar", e.target.value)} placeholder="150$ / شهرياً" aria-label={`${label} price in Arabic`} />
@@ -98,12 +98,12 @@ export function Prices() {
       ))}
 
       <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-ink-line bg-ink-2/95 backdrop-blur transition lg:start-[264px] ${dirty ? "translate-y-0" : "translate-y-full"}`}>
-        <div className="flex items-center gap-3 px-5 py-3 sm:px-8">
-          <p className="flex-1 text-sm font-semibold">You have unsaved price changes</p>
-          <button className="btn-ghost px-4 py-2.5 text-xs" onClick={() => setRows(saved)}>
+        <div className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-8">
+          <p className="flex-1 text-xs font-semibold sm:text-sm">You have unsaved price changes</p>
+          <button className="btn-ghost whitespace-nowrap px-3 py-2.5 text-xs sm:px-4" onClick={() => setRows(saved)}>
             <RotateCcw size={14} /> Discard
           </button>
-          <button className="btn-primary px-4 py-2.5 text-xs" onClick={save} disabled={busy}>
+          <button className="btn-primary whitespace-nowrap px-3 py-2.5 text-xs sm:px-4" onClick={save} disabled={busy}>
             <Save size={14} /> Save prices
           </button>
         </div>

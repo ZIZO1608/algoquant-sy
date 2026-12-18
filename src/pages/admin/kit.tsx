@@ -66,7 +66,7 @@ export function useAction() {
 // ---------------- layout bits ----------------
 export function Panel({ title, action, children, className = "", pad = true, tour }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean; tour?: string }) {
   return (
-    <section data-tour={tour} className={`rounded-2xl border border-ink-line bg-ink-3/80 ${className}`}>
+    <section data-tour={tour} className={`min-w-0 rounded-2xl border border-ink-line bg-ink-3/80 ${className}`}>
       {(title || action) && (
         <header className="flex items-center gap-3 border-b border-ink-line/70 px-5 py-3.5">
           <h2 className="flex-1 text-sm font-bold">{title}</h2>
@@ -112,7 +112,7 @@ export function Segmented<T extends string | number>({ value, options, onChange 
         <button
           key={String(o.id)}
           onClick={() => onChange(o.id)}
-          className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition ${value === o.id ? "bg-aq text-white shadow" : "text-mute hover:text-white"}`}
+          className={`min-h-10 min-w-11 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition sm:min-h-0 sm:min-w-0 ${value === o.id ? "bg-aq-strong text-white shadow" : "text-mute hover:text-white"}`}
         >
           {o.label}
         </button>
@@ -136,7 +136,7 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-full border transition ${checked ? "border-aq bg-aq" : "border-ink-line bg-ink"}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full border transition before:absolute before:-inset-2.5 before:content-[''] ${checked ? "border-aq bg-aq" : "border-ink-line bg-ink"}`}
       >
         <span className={`absolute top-0.5 h-[18px] w-[18px] rounded-full bg-white shadow transition-all ${checked ? "start-[22px]" : "start-0.5"}`} />
       </button>
@@ -172,7 +172,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
           >
             <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-line bg-ink-2/95 px-5 py-4 backdrop-blur">
               <h2 className="flex-1 font-bold">{title}</h2>
-              <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-white/5 hover:text-white" aria-label="Close">
+              <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-8 sm:w-8 hover:bg-white/5 hover:text-white" aria-label="Close">
                 <X size={18} />
               </button>
             </header>
@@ -186,17 +186,17 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
 
 // ---------------- numbers & charts ----------------
 export function Delta({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-[11px] font-bold text-emerald-300">new</span>;
+  if (value === null) return <span className="text-[12px] sm:text-[11px] font-bold text-emerald-300">new</span>;
   if (Math.abs(value) < 0.5)
     return (
-      <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-mute">
+      <span className="inline-flex items-center gap-0.5 text-[12px] sm:text-[11px] font-bold text-mute">
         <Minus size={12} /> 0%
       </span>
     );
   const up = value > 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[11px] font-bold ${up ? "text-emerald-300" : "text-rose-300"}`}>
+    <span className={`inline-flex items-center gap-0.5 text-[12px] sm:text-[11px] font-bold ${up ? "text-emerald-300" : "text-rose-300"}`}>
       <Icon size={12} />
       {Math.abs(value) >= 1000 ? "999+" : Math.round(Math.abs(value))}%
     </span>
@@ -236,7 +236,7 @@ export function StatCard({ label, value, change, icon: Icon, spark, hint }: { la
         <p className="text-2xl font-extrabold tabular-nums tracking-tight">{typeof value === "number" ? num(value) : value}</p>
         {change !== undefined && <Delta value={change} />}
       </div>
-      {hint && <p className="text-[11px] text-mute">{hint}</p>}
+      {hint && <p className="text-[12px] sm:text-[11px] text-mute">{hint}</p>}
       {spark && <Sparkline values={spark} className="mt-2 opacity-80 transition group-hover:opacity-100" />}
     </div>
   );
@@ -301,9 +301,9 @@ export function AreaChart({ labels, series, height = 220 }: { labels: string[]; 
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="#4cb8ff" strokeOpacity=".5" vectorEffect="non-scaling-stroke" />}
         </svg>
         {/* y-axis max label */}
-        <span className="pointer-events-none absolute start-0 top-0 text-[10px] text-mute">{num(nice)}</span>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between text-[10px] text-mute">
-          {labels.map((lb, i) => (i % step === 0 || i === n - 1 ? <span key={i}>{lb}</span> : null)).filter(Boolean)}
+        <span className="pointer-events-none absolute start-0 top-0 text-[12px] sm:text-[10px] text-mute">{num(nice)}</span>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between text-[12px] sm:text-[10px] text-mute">
+          {labels.map((lb, i) => (i % step === 0 || i === n - 1 ? <span key={i} className={`whitespace-nowrap ${i % (2 * step) === 0 ? "" : "max-sm:hidden"}`}>{lb}</span> : null)).filter(Boolean)}
         </div>
         {hover !== null && (
           <div

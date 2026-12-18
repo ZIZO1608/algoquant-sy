@@ -61,7 +61,7 @@ function RecipientInput({ value, onChange, max }: { value: Recipient[]; onChange
       {value.map((r) => (
         <span key={r.email} className="inline-flex max-w-full items-center gap-1 rounded-full border border-aq/30 bg-aq/10 py-1 pe-1 ps-3 text-xs font-semibold text-aq-light" title={r.email} dir="ltr">
           <span className="truncate">{r.name ? `${r.name} · ${r.email}` : r.email}</span>
-          <button onClick={() => onChange(value.filter((x) => x.email !== r.email))} className="grid h-5 w-5 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label={`Remove ${r.email}`}>
+          <button onClick={() => onChange(value.filter((x) => x.email !== r.email))} className="-my-1 grid h-10 w-10 shrink-0 place-items-center rounded-full sm:my-0 sm:h-5 sm:w-5 hover:bg-white/10" aria-label={`Remove ${r.email}`}>
             <X size={12} />
           </button>
         </span>
@@ -119,7 +119,7 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
           <Empty icon={Users} title={leads.length ? "No leads match" : "No leads with an email yet"} text={leads.length ? "Try another search." : "Leads who type an email in the quote form show up here."} />
         ) : (
           <>
-            <label className="flex items-center gap-3 px-1 text-xs font-bold text-mute">
+            <label className="flex min-h-10 items-center gap-3 px-1 sm:min-h-0 text-xs font-bold text-mute">
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-[#089bfb]"
@@ -136,14 +136,14 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
                     <label className={`flex items-center gap-3 px-3 py-2.5 ${added ? "opacity-50" : "cursor-pointer hover:bg-white/[0.03]"}`}>
                       <input type="checkbox" className="h-4 w-4 shrink-0 accent-[#089bfb]" disabled={added} checked={added || picked.has(l.id)} onChange={() => toggle(l.id)} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{l.name}</span>
+                        <span className="block truncate text-left text-sm font-semibold" dir="auto">{l.name}</span>
                         <span className="block truncate text-xs text-mute" dir="ltr">
                           {l.email}
                         </span>
                       </span>
                       <span className="hidden min-w-0 max-w-[40%] text-end sm:block">
                         <span className="block truncate text-xs text-[#c9d7ea]">{l.service || "General enquiry"}</span>
-                        <span className="block text-[11px] text-mute">
+                        <span className="block text-[12px] sm:text-[11px] text-mute">
                           {l.lang === "ar" ? "Arabic" : "English"} · {added ? "added" : ago(l.created_at)}
                         </span>
                       </span>
@@ -298,7 +298,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
               <Users size={15} /> Pick from Leads
             </button>
             {recipients.length > 0 && (
-              <button className="rounded-xl px-3 py-2 text-xs font-bold text-mute hover:text-white" onClick={() => setRecipients([])}>
+              <button className="min-h-10 rounded-xl px-3 py-2 text-xs font-bold text-mute hover:text-white sm:min-h-0" onClick={() => setRecipients([])}>
                 Clear all
               </button>
             )}
@@ -423,7 +423,7 @@ function StatusBadge({ status, error }: { status: string; error?: string }) {
   return (
     <span
       title={!ok && error ? error : undefined}
-      className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${ok ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300" : "cursor-help border-rose-400/40 bg-rose-500/15 text-rose-300"}`}
+      className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[12px] sm:text-[11px] font-bold ${ok ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300" : "cursor-help border-rose-400/40 bg-rose-500/15 text-rose-300"}`}
     >
       {ok ? "Sent" : "Failed"}
     </span>
@@ -499,7 +499,7 @@ function History() {
           <Empty icon={Mail} title={needle || status !== "all" ? "No emails match" : "No emails sent yet"} text={needle || status !== "all" ? "Try another search or filter." : "Emails you send from Compose show up here, one row per person."} />
         ) : (
           <>
-            <div className="hidden grid-cols-[9rem_minmax(0,1fr)_minmax(0,1.4fr)_5rem] gap-4 border-b border-ink-line/70 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-mute md:grid">
+            <div className="hidden grid-cols-[9rem_minmax(0,1fr)_minmax(0,1.4fr)_5rem] gap-4 border-b border-ink-line/70 px-5 py-2.5 text-[12px] sm:text-[11px] font-bold uppercase tracking-wider text-mute md:grid">
               <span>Date</span>
               <span>To</span>
               <span>Subject</span>

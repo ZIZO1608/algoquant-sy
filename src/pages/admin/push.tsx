@@ -99,7 +99,7 @@ export function PushComposer({ m, onChange, lockAudience = false }: { m: PushMsg
             <div className="flex items-start gap-2.5">
               <img src="/app/icon-192.png" alt="" className="h-9 w-9 rounded-lg" />
               <div className="min-w-0 flex-1">
-                <p className="flex justify-between text-[11px] text-ink/60">
+                <p className="flex justify-between text-[12px] sm:text-[11px] text-ink/60">
                   <span className="font-semibold uppercase">AlgoQuant</span>
                   <span>now</span>
                 </p>

@@ -193,7 +193,7 @@ export function NotifyButton({ site }: { site: Site }) {
             <div className="mb-2 flex items-center gap-2">
               <img src="/app/icon-192.png" alt="" className="h-8 w-8 rounded-lg" />
               <p className="flex-1 text-sm font-semibold">{t(l("AlgoQuant notifications", "إشعارات AlgoQuant"))}</p>
-              <button onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center text-mute hover:text-white" aria-label={t(l("Close", "سكّر"))}>
+              <button onClick={() => setOpen(false)} className="-my-1 -me-2 grid h-10 w-10 place-items-center sm:m-0 sm:h-8 sm:w-8 text-mute hover:text-white" aria-label={t(l("Close", "سكّر"))}>
                 <X size={16} />
               </button>
             </div>

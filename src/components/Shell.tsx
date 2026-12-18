@@ -32,18 +32,18 @@ function LangToggle() {
 }
 
 /** Opens the tour menu (site-tour listens for clicks on [data-tour-start]). In the header from 640px; on phones it sits in the menu. */
-function TourButton({ inMenu = false }: { inMenu?: boolean }) {
+function TourButton({ inMenu = false, onStart }: { inMenu?: boolean; onStart?: () => void }) {
   const { t } = useI18n();
   const label = t(l("Take a tour", "جولة تعريفية"));
   if (inMenu)
     return (
-      <button data-tour-start className="flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3 text-start font-medium text-white hover:bg-white/5">
+      <button data-tour-start="" onClick={onStart} className="flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3 text-start font-medium text-white hover:bg-white/5">
         <Compass size={18} className="text-mute" aria-hidden /> {label}
       </button>
     );
   return (
     <button
-      data-tour-start
+      data-tour-start=""
       className="hidden h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5 sm:inline-flex"
       aria-label={label}
     >
@@ -97,7 +97,7 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-ink-line bg-ink">
       <div className="wrap flex h-16 items-center gap-4">
-        <Link to="/" className="logo-link inline-flex min-h-[44px] shrink-0 items-center" aria-label="AlgoQuant home">
+        <Link to="/" className="logo-link inline-flex min-h-[44px] min-w-10 shrink-0 items-center" aria-label="AlgoQuant home">
           <Logo size={30} />
         </Link>
         {site === "trading" && (
@@ -140,7 +140,7 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
                 {t(n.label)}
               </NavLink>
             ))}
-            <TourButton inMenu />
+            <TourButton inMenu onStart={() => setMobile(false)} />
             <div className="mt-2 pb-2" data-tour="site-cta">{cta}</div>
             {site === "trading" && (
               <div className="border-t border-ink-line/60 pt-1">
@@ -191,7 +191,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
           <ul className="space-y-0.5 text-sm">
             {links.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="inline-block py-2.5 text-[#c4d4ea] transition-colors sm:py-1.5 duration-150 hover:text-white">
+                <Link to={n.to} className="inline-block min-w-10 py-2.5 text-[#c4d4ea] transition-colors sm:py-1.5 duration-150 hover:text-white">
                   <span className="link-u">{t(n.label)}</span>
                 </Link>
               </li>

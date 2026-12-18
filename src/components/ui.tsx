@@ -68,7 +68,7 @@ export function SectionHead({ kicker, title, lead, center = false }: { kicker?: 
   );
 }
 
-/** Price set from the admin panel. Empty → "Ask for a quote". */
+/** Price set from the admin panel. Empty → "Ask for a quote". Arabic prices ("150$ / شهرياً") read right to left. */
 export function PriceTag({ k }: { k: string }) {
   const { prices } = useConfig();
   const { lang } = useI18n();
@@ -78,7 +78,7 @@ export function PriceTag({ k }: { k: string }) {
     <span className="mt-auto inline-flex items-baseline gap-1.5 border-t border-ink-line pt-4 text-sm text-mute">
       {v ? (
         <>
-          {lang === "ar" ? "يبدأ من" : "From"} <b className="num text-base font-medium text-white" dir="ltr">{v}</b>
+          {lang === "ar" ? "يبدأ من" : "From"} <b className={`${/[\u0600-\u06ff]/.test(v) ? "tabular-nums" : "num"} text-base font-medium text-white`} dir="auto">{v}</b>
         </>
       ) : lang === "ar" ? (
         "اطلب عرض سعر"

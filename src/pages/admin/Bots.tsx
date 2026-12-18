@@ -81,15 +81,15 @@ export function Bots() {
                     <ImageOff size={22} />
                   </div>
                 )}
-                <span className="absolute start-3 top-3 rounded-md bg-ink/80 px-2 py-0.5 text-[11px] font-bold text-aq-light backdrop-blur">{b.platform}</span>
-                {!b.visible && <span className="absolute end-3 top-3 rounded-md bg-ink/80 px-2 py-0.5 text-[11px] font-bold text-amber-300 backdrop-blur">Hidden</span>}
+                <span className="absolute start-3 top-3 rounded-md bg-ink/80 px-2 py-0.5 text-[12px] sm:text-[11px] font-bold text-aq-light backdrop-blur">{b.platform}</span>
+                {!b.visible && <span className="absolute end-3 top-3 rounded-md bg-ink/80 px-2 py-0.5 text-[12px] sm:text-[11px] font-bold text-amber-300 backdrop-blur">Hidden</span>}
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="font-bold">{b.name}</p>
                 <p className="text-xs text-mute">{b.market || "Any market"} · order {b.sort}</p>
                 <p className="mt-2 line-clamp-2 text-sm text-[#c9d7ea]">{b.desc_en || b.desc_ar || "No description yet."}</p>
                 {b.profit_pct != null && (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-mute">
+                  <p className="mt-2 inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-mute">
                     <TrendingUp size={13} className={b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"} />
                     <b className={b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"}>{signed(b.profit_pct)}</b>
                     {b.results_period && <span>· {b.results_period}</span>}
@@ -97,18 +97,18 @@ export function Bots() {
                   </p>
                 )}
                 <div className="mt-auto flex items-center gap-1 pt-4">
-                  <label className="me-auto inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-mute">
+                  <label className="me-auto inline-flex min-h-10 cursor-pointer sm:min-h-0 items-center gap-2 text-xs font-semibold text-mute">
                     <input type="checkbox" checked={!!b.visible} onChange={() => toggle(b)} className="h-4 w-4 accent-[#089bfb]" /> Show on site
                   </label>
                   {b.file_url && (
-                    <a href={b.file_url} target="_blank" rel="noreferrer" className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-white/5 hover:text-white" aria-label="Download file">
+                    <a href={b.file_url} target="_blank" rel="noreferrer" className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-white/5 hover:text-white" aria-label="Download file">
                       <Download size={16} />
                     </a>
                   )}
-                  <button className="grid h-9 w-9 place-items-center rounded-lg text-aq-light hover:bg-aq/10" onClick={() => setEdit(toForm(b))} aria-label="Edit">
+                  <button className="grid h-10 w-10 place-items-center rounded-lg text-aq-light sm:h-9 sm:w-9 hover:bg-aq/10" onClick={() => setEdit(toForm(b))} aria-label="Edit">
                     <Pencil size={16} />
                   </button>
-                  <button className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-rose-500/10 hover:text-rose-300" onClick={() => del(b)} aria-label="Delete">
+                  <button className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-rose-500/10 hover:text-rose-300" onClick={() => del(b)} aria-label="Delete">
                     <Trash2 size={16} />
                   </button>
                 </div>

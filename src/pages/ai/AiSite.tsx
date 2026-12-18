@@ -127,7 +127,7 @@ function ServicesSection() {
                   <Icon size={20} strokeWidth={1.75} className="card-icon text-mute" aria-hidden />
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="num text-xs text-mute/70" dir="ltr">0{i + 1}</span>
+                  <span className="num text-xs text-mute" dir="ltr">0{i + 1}</span>
                   <ArrowUpRight size={18} className="corner-arrow text-mute rtl:-scale-x-100" aria-hidden />
                 </span>
               </span>
@@ -281,7 +281,7 @@ function DashboardMock() {
             {[["Sales", "$48.2k"], ["Orders", "1,284"], ["Customers", "3,910"]].map(([k, v]) => (
               <div key={k} className="min-w-0 rounded-[10px] border border-ink-line bg-ink p-2.5 sm:p-3">
                 <p className="truncate text-xs text-mute">{k}</p>
-                <p className="num text-base font-medium sm:text-lg">{v}</p>
+                <p className="num text-base font-medium sm:text-lg max-[359px]:text-sm">{v}</p>
               </div>
             ))}
           </div>

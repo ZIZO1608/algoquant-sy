@@ -44,7 +44,7 @@ const TICKERS = {
 function OrbexCta({ from, label, big = false }: { from: string; label?: L; big?: boolean }) {
   const { t } = useI18n();
   return (
-    <a {...orbexLink("trading", from)} className={`btn-primary ${big ? "px-5 py-4 text-base sm:px-7" : ""}`}>
+    <a {...orbexLink("trading", from)} className={`btn-primary ${big ? "px-5 py-4 text-base sm:px-7 max-[359px]:text-sm" : ""}`}>
       <RollText text={t(label ?? l("Open your Orbex account", "افتح حسابك على Orbex"))} /> <ArrowRight size={18} className="rtl:rotate-180" />
     </a>
   );
@@ -261,6 +261,7 @@ function MarketChart({ market }: { market: Market }) {
           autosize: true,
           symbol: market.tv,
           interval: "60",
+          theme: "dark", // this widget ignores colorTheme
           style: "1",
           allow_symbol_change: true,
           hide_side_toolbar: narrow,
@@ -339,7 +340,8 @@ function Bots() {
           ))}
           {groups.length > 1 && (
             <>
-              <span className="mx-1 hidden h-6 w-px bg-ink-line sm:block" />
+              {/* phones: the market filters start on their own row; wider: a divider */}
+              <span className="basis-full sm:mx-1 sm:h-6 sm:w-px sm:basis-auto sm:bg-ink-line" />
               {[{ id: "all", label: l("All markets", "كل الأسواق") }, ...groups].map((g) => (
                 <button key={g.id} onClick={() => setMarket(g.id)} className={chip(market === g.id)} aria-pressed={market === g.id}>
                   {t(g.label)}
@@ -398,21 +400,21 @@ function Bots() {
                   {b.profit_pct != null && (
                     <dl className="mb-5 grid grid-cols-3 gap-2 rounded-xl border border-ink-line bg-white/[0.03] p-3 text-center" dir="ltr">
                       <div>
-                        <dt className="text-[11px] text-mute">{t(l("Profit", "الربح"))}</dt>
+                        <dt className="text-[12px] sm:text-[11px] text-mute">{t(l("Profit", "الربح"))}</dt>
                         <dd className={`font-extrabold tabular-nums ${b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
                           {b.profit_pct > 0 ? "+" : ""}
                           {b.profit_pct}%
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-mute">{t(l("Win rate", "نسبة الربح"))}</dt>
+                        <dt className="text-[12px] sm:text-[11px] text-mute">{t(l("Win rate", "نسبة الربح"))}</dt>
                         <dd className="font-extrabold tabular-nums">{b.win_rate != null ? `${b.win_rate}%` : "–"}</dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
+                        <dt className="text-[12px] sm:text-[11px] text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
                         <dd className="font-extrabold tabular-nums">{b.max_dd != null ? `${b.max_dd}%` : "–"}</dd>
                       </div>
-                      {b.results_period && <dd className="col-span-3 text-[11px] text-mute">{b.results_period} · {t(l("past results, not a promise", "نتائج سابقة، مو وعد"))}</dd>}
+                      {b.results_period && <dd className="col-span-3 text-[12px] sm:text-[11px] text-mute">{b.results_period} · {t(l("past results, not a promise", "نتائج سابقة، مو وعد"))}</dd>}
                     </dl>
                   )}
                   <div className="mt-auto flex flex-wrap gap-2">
@@ -461,7 +463,7 @@ function OrbexPage() {
             );
           })}
         </div>
-        <Reveal className="mt-10 flex flex-col items-center gap-5 rounded-3xl border border-ink-line bg-ink-2/60 p-10 text-center">
+        <Reveal className="mt-10 flex flex-col items-center gap-5 rounded-3xl border border-ink-line bg-ink-2/60 p-6 text-center sm:p-10">
           <OrbexLogoLink site="trading" from="/orbex-logo" className="h-7" />
           <p className="max-w-xl text-mute">{t(l("Orbex services may not be available in every country. Orbex checks eligibility during registration.", "خدمات Orbex ممكن ما تكون متاحة بكل الدول. Orbex بتتحقّق من الأهلية وقت التسجيل."))}</p>
           <OrbexCta from="/orbex-bottom" big />

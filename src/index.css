@@ -160,5 +160,5 @@ svg.nudge { transition: translate 200ms ease-out; }
 
 /* very narrow phones: the header keeps the logo icon only */
 @media (max-width: 374px) {
-  header .logo-link span { display: none; }
+  header .logo-link span > span { display: none; }
 }

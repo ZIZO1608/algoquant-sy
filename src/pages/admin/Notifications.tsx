@@ -134,7 +134,7 @@ function DeviceAlerts() {
                     <Smartphone size={15} className="text-mute" />
                     <span className="flex-1 truncate">{d.device || "Device"}</span>
                     <span className="hidden text-xs text-mute sm:block">added {ago(d.created_at)}</span>
-                    <button onClick={() => removeDevice(d.id)} className="text-mute hover:text-rose-300" aria-label="Remove device">
+                    <button onClick={() => removeDevice(d.id)} className="-my-1 -me-2 grid h-10 w-10 shrink-0 place-items-center text-mute hover:text-rose-300 sm:m-0 sm:block sm:h-auto sm:w-auto" aria-label="Remove device">
                       <Trash2 size={15} />
                     </button>
                   </li>
@@ -185,9 +185,9 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
               ["AI site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "ai")?.n ?? 0],
               ["Trading site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "trading")?.n ?? 0],
             ].map(([k, v]) => (
-              <div key={k as string} className="rounded-xl border border-ink-line bg-ink/60 p-3">
+              <div key={k as string} className="rounded-xl border border-ink-line bg-ink/60 px-1 py-3 sm:p-3">
                 <p className="text-xl font-extrabold tabular-nums">{status ? num(v) : "…"}</p>
-                <p className="text-[11px] text-mute">{k}</p>
+                <p className="text-[12px] sm:text-[11px] text-mute">{k}</p>
               </div>
             ))}
           </div>
@@ -216,7 +216,27 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
         ) : history.length === 0 ? (
           <p className="p-6 text-center text-sm text-mute">Nothing sent yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* phones: one card per message instead of a 720px table */}
+          <ul className="divide-y divide-ink-line/50 md:hidden">
+            {history.map((b) => (
+              <li key={b.id} className="space-y-1.5 px-5 py-3.5">
+                <p className="line-clamp-2 text-left text-sm font-semibold" dir="auto">{b.title_en || b.title_ar}</p>
+                <p className="line-clamp-2 text-left text-xs text-mute" dir="auto">{b.body_en || b.body_ar}</p>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span className={`rounded-md border px-1.5 py-0.5 font-bold ${KIND[b.kind]?.tone ?? KIND.manual.tone}`}>{KIND[b.kind]?.label ?? "Manual"}</span>
+                  <span>{b.site === "all" ? "Everyone" : b.site === "ai" ? "AI site" : "Trading site"}</span>
+                  {b.topic && <span className="text-mute">{topicLabel(b.topic)}</span>}
+                </p>
+                <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums text-mute">
+                  <span><b className="text-white">{b.sent}</b>{b.failed > 0 && ` / ${b.sent + b.failed}`} delivered</span>
+                  <span><b className="text-white">{b.clicks ?? 0}</b> opened{b.sent > 0 && ` (${Math.round(((b.clicks ?? 0) / b.sent) * 100)}%)`}</span>
+                  <span>{fmt(b.created_at)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="text-xs uppercase tracking-wider text-mute">
                 <tr className="border-b border-ink-line/70">
@@ -256,6 +276,7 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Panel>
     </>
@@ -339,7 +360,7 @@ function MarketAlerts({ onSent }: { onSent: () => void }) {
             {(st.markets as Json[]).map((mk) => {
               const hit = mk.pct !== null && mk.threshold > 0 && Math.abs(mk.pct) >= mk.threshold;
               return (
-                <div key={mk.id} className={`rounded-xl border p-3 ${hit ? "border-amber-400/50 bg-amber-500/5" : "border-ink-line bg-ink/60"}`}>
+                <div key={mk.id} className={`min-w-0 rounded-xl border p-3 ${hit ? "border-amber-400/50 bg-amber-500/5" : "border-ink-line bg-ink/60"}`}>
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-bold">{MARKET_NAMES[mk.id] ?? mk.id}</p>
                     {mk.pct === null ? (
@@ -352,8 +373,8 @@ function MarketAlerts({ onSent }: { onSent: () => void }) {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-mute">last hour{mk.lastAlertAt ? ` · last alert ${ago(mk.lastAlertAt)}` : ""}</p>
-                  <p className="mb-2 truncate text-[11px] text-mute">{mk.bot ? `Mentions your bot: ${mk.bot}` : "No bot for this market yet"}</p>
+                  <p className="text-[12px] sm:text-[11px] text-mute">last hour{mk.lastAlertAt ? ` · last alert ${ago(mk.lastAlertAt)}` : ""}</p>
+                  <p className="mb-2 truncate text-[12px] sm:text-[11px] text-mute">{mk.bot ? `Mentions your bot: ${mk.bot}` : "No bot for this market yet"}</p>
                   <Field label="Alert at ± %">
                     <input className="input py-2" type="number" min="0.1" step="0.1" value={form[`market_th_${mk.id}`]} onChange={set(`market_th_${mk.id}`)} />
                   </Field>
@@ -400,10 +421,10 @@ export function InboxList({ items, onOpen }: { items: Json[]; onOpen: (n: Json) 
                 <Icon size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`block truncate text-sm ${n.read ? "text-[#c9d7ea]" : "font-bold"}`}>{n.title}</span>
-                {n.body && <span className="line-clamp-2 block text-xs text-mute">{n.body}</span>}
+                <span className={`line-clamp-2 text-sm sm:block sm:truncate ${n.read ? "text-[#c9d7ea]" : "font-bold"}`}>{n.title}</span>
+                {n.body && <span className="line-clamp-2 text-xs text-mute [overflow-wrap:anywhere]">{n.body}</span>}
               </span>
-              <span className="shrink-0 text-[11px] text-mute">{ago(n.created_at)}</span>
+              <span className="shrink-0 text-[12px] sm:text-[11px] text-mute">{ago(n.created_at)}</span>
               {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-aq" />}
             </button>
           </li>
@@ -428,11 +449,11 @@ function InboxPanel({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange:
       title={`Inbox${data?.unread ? ` · ${data.unread} unread` : ""}`}
       pad={false}
       action={
-        <div className="flex gap-1">
-          <button onClick={readAll} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-aq-light hover:bg-aq/10">
+        <div className="-my-2 flex gap-1 sm:my-0">
+          <button onClick={readAll} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 py-1 sm:min-h-0 text-xs font-bold text-aq-light hover:bg-aq/10">
             <CheckCheck size={14} /> Mark all read
           </button>
-          <button onClick={clear} className="rounded-lg px-2 py-1 text-xs font-bold text-mute hover:bg-white/5 hover:text-white">
+          <button onClick={clear} className="min-h-10 rounded-lg px-2 py-1 text-xs font-bold text-mute sm:min-h-0 hover:bg-white/5 hover:text-white">
             Clear
           </button>
         </div>

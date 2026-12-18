@@ -181,7 +181,7 @@ export function AlgoChat({ site }: { site: Site }) {
 
       {open && (
           <section
-            className="animate-fade-in fixed bottom-20 end-3 z-50 flex h-[min(600px,calc(100dvh-110px))] w-[calc(100vw-24px)] max-w-[390px] flex-col overflow-hidden rounded-[14px] border border-ink-line bg-ink-2 shadow-[0_12px_32px_rgba(0,0,0,0.45)] sm:bottom-24 sm:end-5"
+            className="animate-fade-in fixed bottom-20 end-3 z-50 flex h-[min(600px,calc(100dvh-152px))] sm:h-[min(600px,calc(100dvh-110px))] w-[calc(100vw-24px)] max-w-[390px] flex-col overflow-hidden rounded-[14px] border border-ink-line bg-ink-2 shadow-[0_12px_32px_rgba(0,0,0,0.45)] sm:bottom-24 sm:end-5"
             aria-label={t(l("Algo assistant", "المساعد Algo"))}
           >
             <header className="flex items-center gap-3 border-b border-ink-line px-5 py-4">
@@ -272,12 +272,12 @@ export function AlgoChat({ site }: { site: Site }) {
               </form>
             )}
             {left !== null && !used && (
-              <p className="px-4 pb-2 text-center text-[11px] text-mute" aria-live="polite">
+              <p className="px-4 pb-2 text-center text-[12px] sm:text-[11px] text-mute" aria-live="polite">
                 {lang === "ar" ? (left === 1 ? "باقيلك سؤال واحد مجاني" : `باقيلك ${left} أسئلة مجانية`) : `${left} free question${left === 1 ? "" : "s"} left`}
               </p>
             )}
             {site === "trading" && (
-              <p className="px-4 pb-3 text-[10px] text-mute/80">{t(l("Algo gives information, not financial advice.", "Algo بيعطي معلومات، مو نصيحة مالية."))}</p>
+              <p className="px-4 pb-3 text-[12px] sm:text-[10px] text-mute/80">{t(l("Algo gives information, not financial advice.", "Algo بيعطي معلومات، مو نصيحة مالية."))}</p>
             )}
           </section>
       )}

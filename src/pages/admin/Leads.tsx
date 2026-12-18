@@ -80,7 +80,7 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
               key={s.id}
               disabled={busy}
               onClick={() => setStatus(s.id)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${lead.status === s.id ? s.tone + " ring-2 ring-aq/30" : "border-ink-line text-mute hover:text-white"}`}
+              className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-bold transition sm:min-h-0 sm:px-3 ${lead.status === s.id ? s.tone + " ring-2 ring-aq/30" : "border-ink-line text-mute hover:text-white"}`}
             >
               {s.label}
             </button>
@@ -120,7 +120,7 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
         <button className="btn-primary px-4 py-2.5" disabled={busy || notes === (lead.notes || "")} onClick={saveNotes}>
           Save notes
         </button>
-        <button className="ms-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/10" onClick={del}>
+        <button className="ms-auto inline-flex min-h-10 items-center sm:min-h-0 gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/10" onClick={del}>
           <Trash2 size={14} /> Delete lead
         </button>
       </div>
@@ -250,10 +250,10 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
             <button
               key={s.id}
               onClick={() => setStatus(s.id)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${on ? "border-aq bg-aq/15 text-white" : "border-ink-line text-mute hover:text-white"}`}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 sm:min-h-0 text-xs font-bold transition ${on ? "border-aq bg-aq/15 text-white" : "border-ink-line text-mute hover:text-white"}`}
             >
               {s.label}
-              <span className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${on ? "bg-aq text-white" : "bg-white/5"}`}>{n}</span>
+              <span className={`rounded-md px-1.5 py-0.5 text-[12px] sm:text-[10px] tabular-nums ${on ? "bg-aq-strong text-white" : "bg-white/5"}`}>{n}</span>
             </button>
           );
         })}
@@ -280,29 +280,29 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
                       {r.status === "new" && <span className="absolute -end-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-ink-3 bg-aq" />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{r.name}</span>
+                      <span className="block truncate text-left text-sm font-semibold" dir="auto">{r.name}</span>
                       <span className="block truncate text-xs text-mute" dir="ltr">
                         {r.contact}
                       </span>
                     </span>
                     <span className="hidden min-w-0 sm:block">
-                      <span className="block truncate text-sm text-[#c9d7ea]">{r.service || "General enquiry"}</span>
+                      <span className="block truncate text-left text-sm text-[#c9d7ea]" dir="auto">{r.service || "General enquiry"}</span>
                       <span className="block text-xs text-mute">{r.site === "trading" ? "Trading" : "AI"} · {r.lang === "ar" ? "Arabic" : "English"}</span>
                     </span>
-                    <span className={`justify-self-end rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${st.tone}`}>{st.label}</span>
+                    <span className={`justify-self-end rounded-full border px-2.5 py-0.5 text-[12px] sm:text-[11px] font-bold ${st.tone}`}>{st.label}</span>
                     <span className="hidden w-24 text-end text-xs text-mute sm:block">{ago(r.created_at)}</span>
                   </button>
                   {emailOf(r.contact) ? (
                     <button
                       onClick={() => go("email", { lead: String(r.id) })}
-                      className="me-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute transition hover:bg-aq/10 hover:text-aq-light sm:me-3"
+                      className="me-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 transition hover:bg-aq/10 hover:text-aq-light sm:me-3"
                       aria-label={`Email ${r.name}`}
                       title="Email"
                     >
                       <Mail size={16} />
                     </button>
                   ) : (
-                    <span className="me-2 w-9 shrink-0 sm:me-3" />
+                    <span className="me-2 w-10 shrink-0 sm:me-3 sm:w-9" />
                   )}
                 </li>
               );

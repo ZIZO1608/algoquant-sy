@@ -85,7 +85,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
       <button data-tour="admin-bell" onClick={() => setOpen((o) => !o)} className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
         <Bell size={17} />
         {unread > 0 && (
-          <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-aq px-1 text-[10px] font-bold tabular-nums shadow-[0_0_12px_rgba(8,155,251,.8)]">
+          <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-aq-strong px-1 text-[12px] sm:text-[10px] font-bold tabular-nums shadow-[0_0_12px_rgba(8,155,251,.8)]">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -97,12 +97,12 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.16 }}
-            className="absolute end-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-ink-line bg-ink-2/95 shadow-2xl backdrop-blur-xl"
+            className="absolute end-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-ink-line bg-ink-2 shadow-2xl"
           >
             <header className="flex items-center justify-between border-b border-ink-line/70 px-4 py-3">
               <p className="text-sm font-bold">Notifications</p>
               {unread > 0 && (
-                <button onClick={readAll} className="text-xs font-bold text-aq-light hover:underline">
+                <button onClick={readAll} className="-my-2 min-h-10 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">
                   Mark all read
                 </button>
               )}
@@ -197,7 +197,7 @@ function AdminApp() {
     <nav data-tour="admin-nav" className="flex flex-1 flex-col gap-5 overflow-y-auto [@media(max-height:860px)]:gap-3">
       {groups.map((g) => (
         <div key={g}>
-          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-mute/70">{g}</p>
+          <p className="mb-1.5 px-3 text-[12px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-mute">{g}</p>
           <div className="space-y-0.5">
             {TABS.filter((t) => t.group === g).map((t) => {
               const Icon = t.icon;
@@ -208,12 +208,12 @@ function AdminApp() {
                   key={t.id}
                   data-tour={`nav-${t.id}`}
                   onClick={() => go(t.id)}
-                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 text-sm font-semibold transition ${on ? "bg-aq/15 text-white" : "text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white"}`}
+                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold transition ${on ? "bg-aq/15 text-white" : "text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white"}`}
                 >
                   {on && <motion.span layoutId="admin-nav" className="absolute inset-y-2 start-0 w-1 rounded-full bg-aq" />}
                   <Icon size={17} className={on ? "text-aq-light" : ""} />
                   <span className="flex-1 text-start">{t.label}</span>
-                  {n > 0 && <span className="rounded-md bg-aq px-1.5 py-0.5 text-[10px] font-bold tabular-nums">{n}</span>}
+                  {n > 0 && <span className="rounded-md bg-aq-strong text-white px-1.5 py-0.5 text-[12px] sm:text-[10px] font-bold tabular-nums">{n}</span>}
                 </button>
               );
             })}
@@ -225,10 +225,10 @@ function AdminApp() {
 
   const sidebarFooter = (
     <div className="space-y-1 border-t border-ink-line/70 pt-4 [@media(max-height:860px)]:pt-2">
-      <a href="/" target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+      <a href="/" target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
         <ExternalLink size={17} /> View site
       </a>
-      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
         <LogOut size={17} /> Log out
       </button>
     </div>
@@ -240,7 +240,7 @@ function AdminApp() {
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col gap-6 [@media(max-height:860px)]:gap-4 border-e border-ink-line bg-ink-2/50 p-4 lg:flex">
         <div className="px-2 pt-1">
           <Logo size={30} />
-          <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-mute">Admin · all sites</p>
+          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-mute">Admin · all sites</p>
         </div>
         {nav}
         {sidebarFooter}
@@ -260,7 +260,7 @@ function AdminApp() {
             >
               <div className="flex items-center justify-between px-2 pt-1">
                 <Logo size={28} />
-                <button data-tour="admin-menu-close" onClick={() => setDrawer(false)} className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-white/5" aria-label="Close menu">
+                <button data-tour="admin-menu-close" onClick={() => setDrawer(false)} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-white/5" aria-label="Close menu">
                   <X size={18} />
                 </button>
               </div>
@@ -272,16 +272,16 @@ function AdminApp() {
       </AnimatePresence>
 
       <header className="sticky top-0 z-20 border-b border-ink-line/70 bg-ink/85 backdrop-blur-md">
-        <div className="flex h-16 items-center gap-3 px-4 sm:px-8">
+        <div className="flex h-16 items-center gap-2 px-4 sm:gap-3 sm:px-8">
           <button data-tour="admin-menu-button" onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" aria-label="Open menu">
             <Menu size={18} />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-extrabold leading-tight sm:text-xl">{current.label}</h1>
+            <h1 className="truncate text-lg font-extrabold leading-tight sm:text-xl max-[359px]:text-[15px]">{current.label}</h1>
             <p className="hidden truncate text-xs text-mute sm:block">{current.sub}</p>
           </div>
           <button
-            data-tour-start
+            data-tour-start=""
             className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border border-ink-line bg-white/5 px-2.5 text-sm font-semibold hover:border-aq/60 sm:px-3"
             aria-label="Take a tour"
             title="Take a tour"

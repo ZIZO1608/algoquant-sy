@@ -48,7 +48,7 @@ export function Services() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="flex-1 text-sm text-mute">Add new services to the AI site. They show on their page after the built-in ones, and you can tell subscribers about them.</p>
+        <p className="basis-full text-sm text-mute sm:flex-1 sm:basis-0">Add new services to the AI site. They show on their page after the built-in ones, and you can tell subscribers about them.</p>
         <button data-tour="services-add" className="btn-primary px-4 py-2.5" onClick={() => setEdit({ ...emptyService, sort: (list?.length ?? 0) + 1 })}>
           <Plus size={16} /> Add service
         </button>
@@ -71,21 +71,21 @@ export function Services() {
               {list
                 .filter((s) => s.category === c.id)
                 .map((s) => (
-                  <li key={s.id} className={`flex items-center gap-3 px-5 py-3 ${s.visible ? "" : "opacity-60"}`}>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">
+                  <li key={s.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 sm:flex-nowrap ${s.visible ? "" : "opacity-60"}`}>
+                    <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                      <p className="font-semibold sm:truncate">
                         {s.title_en || s.title_ar}
-                        {s.title_ar && s.title_en && <span className="ms-2 text-sm font-normal text-mute" dir="rtl">{s.title_ar}</span>}
+                        {s.title_ar && s.title_en && <span className="text-sm font-normal text-mute max-sm:block max-sm:text-left sm:ml-2" dir="rtl">{s.title_ar}</span>}
                       </p>
-                      <p className="truncate text-xs text-mute">{[s.price_en && `From ${s.price_en}`, s.desc_en || s.desc_ar].filter(Boolean).join(" · ") || "No description yet."}</p>
+                      <p className="line-clamp-2 text-xs text-mute sm:block sm:truncate">{[s.price_en && `From ${s.price_en}`, s.desc_en || s.desc_ar].filter(Boolean).join(" · ") || "No description yet."}</p>
                     </div>
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-mute">
+                    <label className="me-auto inline-flex min-h-10 cursor-pointer sm:me-0 sm:min-h-0 items-center gap-2 text-xs font-semibold text-mute">
                       <input type="checkbox" checked={!!s.visible} onChange={() => toggle(s)} className="h-4 w-4 accent-[#089bfb]" /> Show
                     </label>
-                    <button className="grid h-9 w-9 place-items-center rounded-lg text-aq-light hover:bg-aq/10" onClick={() => setEdit({ ...s, visible: !!s.visible })} aria-label="Edit">
+                    <button className="grid h-10 w-10 place-items-center rounded-lg text-aq-light sm:h-9 sm:w-9 hover:bg-aq/10" onClick={() => setEdit({ ...s, visible: !!s.visible })} aria-label="Edit">
                       <Pencil size={16} />
                     </button>
-                    <button className="grid h-9 w-9 place-items-center rounded-lg text-mute hover:bg-rose-500/10 hover:text-rose-300" onClick={() => del(s)} aria-label="Delete">
+                    <button className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-rose-500/10 hover:text-rose-300" onClick={() => del(s)} aria-label="Delete">
                       <Trash2 size={16} />
                     </button>
                   </li>
