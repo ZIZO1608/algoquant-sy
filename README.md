@@ -108,6 +108,31 @@ Other edits (typos, images, order) never ask. The window warns you if that site 
 
 The keys that sign push messages (VAPID) are created on first start and kept in the database, so keep `/data` on a volume. To pin your own, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`). Changing keys means everyone has to turn notifications on again.
 
+## Instagram agent
+
+Answers direct messages on Instagram through ManyChat, using the same OpenRouter key as Algo. Everything is under **Admin → Instagram**.
+
+How a message travels: ManyChat's External Request → `POST /api/manychat/webhook` (saved, answered at once) → a short wait so several quick messages get one reply → `server/ig-brain.mjs` writes and checks the reply → a draft for you, or sent through `server/manychat.mjs`.
+
+**Connect it once**
+1. The site must be deployed on its https address, with an OpenRouter key (Settings → AI key) and a ManyChat plan that has External Request and the API.
+2. ManyChat → Settings → API → generate a token. Paste it in **Instagram → Setup**; it is checked and stored encrypted.
+3. In ManyChat, open the Instagram **Default Reply** (run every time) and add Action → **External Request**: `POST`, the address and the `X-AlgoQuant-Secret` header shown in Setup, Body → **Add Full Contact Data**. Remove any other text reply from that flow, then set it live.
+4. Write your common questions and allowed prices in Setup, and test them under **Try it** (nothing is sent).
+5. Send a message from another Instagram account. Setup shows when it arrived, and the draft shows up under Chats.
+6. Stay on **Drafts** until the replies are good, then switch to **Automatic**.
+
+**What it does by itself**
+- Never sends an amount, percentage or link that isn't in your prices or facts, nor a promise of profit. Such a reply is rewritten once, then the chat goes to a person.
+- Hands over to a person (alert + pause in that chat) for complaints, payments, negotiation, or when asked. The pause ends by itself (24 hours by default) or with **Resume**.
+- Adds customers who give a phone number to **Leads**.
+- OpenRouter trouble: tries again after 10 s, 1 min and 5 min, then alerts you. ManyChat timeouts are never sent twice; you get an alert to check the chat.
+- The queue is in the database, so a deploy in the middle loses no message.
+
+Replies typed in the Instagram app may not be visible to ManyChat or to this server, so press **Pause** on a chat before answering it there. Photos and voice notes can't be read; the agent asks for text.
+
+Tests: `npm test`.
+
 ## Search engines and AI assistants
 
 The app is built with JavaScript, but the server also writes each page as plain HTML, so search engines, AI assistants (ChatGPT, Claude, Perplexity) and link previews (WhatsApp, Facebook, X) can read it:

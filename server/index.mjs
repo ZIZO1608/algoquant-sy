@@ -31,6 +31,7 @@ import { addSubmissionAdminRoutes, addSubmissionRoutes } from "./submissions.mjs
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
 import { addCatalogAdminRoutes, publicIndicators } from "./catalog.mjs";
 import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion } from "./ai.mjs";
+import { addInstagram, igWaiting, startInstagram } from "./instagram.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -661,6 +662,7 @@ const admin = new Hono();
 admin.use("*", requireAdmin);
 admin.get("/me", (c) => c.json({ ok: true }));
 addAiAdminRoutes(admin, { audit, model: aiModel });
+addInstagram(app, admin, { audit, model: aiModel, limited, ipOf });
 addSignalAdminRoutes(admin, { audit, clean });
 addBriefAdminRoutes(admin, { audit, clean });
 addMt5AdminRoutes(admin);
@@ -713,6 +715,7 @@ admin.get("/summary", (c) =>
   c.json({
     newLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'").get().n,
     unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
+    igWaiting: igWaiting(),
     newSubmissions: db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE status = 'new'").get().n,
   }),
 );
@@ -1264,5 +1267,6 @@ startSignals();
 startAlerts();
 startBriefs({ model: aiModel, allowed: aiCallAllowed });
 startLeadReminders();
+startInstagram(aiModel);
 startIndexing(publicConfig);
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

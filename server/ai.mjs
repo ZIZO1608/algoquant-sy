@@ -15,13 +15,13 @@ import { db, getSettings, setSetting } from "./db.mjs";
 const ENV_KEY = process.env.OPENROUTER_API_KEY || "";
 const box = createHash("sha256").update(`openrouter-key:${process.env.SESSION_SECRET || "dev-secret-change-me"}`).digest();
 
-function seal(plain) {
+export function seal(plain) {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", box, iv);
   const enc = Buffer.concat([c.update(plain, "utf8"), c.final()]);
   return ["v1", iv.toString("base64"), c.getAuthTag().toString("base64"), enc.toString("base64")].join(".");
 }
-function unseal(sealed) {
+export function unseal(sealed) {
   try {
     const [v, iv, tag, enc] = sealed.split(".");
     if (v !== "v1") return "";

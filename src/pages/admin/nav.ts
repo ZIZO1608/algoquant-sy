@@ -1,11 +1,12 @@
-import { BarChart3, Bell, Bot, Code2, DollarSign, FlaskConical, History, Inbox, LineChart, Mail, MessageSquare, Settings, Sparkles, Target, type LucideIcon } from "lucide-react";
+import { AtSign, BarChart3, Bell, Bot, Code2, DollarSign, FlaskConical, History, Inbox, LineChart, Mail, MessageSquare, Settings, Sparkles, Target, type LucideIcon } from "lucide-react";
 
-export type TabId = "overview" | "leads" | "chats" | "submissions" | "opportunities" | "market" | "catalog" | "bots" | "services" | "prices" | "email" | "notifications" | "settings" | "activity";
+export type TabId = "overview" | "leads" | "chats" | "instagram" | "submissions" | "opportunities" | "market" | "catalog" | "bots" | "services" | "prices" | "email" | "notifications" | "settings" | "activity";
 
 export const TABS: { id: TabId; label: string; sub: string; icon: LucideIcon; group: string }[] = [
   { id: "overview", label: "Overview", sub: "Traffic, leads and conversions across all sites", icon: BarChart3, group: "Insights" },
   { id: "leads", label: "Leads", sub: "Quote requests and contact messages", icon: Inbox, group: "Sales" },
   { id: "chats", label: "Algo chats", sub: "Every conversation with the Algo guide", icon: MessageSquare, group: "Sales" },
+  { id: "instagram", label: "Instagram", sub: "The agent that answers Instagram messages through ManyChat", icon: AtSign, group: "Sales" },
   { id: "submissions", label: "Developers & ideas", sub: "Bots and ideas people send: review, offer, agreement and sales", icon: Code2, group: "Trading site" },
   { id: "bots", label: "Bots", sub: "Bot Vault on the trading site", icon: Bot, group: "Trading site" },
   { id: "opportunities", label: "Opportunities", sub: "Setups shown on the trading site, with how they ended", icon: Target, group: "Trading site" },

@@ -7,7 +7,8 @@
     "dev": "concurrently -k -n web,api \"vite\" \"node --watch server/index.mjs\"",
     "build": "tsc -b && vite build && vite build --ssr src/seo/render.ts --outDir dist-seo && node scripts/compress.mjs",
     "start": "node server/index.mjs",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test": "node --test server/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
