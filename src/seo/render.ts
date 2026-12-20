@@ -5,8 +5,10 @@ import { agents, core, launch, reach, serviceGroups, socialPoints, steps, type I
 import { realProjects } from "../content/projects";
 import { faq, journey, orbexSteps, partnerPoints, riskLine } from "../content/trading";
 import { INDICATORS, INSTRUMENTS, studyNote } from "../content/indicators";
+import { LEGAL_UPDATED, privacySections, termsSections } from "../content/legal";
 import { l, type L, type Lang } from "../lib/i18n";
 import { PAGES, pageMeta, type SeoSite } from "./pages";
+import { privateTitle } from "./titles";
 
 export type SeoBot = {
   id: number;
@@ -28,6 +30,7 @@ export type SeoConfig = {
   bots: SeoBot[];
   prices: Record<string, { value_en: string; value_ar: string }>;
   services: SeoService[];
+  legal?: { entity: string; law: string };
 };
 /** origins: where each site lives, e.g. { ai: "https://ai.algoquant-sy.com", trading: "https://trading.algoquant-sy.com" } */
 export type SeoInput = { site: SeoSite; path: string; lang: Lang; origins: Record<SeoSite, string>; cfg: SeoConfig };
@@ -186,6 +189,17 @@ function tradingSections(path: string, cfg: SeoConfig, lang: Lang): string {
         ? "خدمات Orbex ممكن ما تكون متاحة بكل الدول. Orbex بتتحقّق من الأهلية وقت التسجيل."
         : "Orbex services may not be available in every country. Orbex checks eligibility during registration.",
     )}</p></section>${risk}`;
+  if (path === "/opportunities")
+    return (
+      `<section><h2>${esc(lang === "ar" ? "الأسواق اللي منفحصها" : "Markets we check")}</h2><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>` +
+      `<section><h2>${esc(lang === "ar" ? "كيف بتطلع الفرصة" : "How an opportunity appears")}</h2><p>${esc(t(studyNote))}</p></section>` +
+      risk
+    );
+  if (path === "/insights") return `<section><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>${risk}`;
+  if (path === "/terms" || path === "/privacy") {
+    const who = { entity: cfg.legal?.entity ?? "", law: cfg.legal?.law ?? "", email: cfg.email };
+    return `<p>${LEGAL_UPDATED}</p>${(path === "/terms" ? termsSections(who) : privacySections(who)).map((s) => `<section><h2>${esc(t(s.h))}</h2>${s.p.map((p) => `<p>${esc(t(p))}</p>`).join("")}</section>`).join("")}`;
+  }
   if (path === "/risk")
     return `<section>${faq.map((f) => `<h2>${esc(t(f.q))}</h2><p>${esc(t(f.a))}</p>`).join("")}</section>`;
   return "";
@@ -313,12 +327,14 @@ export type SeoPage = { status: 200 | 404; lang: Lang; dir: "ltr" | "rtl"; head:
 export function renderPage(input: SeoInput): SeoPage {
   const { site, lang, origins } = input;
   const known = pageMeta(site, input.path);
+  // a visitor's own page (desk, MetaTrader link, a developer's bot): it exists, but search engines stay out
+  const own = !known && site === "trading" ? privateTitle(input.path) : null;
   // unknown addresses show the home page in the app, but tell search engines they don't exist
   const path = known ? (input.path.length > 1 ? input.path.replace(/\/+$/, "") : "/") : "/";
   const meta = known ?? PAGES[site]["/"];
   const origin = origins[site];
   const url = `${origin}${href(path, lang)}`;
-  const title = tr(meta.title, lang);
+  const title = tr(own ?? meta.title, lang);
   const desc = tr(meta.desc, lang);
   // bump v= when a share image changes, so WhatsApp, Facebook and X fetch the new one
   const image = `${origin}/og/${site}.png?v=2`;
@@ -362,7 +378,7 @@ export function renderPage(input: SeoInput): SeoPage {
     `${origin}${href(path, lang === "ar" ? "en" : "ar")}`,
   )}">${lang === "ar" ? "English" : "العربية"}</a></p></footer>
 </div>`;
-  return { status: known ? 200 : 404, lang, dir: lang === "ar" ? "rtl" : "ltr", head, body };
+  return { status: known || own ? 200 : 404, lang, dir: lang === "ar" ? "rtl" : "ltr", head, body };
 }
 
 /** Every public address of a site, in both languages, for IndexNow. */

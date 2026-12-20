@@ -6,7 +6,7 @@ import { PushPrompt, type PushDraft } from "./push";
 
 const emptyBot = {
   name: "", platform: "MQL5", market: "", desc_en: "", desc_ar: "", file_url: "", image_url: "", visible: true, sort: 0,
-  profit_pct: "", win_rate: "", max_dd: "", results_period: "",
+  profit_pct: "", win_rate: "", max_dd: "", results_period: "", developer: "", price: "",
 };
 /** Numbers come back as null when empty; the form works with strings. */
 const toForm = (b: Json) => ({ ...b, visible: !!b.visible, profit_pct: b.profit_pct ?? "", win_rate: b.win_rate ?? "", max_dd: b.max_dd ?? "", results_period: b.results_period ?? "" });
@@ -144,6 +144,12 @@ export function Bots() {
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Price" hint="Empty or “Free”: people download it. With a price, the card shows an Order button and the download link stays private.">
+                <input className="input" maxLength={60} value={edit.price ?? ""} onChange={set("price")} placeholder="$99" />
+              </Field>
+              <Field label="Developer" hint="Shown as “By …”. Empty for your own bots.">
+                <input className="input" maxLength={120} value={edit.developer ?? ""} onChange={set("developer")} />
+              </Field>
               <Field label="Download link" hint=".ex4 / .ex5 file or a page. Empty hides the download button.">
                 <input className="input" dir="ltr" value={edit.file_url} onChange={set("file_url")} placeholder="https://…" />
               </Field>

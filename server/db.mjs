@@ -227,6 +227,15 @@ seedSetting.run("market_daily_max", "3");
 // Most OpenRouter calls a day for Algo chat and the demo together (see aiCallAllowed in index.mjs).
 seedSetting.run("ai_daily_cap", "400");
 seedSetting.run("session_epoch", "1");
+// Sections of the trading site. The MetaTrader link stays off until its connector was tried on a demo account.
+for (const f of ["opportunities", "insights", "submissions"]) seedSetting.run(`feature_${f}`, "1");
+seedSetting.run("feature_mt5", "0");
+seedSetting.run("opps_mode", "review");
+seedSetting.run("brief_mode", "review");
+// The first version published both by itself. Switched once to "wait for approval"; a later choice in Settings stays.
+if (db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('review_first', '1')").run().changes)
+  db.prepare("UPDATE settings SET value = 'review' WHERE key IN ('opps_mode', 'brief_mode')").run();
+seedSetting.run("notify_submission", "1");
 
 export function getSettings() {
   return Object.fromEntries(db.prepare("SELECT key, value FROM settings").all().map((r) => [r.key, r.value]));

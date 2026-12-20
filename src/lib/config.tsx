@@ -13,6 +13,11 @@ export type Bot = {
   win_rate: number | null;
   max_dd: number | null;
   results_period: string;
+  /** who made it, when it came from an outside developer */
+  developer: string;
+  price: string;
+  /** sold by message; its file link is never public */
+  paid: boolean;
   created_at: string;
 };
 /** A service added from the admin. Its price is in `prices` under svc_<id>. */
@@ -28,6 +33,8 @@ export type Service = {
   created_at: string;
 };
 export type Price = { key: string; value_en: string; value_ar: string };
+/** An indicator the team added from the admin. */
+export type CatalogIndicator = { id: number; name_en: string; name_ar: string; desc_en: string; desc_ar: string; source: string; market: string; platform: string; link_url: string; image_url: string };
 export type PublicConfig = {
   whatsapp: string;
   email: string;
@@ -36,6 +43,9 @@ export type PublicConfig = {
   bots: Bot[];
   prices: Record<string, Price>;
   services: Service[];
+  indicators: CatalogIndicator[];
+  features: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean };
+  legal: { entity: string; law: string };
 };
 
 const fallback: PublicConfig = {
@@ -46,6 +56,9 @@ const fallback: PublicConfig = {
   bots: [],
   prices: {},
   services: [],
+  indicators: [],
+  features: { opportunities: true, insights: true, submissions: true, mt5: false },
+  legal: { entity: "", law: "" },
 };
 
 const Ctx = createContext<PublicConfig>(fallback);

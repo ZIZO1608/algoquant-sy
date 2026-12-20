@@ -5,6 +5,7 @@ import { currentSubscription, deviceLabel, pushState, subscribe, type PushState 
 import type { Site } from "../lib/site";
 import { TOPICS } from "../lib/topics";
 import { track } from "../lib/track";
+import { linkPush } from "../lib/my";
 
 const FLAG = "aq_push_visitor";
 const flag = () => {
@@ -101,6 +102,8 @@ export function NotifyButton({ site }: { site: Site }) {
       setFlag(true);
       setState("on");
       track(site, "push_optin");
+      // personal alerts from the desk reach this device too
+      if (site === "trading") void linkPush();
     } catch {
       setErr(t(l("Couldn't turn on notifications. Check your browser settings and try again.", "ما زبط تفعيل الإشعارات. شيك على إعدادات المتصفح وجرّب كمان مرة.")));
       setState(await pushState(() => flag()));

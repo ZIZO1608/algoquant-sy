@@ -22,7 +22,7 @@ function DeviceAlerts() {
   const refresh = useCallback(async () => {
     const [st, s] = await Promise.all([api<Json>("/push/status"), api<Json>("/settings")]);
     setStatus(st);
-    setPrefs({ notify_lead: s.notify_lead !== "0", notify_chat: s.notify_chat !== "0", notify_stale: s.notify_stale !== "0" });
+    setPrefs({ notify_lead: s.notify_lead !== "0", notify_chat: s.notify_chat !== "0", notify_submission: s.notify_submission !== "0", notify_stale: s.notify_stale !== "0" });
     setState(await pushState(isRegistered));
   }, [isRegistered]);
   useEffect(() => {
@@ -115,6 +115,7 @@ function DeviceAlerts() {
           {prefs && (
             <div className="space-y-4 border-t border-ink-line/70 pt-5">
               <Toggle checked={prefs.notify_lead} onChange={(v) => setPref("notify_lead", v)} label="New leads" hint="Quote requests and contact form messages." />
+              <Toggle checked={prefs.notify_submission} onChange={(v) => setPref("notify_submission", v)} label="Developers and bot ideas" hint="A new bot or idea, a developer's message, and a signed agreement." />
               <Toggle checked={prefs.notify_chat} onChange={(v) => setPref("notify_chat", v)} label="New Algo chats" hint="When a visitor starts a conversation with the Algo guide." />
               <Toggle
                 checked={prefs.notify_stale}
@@ -284,6 +285,7 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
 }
 
 const KIND: Record<string, { label: string; tone: string }> = {
+  opportunity: { label: "Opportunity", tone: "border-emerald-400/40 text-emerald-300" },
   manual: { label: "Manual", tone: "border-ink-line text-mute" },
   suggested: { label: "Approved", tone: "border-aq/40 text-aq-light" },
   auto: { label: "Automatic", tone: "border-emerald-400/40 text-emerald-300" },

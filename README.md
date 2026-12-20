@@ -64,6 +64,17 @@ Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ 
 - **Settings:** Orbex link, contact details, AI model and the daily limit for AI replies, database backup download, "Sign out of all devices"
 - **Activity log:** sign-ins (including failed attempts) and every change made in the admin
 
+### Trading site sections
+
+Switched on and off under **Settings → Trading site sections**.
+
+- **Opportunities** (`server/signals.mjs`): every hour the server checks 11 markets. When several indicator settings that made money in the yearly study agree, it publishes an entry, stop and target with the reasons, then follows how it ends. By default a new one waits for approval in the admin (you get an alert), and so does each new market text; **Settings** can switch either to publish by itself. You can also add your own.
+- **Market view** (`server/brief.mjs`): a short text per market, twice a day, from real prices, the tested indicators and your notes. The server writes every number and direction itself; the AI (OpenRouter key) only adds a sentence or two from your notes, and a sentence with a number that isn't in the notes is dropped.
+- **Developers & ideas** (`server/submissions.mjs`): visitors suggest bots and vote; developers send a bot, and each gets a private page. You test it, talk about the share, send the offer, sign the agreement and record sales. Offers stay off until the legal name and governing law are set under **Settings → Legal**. The legal texts (`server/agreement.mjs`, `src/content/legal.ts`) are drafts: **have a lawyer read them**.
+- **My desk** (`server/profile.mjs`): favourites, alerts and messages, without an account. It's tied to the browser through a cookie.
+- **Extra indicators** (`server/catalog.mjs`): indicators added by hand, from Orbex or your own.
+- **Accept on MetaTrader 5** (`server/mt5.mjs`, `mt5/AlgoQuantConnector.mq5`): **off by default**. The visitor runs our Expert Advisor in their own MetaTrader with a link key; no trading password ever reaches the site. Before switching it on: compile the file in MetaEditor, test it on a demo account, host the `.ex5` and paste its link in Settings.
+
 ## Notifications
 
 Built on standard Web Push, so no app store and no extra service.

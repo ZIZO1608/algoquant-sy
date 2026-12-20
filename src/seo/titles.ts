@@ -13,6 +13,11 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
   trading: {
     "/": l("AlgoQuant Trading · Live markets & MetaTrader bots", "AlgoQuant للتداول · أسواق مباشرة وبوتات MetaTrader"),
     "/indicators": l("Best indicator settings tested: MA, MACD, RSI · AlgoQuant", "أفضل إعدادات المؤشرات مدروسة: الموفينج، الماكدي، RSI · AlgoQuant"),
+    "/opportunities": l("Trading opportunities with reasons, stop & target · AlgoQuant", "فرص التداول مع الأسباب والوقف والهدف · AlgoQuant"),
+    "/insights": l("Market view today: gold, forex, oil & crypto · AlgoQuant", "فهم السوق اليوم: الذهب والعملات والنفط والكريبتو · AlgoQuant"),
+    "/submit": l("Suggest a bot or sell your own · AlgoQuant", "اقترح بوت أو بيع البوت تبعك · AlgoQuant"),
+    "/terms": l("Terms and conditions · AlgoQuant", "الشروط والأحكام · AlgoQuant"),
+    "/privacy": l("Privacy policy · AlgoQuant", "سياسة الخصوصية · AlgoQuant"),
     "/markets": l("Live markets: gold, forex & crypto charts · AlgoQuant", "الأسواق مباشرة: الذهب والعملات والكريبتو · AlgoQuant"),
     "/bots": l("Bot Vault: MetaTrader bots for MT4 & MT5 · AlgoQuant", "Bot Vault: بوتات MetaTrader لـ MT4 و MT5 · AlgoQuant"),
     "/orbex": l("Open an Orbex trading account in 4 steps · AlgoQuant", "افتح حساب تداول على Orbex بـ 4 خطوات · AlgoQuant"),
@@ -20,7 +25,15 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
   },
 };
 
+/** Pages that belong to one visitor. They work, but stay out of search engines, the sitemap and the page list. */
+const PRIVATE: Record<string, L> = {
+  "/my": l("My desk · AlgoQuant", "مساحتي · AlgoQuant"),
+  "/connect": l("Connect MetaTrader 5 · AlgoQuant", "اربط MetaTrader 5 · AlgoQuant"),
+  "/submit/t": l("My bot · AlgoQuant", "البوت تبعي · AlgoQuant"),
+};
+export const privateTitle = (path: string): L | null => PRIVATE[path.startsWith("/submit/t/") ? "/submit/t" : path.length > 1 ? path.replace(/\/+$/, "") : path] ?? null;
+
 export const pageTitle = (site: "ai" | "trading", path: string): L => {
   const p = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  return TITLES[site][p] ?? TITLES[site]["/"];
+  return TITLES[site][p] ?? (site === "trading" ? privateTitle(p) : null) ?? TITLES[site]["/"];
 };

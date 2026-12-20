@@ -10,7 +10,7 @@ const now = () => new Date().toISOString();
 
 // ---------- topics ----------
 export const TOPICS = {
-  trading: ["bots", "results", "market"],
+  trading: ["opportunities", "bots", "results", "market"],
   ai: ["services", "prices"],
 };
 export const siteOfTopic = (topic) => Object.keys(TOPICS).find((s) => TOPICS[s].includes(topic)) || null;

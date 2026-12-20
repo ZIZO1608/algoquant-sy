@@ -106,6 +106,32 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       ),
       crumb: l("Indicators", "المؤشرات"),
     },
+    "/opportunities": {
+      title: TITLES.trading["/opportunities"],
+      desc: l(
+        "Buy and sell setups on gold, forex, oil, indices and crypto, checked every hour, with the reasons, stop, target and past results.",
+        "فرص شراء وبيع على الذهب والعملات والنفط والمؤشرات والكريبتو، منفحصها كل ساعة، مع الأسباب والوقف والهدف والنتائج السابقة.",
+      ),
+      h1: l("Opportunities right now", "الفرص الموجودة هلق"),
+      lead: l(
+        "Every hour we check 11 markets. When several indicators that made money over the last year give the same signal, it shows here with its reasons, its stop and its target.",
+        "كل ساعة منفحص 11 سوق. لما كذا مؤشر ربحان خلال آخر سنة يعطوا نفس الإشارة، بتنزل الفرصة هون مع أسبابها ووقفها وهدفها.",
+      ),
+      crumb: l("Opportunities", "قائمة الفرص"),
+    },
+    "/insights": {
+      title: TITLES.trading["/insights"],
+      desc: l(
+        "Where gold, EUR/USD, oil, indices and Bitcoin are leaning today, in plain words, from real prices and tested indicators.",
+        "وين مايل الذهب واليورو والنفط والمؤشرات والبيتكوين اليوم، بكلام بسيط، من أسعار حقيقية ومؤشرات مختبرة.",
+      ),
+      h1: l("Understand the market today", "افهم السوق اليوم"),
+      lead: l(
+        "Forex, metals, oil, indices and crypto in plain words, updated twice a day. The numbers come from real prices and tested indicators.",
+        "العملات والمعادن والنفط والمؤشرات والكريبتو بكلام بسيط، مرتين باليوم. الأرقام من أسعار حقيقية ومؤشرات مختبرة.",
+      ),
+      crumb: l("Market view", "فهم السوق"),
+    },
     "/markets": {
       title: TITLES.trading["/markets"],
       desc: l(
@@ -128,6 +154,33 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
         "Expert Advisors لـ MT4 و MT5، مُختبرة ومُجمّعة قبل النشر. شغّلها على حساب MetaTrader تبعك على Orbex.",
       ),
       crumb: l("Bot Vault", "البوتات"),
+    },
+    "/submit": {
+      title: TITLES.trading["/submit"],
+      desc: l(
+        "Suggest a MetaTrader bot and vote for ideas, or sell your own Expert Advisor: we test it, agree on your share and you follow every sale.",
+        "اقترح بوت MetaTrader وصوّت عالأفكار، أو بيع الإكسبرت تبعك: منختبره، منتّفق على حصتك، وبتتابع كل بيعة.",
+      ),
+      h1: l("Have an idea for a bot? Or built one?", "عندك فكرة بوت؟ أو بنيت واحد؟"),
+      lead: l(
+        "Suggest a bot and others vote for it. Or sell your own here: we test it, agree on your share, and you follow every sale.",
+        "اقترح بوت والناس بتصوّت عليه. أو بيع البوت تبعك عنا: منختبره، منتّفق على حصتك، وبتتابع كل بيعة.",
+      ),
+      crumb: l("Suggest or sell a bot", "اقترح أو بيع بوت"),
+    },
+    "/terms": {
+      title: TITLES.trading["/terms"],
+      desc: l("The terms for using the AlgoQuant trading site: risk, bots, developer submissions, electronic signatures and our responsibility.", "شروط استخدام موقع AlgoQuant للتداول: المخاطر، البوتات، بوتات المطوّرين، التوقيع الإلكتروني، ومسؤوليتنا."),
+      h1: l("Terms and conditions", "الشروط والأحكام"),
+      lead: l("The agreement between you and AlgoQuant when you use the trading site.", "الاتفاق بينك وبين AlgoQuant عند استخدام موقع التداول."),
+      crumb: l("Terms", "الشروط"),
+    },
+    "/privacy": {
+      title: TITLES.trading["/privacy"],
+      desc: l("What the AlgoQuant trading site stores about you, why, for how long, who else handles it, and how to have it deleted.", "ماذا يخزّن موقع AlgoQuant للتداول عنك، ولماذا، ولأي مدة، ومن يعالجه غيرنا، وكيف تطلب حذفه."),
+      h1: l("Privacy policy", "سياسة الخصوصية"),
+      lead: l("You can use the site without an account. We don't sell your data and never ask for trading passwords.", "يمكنك استخدام الموقع دون حساب. لا نبيع بياناتك ولا نطلب كلمات مرور التداول أبداً."),
+      crumb: l("Privacy", "الخصوصية"),
     },
     "/orbex": {
       title: TITLES.trading["/orbex"],

@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
 import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Magnetic, SplitWords } from "../../components/motion";
+import { Magnetic } from "../../components/motion";
+import { SearchBar } from "../../components/Search";
+import { Words } from "../../components/ui";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
 import { orbexLink } from "../../lib/track";
@@ -387,13 +389,14 @@ export function MarketHero({ badge }: { badge?: ReactNode }) {
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-6">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("Live prices", "أسعار مباشرة"))}
           </motion.span>
-          <SplitWords text={t(l("Watch live prices. *Trade when you're ready.*", "تابع الأسعار مباشرة. *وتداول لما تكون جاهز.*"))} className="h-display mb-5 max-w-3xl" delay={0.1} />
+          <h1 className="h-display mb-5 max-w-3xl"><Words load delay={80} text={t(l("Watch live prices. Trade when you're ready.", "تابع الأسعار مباشرة. وتداول لما تكون جاهز."))} /></h1>
           <GlowText as="p" className="lead mb-7 max-w-xl" delay={0.9} text={t(
               l(
                 "That chart is live. Hover it, switch markets, then trade with our partner Orbex when you're ready.",
                 "هالشارت مباشر. مرّق عليه، بدّل السوق، وتداول مع شريكنا Orbex لما تكون جاهز.",
               ),
             )} />
+          <div className="rise pointer-events-auto mb-5 max-w-xl" style={{ "--i": 5 } as CSSProperties}><SearchBar /></div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="flex flex-wrap gap-3">
             <Magnetic>
               <Link to="/markets" className="btn-primary px-6 py-3.5">

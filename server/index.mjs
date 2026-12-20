@@ -24,6 +24,12 @@ import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
 import { addMarketRoutes, startMetals } from "./market.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
+import { addSignalAdminRoutes, addSignalRoutes, onSignals, startSignals } from "./signals.mjs";
+import { addProfileRoutes, checkSignalAlerts, startAlerts } from "./profile.mjs";
+import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
+import { addSubmissionAdminRoutes, addSubmissionRoutes } from "./submissions.mjs";
+import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
+import { addCatalogAdminRoutes, publicIndicators } from "./catalog.mjs";
 import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion } from "./ai.mjs";
 import { addInstagram, igWaiting, startInstagram } from "./instagram.mjs";
 
@@ -198,14 +204,24 @@ addMarketRoutes(app, (c) => limited(`market:${ipOf(c)}`, 30, 60_000));
 // indicator study results (server/indicators.mjs); a visitor browsing markets and trade lists stays far below this
 addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000));
 
+// the visitor's saved desk, opportunities, market view, developer submissions and the MetaTrader link
+const roomy = (name, n) => (c) => limited(`${name}:${ipOf(c)}`, n, 60_000);
+addProfileRoutes(app, { tooMany: roomy("my", 120) });
+addSignalRoutes(app, { tooMany: roomy("opps", 60) });
+addBriefRoutes(app, { tooMany: roomy("insights", 60) });
+addSubmissionRoutes(app, { limited, ipOf, clean });
+addMt5Routes(app, { limited, ipOf, clean });
+
 /** What the public pages need: contact details, bots, prices and added services. Also sent inline with each page. */
 function publicConfig() {
   const s = getSettings();
   const bots = db
     .prepare(
-      "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period, created_at FROM bots WHERE visible = 1 ORDER BY sort, id",
+      "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period, developer, price, created_at FROM bots WHERE visible = 1 ORDER BY sort, id",
     )
-    .all();
+    .all()
+    // a bot with a price is sold by message: its file link stays with the team
+    .map((b) => (b.price && !/^(free|مجان|\$?\s*0(\.0+)?\s*\$?$)/i.test(b.price.trim()) ? { ...b, file_url: "", paid: true } : { ...b, paid: false }));
   const prices = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
   const services = db
     .prepare("SELECT id, category, title_en, title_ar, tag_en, tag_ar, desc_en, desc_ar, created_at FROM services WHERE visible = 1 ORDER BY sort, id")
@@ -221,6 +237,9 @@ function publicConfig() {
     bots,
     prices,
     services,
+    indicators: publicIndicators(),
+    features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1" },
+    legal: { entity: s.legal_entity || "", law: s.legal_law || "" },
   };
 }
 app.get("/api/public/config", (c) => c.json(publicConfig()));
@@ -417,7 +436,7 @@ app.post("/api/chat", async (c) => {
   }
 
   const res = await streamCompletion({
-    messages: [{ role: "system", content: buildSystemPrompt({ site, lang }) }, ...history],
+    messages: [{ role: "system", content: buildSystemPrompt({ site, lang, market: site === "trading" ? marketContext() : "" }) }, ...history],
     maxTokens: 600,
     temperature: 0.5,
     onDone: (full) => insert.run(sessionId, site, "assistant", full, now()),
@@ -644,6 +663,27 @@ admin.use("*", requireAdmin);
 admin.get("/me", (c) => c.json({ ok: true }));
 addAiAdminRoutes(admin, { audit, model: aiModel });
 addInstagram(app, admin, { audit, model: aiModel, limited, ipOf });
+addSignalAdminRoutes(admin, { audit, clean });
+addBriefAdminRoutes(admin, { audit, clean });
+addMt5AdminRoutes(admin);
+addCatalogAdminRoutes(admin, { audit, clean, isHttpsUrl, isSitePath });
+addSubmissionAdminRoutes(admin, {
+  audit,
+  clean,
+  // hidden until the admin adds the file link and switches it on, which is also when visitors are told about it
+  publish: (b) =>
+    Number(
+      db
+        .prepare(
+          `INSERT INTO bots (name, platform, market, desc_en, desc_ar, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, developer, price, created_at)
+           VALUES (?, ?, ?, ?, ?, 0, 99, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          b.name, b.platform, b.market, b.lang === "en" ? b.description.slice(0, 1500) : "", b.lang === "ar" ? b.description.slice(0, 1500) : "",
+          optNum(b.tests.profit), optNum(b.tests.win), optNum(b.tests.dd), clean(b.tests.period, 40), b.tests.profit != null ? now() : null, b.developer, b.price, now(),
+        ).lastInsertRowid,
+    ),
+});
 // Ends every admin session, this one included.
 admin.post("/logout-all", (c) => {
   setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
@@ -676,6 +716,7 @@ admin.get("/summary", (c) =>
     newLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'").get().n,
     unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
     igWaiting: igWaiting(),
+    newSubmissions: db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE status = 'new'").get().n,
   }),
 );
 
@@ -685,6 +726,8 @@ const SETTING_KEYS = [
   "google_site_verification", "bing_site_verification",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
   "ai_daily_cap", "ai_questions_per_bot", "ai_questions_scope",
+  "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "mt5_download_url",
+  "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission",
 ];
 admin.get("/settings", (c) => {
   const s = getSettings();
@@ -702,6 +745,7 @@ admin.put("/settings", async (c) => {
   const orbex = toHttps(clean(String(b.orbex_referral_url ?? ""), 1000));
   if ("orbex_referral_url" in b) b.orbex_referral_url = orbex;
   if (orbex && !isHttpsUrl(orbex)) return c.json({ error: "The Orbex referral link must start with https://" }, 400);
+  if (b.mt5_download_url && !isHttpsUrl(String(b.mt5_download_url).trim())) return c.json({ error: "The connector download link must start with https://" }, 400);
   if ("ai_daily_cap" in b && !/^\d{1,6}$/.test(String(b.ai_daily_cap).trim())) return c.json({ error: "The daily AI limit must be a whole number (0 turns the AI off)." }, 400);
   if ("ai_questions_per_bot" in b && String(b.ai_questions_per_bot).trim() !== "" && !/^\d{1,3}$/.test(String(b.ai_questions_per_bot).trim()))
     return c.json({ error: "Questions per bot must be a whole number (0 means no limit)." }, 400);
@@ -736,6 +780,8 @@ const botFields = (b) => ({
   win_rate: optNum(b.win_rate),
   max_dd: optNum(b.max_dd),
   results_period: clean(b.results_period, 40),
+  developer: clean(b.developer, 120),
+  price: clean(b.price, 60),
 });
 const RESULT_KEYS = ["profit_pct", "win_rate", "max_dd", "results_period"];
 /** The file and image links show on the public Bot Vault. */
@@ -750,8 +796,8 @@ admin.post("/bots", async (c) => {
   if (botUrlError(f)) return c.json({ error: botUrlError(f) }, 400);
   const r = db
     .prepare(
-      `INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, created_at)
-       VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @profit_pct, @win_rate, @max_dd, @results_period, @results_at, @created_at)`,
+      `INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, developer, price, created_at)
+       VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @profit_pct, @win_rate, @max_dd, @results_period, @results_at, @developer, @price, @created_at)`,
     )
     .run({ ...f, results_at: f.profit_pct != null ? now() : null, created_at: now() });
   audit(c, "bot.create", f.name);
@@ -769,7 +815,7 @@ admin.put("/bots/:id", async (c) => {
   const resultsChanged = RESULT_KEYS.some((k) => (old[k] ?? null) !== (f[k] ?? null) && !(k === "results_period" && !old[k] && !f[k]));
   db.prepare(
     `UPDATE bots SET name=@name, platform=@platform, market=@market, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url,
-       visible=@visible, sort=@sort, profit_pct=@profit_pct, win_rate=@win_rate, max_dd=@max_dd, results_period=@results_period, results_at=@results_at WHERE id=@id`,
+       visible=@visible, sort=@sort, profit_pct=@profit_pct, win_rate=@win_rate, max_dd=@max_dd, results_period=@results_period, results_at=@results_at, developer=@developer, price=@price WHERE id=@id`,
   ).run({ ...f, results_at: resultsChanged ? now() : old.results_at, id });
   audit(c, "bot.update", f.name);
   if (f.visible || old.visible) pagesChanged("trading", ["/bots"]);
@@ -1216,6 +1262,10 @@ startBackups();
 startMetals();
 startMarketWatch();
 startIndicatorStudy();
+onSignals(checkSignalAlerts);
+startSignals();
+startAlerts();
+startBriefs({ model: aiModel, allowed: aiCallAllowed });
 startLeadReminders();
 startInstagram(aiModel);
 startIndexing(publicConfig);

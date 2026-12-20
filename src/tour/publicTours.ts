@@ -141,7 +141,7 @@ export const publicTours: TourDefinition[] = [
         title: { en: "Ask Algo", ar: "اسأل Algo" },
         text: {
           en: "Not sure where to start? Ask our assistant about the bots, the indicators or opening an account.",
-          ar: "مش عارف من وين تبلّش؟ اسأل مساعدنا عن البوتات أو المؤشرات أو فتح الحساب.",
+          ar: "مو عارف من وين تبلّش؟ اسأل مساعدنا عن البوتات أو المؤشرات أو فتح الحساب.",
         },
       },
       {
@@ -160,6 +160,51 @@ export const publicTours: TourDefinition[] = [
         text: {
           en: "Trading with leverage can lose money fast, and no bot guarantees profit. The answers here explain why.",
           ar: "التداول بالرافعة ممكن يخسّرك بسرعة، وما في بوت بيضمن ربح. هون الأجوبة بتشرح ليش.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-tools",
+    when: onTrading,
+    path: "/opportunities",
+    title: { en: "Opportunities, market view and my desk", ar: "الفرص، فهم السوق، ومساحتي" },
+    description: { en: "Find a setup, understand it and follow it", ar: "لاقي فرصة، افهمها، وتابعها" },
+    steps: [
+      {
+        target: '[data-tour="opp-card"]',
+        optional: true, // some hours have no opportunity
+        title: { en: "An opportunity and its reasons", ar: "الفرصة وأسبابها" },
+        text: {
+          en: "Red is the stop, green is the way to the target, and the white dot is the price now. Open the line below to see which indicators agree.",
+          ar: "الأحمر هو الوقف، والأخضر الطريق للهدف، والنقطة البيضا السعر هلق. افتح السطر تحت لتشوف أي مؤشرات متفقة.",
+        },
+      },
+      {
+        path: "/insights",
+        target: '[data-tour="brief"]',
+        optional: true,
+        title: { en: "The market in plain words", ar: "السوق بكلام بسيط" },
+        text: {
+          en: "Updated twice a day from real prices. Press “Ask Algo about it” to ask in your own words.",
+          ar: "بيتحدّث مرتين باليوم من أسعار حقيقية. اضغط «اسأل Algo عنه» واسأل بكلامك.",
+        },
+      },
+      {
+        path: "/submit",
+        target: '[data-tour="submit-kind"]',
+        title: { en: "Suggest a bot, or sell yours", ar: "اقترح بوت، أو بيع تبعك" },
+        text: {
+          en: "Anyone can send an idea. Developers get a private page with our test, their share, the agreement and every sale.",
+          ar: "أي حدا فيه يبعت فكرة. والمطوّر بياخد صفحة خاصة فيها اختبارنا وحصته والاتفاقية وكل بيعة.",
+        },
+      },
+      {
+        path: "/my",
+        title: { en: "Your desk", ar: "مساحتك" },
+        text: {
+          en: "Everything you star, your alerts and your messages are here. No account needed.",
+          ar: "كل شي حطيتله نجمة، وتنبيهاتك ورسائلك هون. وبدون حساب.",
         },
       },
     ],
