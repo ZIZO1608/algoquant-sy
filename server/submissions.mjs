@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { bodyLimit } from "hono/body-limit";
 import { db, getSettings } from "./db.mjs";
 import { buildAgreement } from "./agreement.mjs";
-import { isEmail, mailEnabled, sendCustomEmail } from "./mail.mjs";
+import { isEmail, mailEnabled, sendCustomEmail, teamAddress } from "./mail.mjs";
 import { checkAssertion, newChallenge } from "./passkey.mjs";
 import { profileOf } from "./profile.mjs";
 import { notifyAdmin } from "./push.mjs";
@@ -130,6 +130,18 @@ function mailDev(s, subject, text) {
     recipients: [{ email: s.email, name: s.name }], subject: ar ? subject.ar : subject.en, lang: ar ? "ar" : "en", template: "",
     body: `${ar ? text.ar : text.en}\n\n${ar ? "صفحتك الخاصة (لا تشارك الرابط مع حدا):" : "Your private page (don't share this link):"}\nhttps://trading.${root}/submit/t/${s.token}${ar ? "?lang=ar" : ""}`,
   });
+}
+
+const site = () => `https://trading.${process.env.ROOT_DOMAIN || "algoquant-sy.com"}`;
+const usd = (c) => `$${(c / 100).toFixed(2)}`;
+/** The signed agreement as a page the developer can keep or print. */
+const copyLink = (s) => `${site()}/api/submissions/${s.token}/agreement`;
+
+/** A short email to the team inbox, in English, with a link to the submission in the admin. */
+function mailTeam(subject, text, id) {
+  const to = teamAddress();
+  if (!mailEnabled || !isEmail(to)) return;
+  sendCustomEmail({ recipients: [{ email: to, name: "" }], subject, lang: "en", template: "", body: `${text}\n\n${site()}/admin?tab=submissions&sub=${id}` });
 }
 
 // emailed codes: submission id -> { code, hash, email, tries, exp }
@@ -259,6 +271,23 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
     });
     if (kind === "bot")
       mailDev({ ...s, id }, { en: `We received ${s.title}`, ar: `وصلنا ${s.title}` }, { en: "Thank you. Our team will review your bot, test it and answer you on your private page.", ar: "شكراً إلك. فريقنا رح يراجع البوت ويختبره ويرد عليك بصفحتك الخاصة." });
+    else if (mailEnabled && isEmail(s.email)) {
+      const ar = s.lang !== "en";
+      sendCustomEmail({
+        recipients: [{ email: s.email, name: s.name }], lang: ar ? "ar" : "en", template: "",
+        subject: ar ? `وصلتنا فكرتك: ${s.title}` : `We got your idea: ${s.title}`,
+        body: ar
+          ? `شكراً إلك. منقرا كل فكرة، ولما نوافق عليها بتنزل بقائمة الأفكار وبيقدر الناس يصوّتوا عليها.\n\n${site()}/submit?lang=ar`
+          : `Thank you. We read every idea. Once we approve it, it appears in the ideas list and people can vote for it.\n\n${site()}/submit`,
+      });
+    }
+    mailTeam(
+      kind === "bot" ? `New bot from a developer: ${s.title}` : `New bot idea: ${s.title}`,
+      [`From: ${s.name}`, s.email && `Email: ${s.email}`, s.phone && `Phone: ${s.phone}`, s.market && `Market: ${s.market}`, kind === "bot" && s.wants_share != null && `Wants ${s.wants_share}% of each sale`, "", s.description.slice(0, 600)]
+        .filter((x) => typeof x === "string")
+        .join("\n"),
+      id,
+    );
     return c.json({ ok: true, token: kind === "bot" ? s.token : null });
   });
 
@@ -282,6 +311,7 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
     if (!text) return c.json({ error: "missing" }, 400);
     say(s.id, "dev", text);
     notifyAdmin({ type: "submission", title: `${s.name} wrote about ${s.title}`, body: text.slice(0, 140), link: `/admin?tab=submissions&sub=${s.id}` });
+    mailTeam(`${s.name} wrote about ${s.title}`, text, s.id);
     return c.json(portalView(s, langQ(c)));
   });
 
@@ -347,6 +377,11 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
     if (!done) return c.json({ error: "not_ready" }, 409);
     codes.delete(s.id);
     notifyAdmin({ type: "submission", title: `${name} signed the agreement for ${s.title}`, body: `Developer share ${s.offer_share}%. Add your signature to complete it.`, link: `/admin?tab=submissions&sub=${s.id}` });
+    mailTeam(`${name} signed the agreement for ${s.title}`, `Developer share: ${s.offer_share}%. Add AlgoQuant's signature in the admin to complete it.`, s.id);
+    mailDev(s, { en: `You signed the agreement for ${s.title}`, ar: `وقّعت اتفاقية ${s.title}` }, {
+      en: `Thank you. We received your signature. Your copy of the agreement:\n${copyLink(s)}\n\nWe'll email you again once AlgoQuant has signed too.`,
+      ar: `شكراً إلك، وصلنا توقيعك. نسختك من الاتفاقية:\n${copyLink(s)}\n\nرح نبعتلك إيميل تاني لما توقّع AlgoQuant كمان.`,
+    });
     return c.json(portalView(byId(s.id), langQ(c)));
   });
   app.get("/api/submissions/:token/agreement", (c) => {
@@ -421,6 +456,7 @@ export function addSubmissionAdminRoutes(admin, { audit, clean, publish }) {
       setStatus(s.id, b.status);
       if (s.kind === "bot") {
         say(s.id, "system", b.status);
+        if (b.status === "testing") mailDev(s, { en: `We're testing ${s.title}`, ar: `عم نختبر ${s.title}` }, { en: "Your bot passed the first review and is being tested now. We'll write to you with the results.", ar: "بوتك عدّى المراجعة الأولى وعم ينختبر هلق. رح نكتبلك بالنتايج." });
         if (b.status === "rejected") mailDev(s, { en: `About ${s.title}`, ar: `بخصوص ${s.title}` }, { en: "We won't be listing this bot for now. You'll find our note on your private page.", ar: "ما رح نعرض هالبوت حالياً. بتلاقي ملاحظتنا بصفحتك الخاصة." });
       }
       audit(c, "submission.status", `${s.title}: ${s.status} → ${b.status}`);
@@ -462,6 +498,11 @@ export function addSubmissionAdminRoutes(admin, { audit, clean, publish }) {
     if (!name) return c.json({ error: "Write your full name." }, 400);
     db.prepare("UPDATE agreements SET team_name = ?, team_signed_at = ? WHERE id = ? AND team_signed_at IS NULL").run(name, now(), a.id);
     say(a.submission_id, "system", "countersigned");
+    const sub = byId(a.submission_id);
+    mailDev(sub, { en: `The agreement for ${sub.title} is complete`, ar: `اتفاقية ${sub.title} صارت كاملة` }, {
+      en: `AlgoQuant signed too. The agreement is complete. Your copy with both signatures:\n${copyLink(sub)}\n\nNext we add your bot to the site.`,
+      ar: `AlgoQuant وقّعت كمان، والاتفاقية صارت كاملة. نسختك بالتوقيعين:\n${copyLink(sub)}\n\nالخطوة الجاية منضيف بوتك عالموقع.`,
+    });
     audit(c, "agreement.countersign", `#${a.id} by ${name}`);
     return c.json(detail(byId(a.submission_id)));
   });
@@ -491,6 +532,11 @@ export function addSubmissionAdminRoutes(admin, { audit, clean, publish }) {
     // the share is the one that was signed, not whatever the offer field says now
     db.prepare("INSERT INTO bot_sales (submission_id, net_cents, dev_cents, note, sold_on, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(s.id, net, Math.round((net * a.share) / 100), clean(b.note, 120), day, now());
     audit(c, "sale.create", `${s.title}: $${(net / 100).toFixed(2)}`);
+    const dev = usd(Math.round((net * a.share) / 100));
+    mailDev(s, { en: `New sale: ${s.title}`, ar: `بيعة جديدة: ${s.title}` }, {
+      en: `${s.title} was sold on ${day}. Net: ${usd(net)}. Your share (${a.share}%): ${dev}. It is paid within 15 days after the end of the month.`,
+      ar: `انباع ${s.title} بتاريخ ${day}. الصافي: ${usd(net)}. حصتك (${a.share}%): ${dev}. بتندفع خلال 15 يوم من نهاية الشهر.`,
+    });
     return c.json(detail(s));
   });
   admin.patch("/sales/:id", async (c) => {
@@ -498,6 +544,8 @@ export function addSubmissionAdminRoutes(admin, { audit, clean, publish }) {
     if (!row) return c.json({ error: "not found" }, 404);
     const paid = (await json(c)).paid === true;
     db.prepare("UPDATE bot_sales SET paid_at = ? WHERE id = ?").run(paid ? now() : null, row.id);
+    const sub = paid && !row.paid_at ? byId(row.submission_id) : null;
+    if (sub) mailDev(sub, { en: `We paid your share for ${sub.title}`, ar: `دفعنالك حصتك من ${sub.title}` }, { en: `Your share of ${usd(row.dev_cents)} for the sale on ${row.sold_on} is marked as paid.`, ar: `حصتك ${usd(row.dev_cents)} من بيعة ${row.sold_on} انعلّمت إنها اندفعت.` });
     audit(c, paid ? "sale.paid" : "sale.unpaid", `#${row.id}`);
     return c.json(detail(byId(row.submission_id)));
   });
