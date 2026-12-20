@@ -65,7 +65,7 @@ const UA = "Mozilla/5.0 (compatible; AlgoQuant/1.0)";
 const HOUR = 3600_000;
 
 /** Bars from Yahoo: { t, o, h, l, c } arrays, oldest first, only complete bars with all four prices. */
-async function yahoo(symbol, interval, range, stepMs) {
+export async function yahoo(symbol, interval, range, stepMs) {
   let last;
   for (const host of ["query1", "query2"]) {
     try {
@@ -99,7 +99,7 @@ async function yahoo(symbol, interval, range, stepMs) {
 }
 
 /** 1-hour bars into 4-hour bars on fixed UTC blocks (00, 04, 08 …); a block that is not over yet is left out. */
-function toH4(b) {
+export function toH4(b) {
   const out = { t: [], o: [], h: [], l: [], c: [] };
   const block = 4 * HOUR;
   for (let i = 0; i < b.t.length; i++) {
@@ -123,7 +123,7 @@ function toH4(b) {
 
 // ---------- indicator math (NaN until there is enough data) ----------
 
-function sma(x, n) {
+export function sma(x, n) {
   const out = new Array(x.length).fill(NaN);
   let sum = 0;
   let count = 0;
@@ -162,7 +162,7 @@ function ema(x, n) {
 }
 
 /** RSI with Wilder's smoothing. */
-function rsi(c, n) {
+export function rsi(c, n) {
   const out = new Array(c.length).fill(NaN);
   let gain = 0;
   let loss = 0;
@@ -201,7 +201,7 @@ const crossDown = (a, b, i) => a[i - 1] >= b[i - 1] && a[i] < b[i];
  * Signals for one setting: +1 buy, -1 sell, 0 nothing, decided on the close of bar i.
  * @returns {Int8Array}
  */
-function signals(ind, p, b) {
+export function signals(ind, p, b) {
   const { h, l, c } = b;
   const n = c.length;
   const s = new Int8Array(n);
@@ -454,7 +454,7 @@ export function studyStatus() {
   };
 }
 
-function summaryOf(symbol) {
+export function summaryOf(symbol) {
   if (cache.has(symbol)) return cache.get(symbol);
   const rows = db.prepare("SELECT tf, summary, updated_at FROM indicator_study WHERE symbol = ?").all(symbol);
   if (!rows.length) return null;

@@ -1,0 +1,268 @@
+import { ArrowRight, Bell, Check, ChevronDown, Clock, Zap } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Fav } from "../../components/Fav";
+import { PageHero, SectionHead } from "../../components/ui";
+import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
+import { useConfig } from "../../lib/config";
+import { l, useI18n, type L } from "../../lib/i18n";
+import { play } from "../../lib/sound";
+import { orbexLink, track } from "../../lib/track";
+import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, Side, tone, useApi } from "./bits";
+
+type Reason = { ind: string; k: number; label: string; trades: number; wins: number; net: number; pf: number | null };
+export type Opportunity = {
+  id: number; source: "auto" | "admin"; symbol: string; tf: Tf; side: 1 | -1; entry: number; stop: number; target: number;
+  reasons: Reason[]; agree: number; total: number; note_en: string; note_ar: string;
+  status: "open" | "target" | "stop" | "expired" | "closed"; openedAt: string; expiresAt: string; closedAt: string | null; closePrice: number | null; result: number | null; last: number | null;
+};
+export type Opportunities = { open: Opportunity[]; past: Opportunity[]; record: { n: number; target: number; stop: number; wins: number; net: number }; updatedAt: string | null };
+
+const OUTCOME: Record<string, L> = {
+  target: l("Reached the target", "وصلت الهدف"),
+  stop: l("Hit the stop", "ضربت الوقف"),
+  expired: l("Time ran out", "خلص وقتها"),
+  closed: l("Closed by our team", "سكّرها فريقنا"),
+};
+const ACCEPT_ERROR: Record<string, L> = {
+  no_link: l("Connect your MetaTrader 5 first.", "اربط MetaTrader 5 أول."),
+  offline: l("Your connector is offline. Open MetaTrader 5 on your computer and try again.", "برنامج الربط مو شغّال. افتح MetaTrader 5 على جهازك وجرّب مرة تانية."),
+  over: l("This opportunity is already over.", "هالفرصة خلصت."),
+  moved: l("The price has moved too far from the entry. We didn't send it.", "السعر ابتعد كتير عن سعر الدخول. ما بعتناها."),
+  already: l("You already accepted this one.", "إنت قبلت هالفرصة من قبل."),
+  no_price: l("We can't read the live price right now, so nothing was sent.", "ما عم نقدر نقرا السعر المباشر هلق، فما انبعت شي."),
+};
+
+/** Stop on the left, target on the right, and where the price is between them. */
+function Levels({ o }: { o: Opportunity }) {
+  const { t } = useI18n();
+  const at = (v: number) => Math.min(100, Math.max(0, ((v - o.stop) / (o.target - o.stop)) * 100));
+  const entry = at(o.entry);
+  const now = o.last == null ? null : at(o.last);
+  const cell = (label: L, v: number, c: string, align: string) => (
+    <div className={align}>
+      <dt className="text-xs text-mute">{t(label)}</dt>
+      <dd className={`num text-sm font-bold ${c}`}>{fmtPx(v)}</dd>
+    </div>
+  );
+  return (
+    <div dir="ltr">
+      <div className="relative h-2 rounded-full bg-white/10">
+        <div className="absolute inset-y-0 left-0 rounded-l-full bg-rose-400/50" style={{ width: `${entry}%` }} />
+        <div className="absolute inset-y-0 right-0 rounded-r-full bg-emerald-400/50" style={{ width: `${100 - entry}%` }} />
+        <span className="absolute -inset-y-1 w-0.5 bg-white/80" style={{ left: `${entry}%` }} />
+        {now != null && <span className="lvl-dot absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-2 bg-white" style={{ left: `${now}%`, "--from": `${entry}%` } as CSSProperties} />}
+      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2">
+        {cell(l("Stop", "الوقف"), o.stop, "text-rose-300", "text-start")}
+        {cell(l("Entry", "الدخول"), o.entry, "text-white", "text-center")}
+        {cell(l("Target", "الهدف"), o.target, "text-emerald-300", "text-end")}
+      </dl>
+    </div>
+  );
+}
+
+export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean }) {
+  const { t, lang } = useI18n();
+  const { features } = useConfig();
+  const [why, setWhy] = useState(false);
+  const [ask, setAsk] = useState<"" | "alert" | "accept">("");
+  const note = lang === "ar" ? o.note_ar || o.note_en : o.note_en || o.note_ar;
+  const name = t(marketName(o.symbol));
+  return (
+    <article id={`o${o.id}`} data-tour={tour ? "opp-card" : undefined} className="card card-hover flex scroll-mt-24 flex-col p-5">
+      <div className="mb-4 flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-lg font-bold">{name}</h3>
+            <Side side={o.side} />
+            <span className="chip">{t(TF_LABEL[o.tf])}</span>
+          </div>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-mute">
+            <Clock size={13} aria-hidden /> {fmtWhen(o.openedAt, lang)}
+          </p>
+        </div>
+        <Fav kind="opportunity" id={o.id} name={`${name} ${o.side === 1 ? t(l("buy", "شراء")) : t(l("sell", "بيع"))}`} className="-me-2 -mt-2" />
+      </div>
+      <Levels o={o} />
+      {o.last != null && (
+        <p className="mt-3 text-sm text-mute">
+          {t(l("Last price", "آخر سعر"))}{" "}
+          <bdi dir="ltr" className="num text-white">{fmtPx(o.last)}</bdi>{" "}
+          <bdi dir="ltr" className={`num ${tone(o.side * (o.last / o.entry - 1))}`}>({pct(o.side * (o.last / o.entry - 1) * 100)})</bdi>
+        </p>
+      )}
+      {note && <p className="mt-3 text-sm leading-relaxed text-[#c4d4ea]">{note}</p>}
+      {o.reasons.length > 0 && (
+        <div className="mt-4 border-t border-ink-line pt-2">
+          <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className="flex min-h-[44px] w-full items-center justify-between gap-2 text-start text-sm font-semibold">
+            <span>{t(l(`${o.agree} of ${o.total} tested indicators agree`, `${o.agree} من ${o.total} مؤشرات مختبرة متفقين`))}</span>
+            <ChevronDown size={16} className={`shrink-0 text-mute transition-transform ${why ? "rotate-180" : ""}`} />
+          </button>
+          {why && (
+            <ul className="animate-fade-in space-y-2 pb-1 pt-1 text-sm">
+              {o.reasons.map((r) => (
+                <li key={`${r.ind}${r.k}`} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 text-[#c4d4ea]">{t(INDICATORS.find((i) => i.id === r.ind)?.name ?? l(r.ind, r.ind))} <bdi dir="ltr" className="text-mute">{r.label}</bdi></span>
+                  <span className="shrink-0 text-xs text-mute">
+                    {t(l(`${r.wins} of ${r.trades} won this year`, `ربح ${r.wins} من ${r.trades} خلال سنة`))} <bdi dir="ltr" className={`num ${tone(r.net)}`}>{pct(r.net, 1)}</bdi>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <div className="mt-auto flex gap-2 pt-4">
+        {features.mt5 ? (
+          <button type="button" onClick={() => setAsk("accept")} className="btn-primary min-w-0 flex-1 px-3"><Zap size={16} /> {t(l("Accept", "اقبل الفرصة"))}</button>
+        ) : (
+          <a {...orbexLink("trading", `/opportunities/${o.symbol}`)} className="btn-primary min-w-0 flex-1 px-3">{t(l("Trade on Orbex", "تداول على Orbex"))}</a>
+        )}
+        <button type="button" onClick={() => setAsk("alert")} className="btn-ghost px-3"><Bell size={16} /> {t(l("Alert", "نبّهني"))}</button>
+      </div>
+      {ask === "alert" && <AlertDialog symbol={o.symbol} last={o.last} onClose={() => setAsk("")} />}
+      {ask === "accept" && <Accept o={o} onClose={() => setAsk("")} />}
+    </article>
+  );
+}
+
+type Mt5 = { link: { account: string; riskPct: number; demo: boolean | null; online: boolean; balance: number | null; currency: string } | null };
+
+/** The last look before an order goes to MetaTrader: which account, how much is at risk. */
+function Accept({ o, onClose }: { o: Opportunity; onClose: () => void }) {
+  const { t } = useI18n();
+  const { data } = useApi<Mt5>("/api/my/mt5");
+  const [state, setState] = useState("");
+  const link = data?.link;
+  const send = async () => {
+    setState("busy");
+    const r = await fetch("/api/my/mt5/accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId: o.id }) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (r?.ok) play("success");
+    track("trading", "opportunity_accept", "/opportunities", { id: o.id, ok: Boolean(r?.ok) });
+    setState(r?.ok ? "sent" : j?.error || "error");
+  };
+  const row = (k: string, v: string, c = "") => (
+    <div className="flex justify-between gap-4 border-b border-ink-line py-2.5 text-sm"><dt className="text-mute">{k}</dt><dd className={`font-semibold ${c}`} dir="ltr">{v}</dd></div>
+  );
+  return (
+    <Dialog title={`${t(marketName(o.symbol))} · ${o.side === 1 ? t(l("Buy", "شراء")) : t(l("Sell", "بيع"))}`} onClose={onClose}>
+      {state === "sent" ? (
+        <>
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-[#c4d4ea]"><Check size={18} className="mt-0.5 shrink-0 text-emerald-300" /> {t(l("Sent to your MetaTrader. You'll get a message when the trade opens, or if MetaTrader refuses it.", "انبعتت لـ MetaTrader تبعك. رح توصلك رسالة لما تنفتح الصفقة، أو إذا MetaTrader رفضها."))}</p>
+          <Link to="/connect" className="btn-primary mt-5 w-full">{t(l("Follow my orders", "تابع أوامري"))}</Link>
+        </>
+      ) : !data ? (
+        <div className="h-24 animate-pulse rounded-xl bg-white/5" />
+      ) : !link ? (
+        <>
+          <p className="text-sm leading-relaxed text-[#c4d4ea]">{t(l("Connect your MetaTrader 5 once, then accepting an opportunity opens it on your account. We never ask for your password.", "اربط MetaTrader 5 مرة وحدة، وبعدها قبول الفرصة بيفتحها بحسابك. ما منطلب كلمة السر أبداً."))}</p>
+          <Link to="/connect" className="btn-primary mt-5 w-full">{t(l("Connect MetaTrader 5", "اربط MetaTrader 5"))}</Link>
+        </>
+      ) : (
+        <>
+          <dl>
+            {row(t(l("Account", "الحساب")), `${link.account}${link.demo ? " · Demo" : link.demo === false ? " · Real" : ""}`, link.demo === false ? "text-amber-300" : "")}
+            {row(t(l("At risk if it hits the stop", "المخاطرة إذا ضرب الوقف")), `${link.riskPct}%${link.balance ? ` ≈ ${fmtPx((link.balance * link.riskPct) / 100)} ${link.currency}` : ""}`)}
+            {row(t(l("Stop / Target", "الوقف / الهدف")), `${fmtPx(o.stop)} / ${fmtPx(o.target)}`)}
+          </dl>
+          <p className="mt-3 text-xs leading-relaxed text-mute">{t(l("This opens a trade at the market price. The decision and the result are yours.", "هالشي بيفتح صفقة بسعر السوق. القرار والنتيجة عليك."))}</p>
+          {state && state !== "busy" && <p role="alert" className="mt-3 text-sm text-rose-300">{t(ACCEPT_ERROR[state] ?? LOAD_FAILED)}</p>}
+          <button type="button" disabled={state === "busy"} onClick={send} className="btn-primary mt-5 w-full"><Zap size={16} /> {t(l("Open it on my account", "افتحها بحسابي"))}</button>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+export default function OpportunitiesPage() {
+  const { t, lang } = useI18n();
+  const { data, failed } = useApi<Opportunities>("/api/opportunities", 60_000);
+  const [group, setGroup] = useState("all");
+  const [alert, setAlert] = useState(false);
+  const { hash } = useLocation();
+  // a notification opens /opportunities#o12: the cards arrive after the page, so scroll once they are there
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [ready, hash]);
+  const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()].filter((g) => data?.open.some((o) => INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === g.en));
+  const open = data?.open.filter((o) => group === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === group) ?? [];
+  const r = data?.record;
+  return (
+    <>
+      <PageHero
+        title={l("Opportunities right now", "الفرص الموجودة هلق")}
+        lead={l(
+          "Every hour we check 11 markets. When several indicators that made money over the last year give the same signal, it shows here with its reasons, its stop and its target.",
+          "كل ساعة منفحص 11 سوق. لما كذا مؤشر ربحان خلال آخر سنة يعطوا نفس الإشارة، بتنزل الفرصة هون مع أسبابها ووقفها وهدفها.",
+        )}
+      >
+        <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me about new ones", "خبرني بالجديد"))}</button>
+      </PageHero>
+      <section className="wrap">
+        {groups.length > 1 && (
+          <div className="mb-5 flex flex-wrap gap-2">
+            {[{ en: "all", ar: "الكل" }, ...groups].map((g) => (
+              <button key={g.en} type="button" aria-pressed={group === g.en} onClick={() => setGroup(g.en)} className={`min-h-[44px] rounded-xl border px-4 text-sm font-bold transition ${group === g.en ? "border-aq bg-aq/15" : "border-ink-line text-mute hover:text-white"}`}>
+                {g.en === "all" ? t(l("All", "الكل")) : t(g)}
+              </button>
+            ))}
+          </div>
+        )}
+        {!data ? (
+          failed ? <Empty title={LOAD_FAILED} /> : <Loading />
+        ) : open.length ? (
+          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{open.map((o, i) => <OpportunityCard key={o.id} o={o} tour={i === 0} />)}</div>
+        ) : (
+          <Empty title={l("No opportunity right now", "ما في فرصة هلق")} text={l("We'd rather show nothing than a weak setup. Save an alert and we'll tell you when one appears.", "أحسن ما نعرض شي ضعيف. احفظ تنبيه ومنخبرك لما تطلع فرصة.")}>
+            <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me", "خبرني"))}</button>
+            <Link to="/insights" className="btn-ghost">{t(l("See the market view", "شوف فهم السوق"))}</Link>
+          </Empty>
+        )}
+        {data?.updatedAt && <p className="mt-4 text-xs text-mute">{t(l("Last check:", "آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
+      </section>
+
+      {r && r.n > 0 && (
+        <section className="wrap mt-20" data-tour="opp-record">
+          <SectionHead title={l("How the past ones ended", "كيف خلصت الفرص السابقة")} lead={l("Every closed opportunity stays here, the losing ones too. Last 90 days.", "كل فرصة مسكّرة بتضل هون، حتى الخسرانة. آخر 90 يوم.")} />
+          <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {([
+              [l("Closed", "مسكّرة"), String(r.n), ""],
+              [l("Reached the target", "وصلت الهدف"), String(r.target), "text-emerald-300"],
+              [l("Hit the stop", "ضربت الوقف"), String(r.stop), "text-rose-300"],
+              [l("Sum of price moves", "مجموع حركة السعر"), pct(r.net), tone(r.net)],
+            ] as [L, string, string][]).map(([k, v, c]) => (
+              <div key={k.en} className="rounded-[14px] border border-ink-line bg-ink-2 p-4"><dt className="text-xs text-mute">{t(k)}</dt><dd dir="ltr" className={`num mt-1 text-xl font-bold rtl:text-right ${c}`}>{v}</dd></div>
+            ))}
+          </dl>
+          <ul className="divide-y divide-ink-line rounded-[14px] border border-ink-line bg-ink-2">
+            {data!.past.map((o) => (
+              <li key={o.id} id={`o${o.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
+                <span className="font-semibold">{t(marketName(o.symbol))}</span>
+                <Side side={o.side} />
+                <span className="text-mute">{t(OUTCOME[o.status])}</span>
+                <span className="ms-auto text-xs text-mute">{o.closedAt && fmtWhen(o.closedAt, lang)}</span>
+                <bdi dir="ltr" className={`num w-20 text-end font-bold ${tone(o.result ?? 0)}`}>{pct(o.result ?? 0)}</bdi>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="wrap mt-10">
+        <div className="rounded-[14px] border border-ink-line bg-ink-2/60 p-5 text-sm leading-relaxed text-mute">
+          {t(
+            l(
+              "These are general signals from tested indicators, not advice for you personally. Prices come from a public feed, so your broker's price can be a little different.",
+              "هي إشارات عامة من مؤشرات مختبرة، مو نصيحة شخصية إلك. الأسعار من مصدر عام، فممكن يختلف سعر الوسيط عندك شوي.",
+            ),
+          )}{" "}
+          <Link to="/indicators" className="inline-flex items-center gap-1 font-semibold text-aq-light">{t(l("How the indicators are tested", "كيف منختبر المؤشرات"))} <ArrowRight size={14} className="rtl:rotate-180" /></Link>
+        </div>
+        <Risk />
+      </section>
+      {alert && <AlertDialog onClose={() => setAlert(false)} />}
+    </>
+  );
+}

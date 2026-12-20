@@ -1,0 +1,241 @@
+// "Understand the market": a short daily read of forex, crypto, metals and indices, in Arabic and English.
+//
+// The numbers come from server/signals.mjs. The admin feeds it notes (news, an opinion, "the Fed speaks today").
+// With an OpenRouter key the model writes the text from those facts and notes only; without one, or when its answer
+// isn't usable, the same page is written from the numbers by plain rules, so it is never empty.
+import { db, getSettings } from "./db.mjs";
+import { INSTRUMENTS } from "./indicators.mjs";
+import { factsOf, opportunitiesView, signalsUpdatedAt } from "./signals.mjs";
+import { openrouterKey } from "./ai.mjs";
+import { notifyAdmin } from "./push.mjs";
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS market_briefs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  body TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('ai', 'rules')),
+  status TEXT NOT NULL CHECK (status IN ('draft', 'published')),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS market_briefs_status ON market_briefs (status, id);
+CREATE TABLE IF NOT EXISTS market_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  text TEXT NOT NULL,
+  until TEXT,
+  created_at TEXT NOT NULL
+);
+`);
+
+const now = () => new Date().toISOString();
+const AR = {
+  XAUUSD: "الذهب", XAGUSD: "الفضة", EURUSD: "يورو/دولار", GBPUSD: "باوند/دولار", USDJPY: "دولار/ين", USOIL: "النفط",
+  US500: "S&P 500", NAS100: "ناسداك 100", US30: "داو جونز", BTCUSD: "البيتكوين", ETHUSD: "الإيثيريوم",
+};
+const EN = {
+  XAUUSD: "Gold", XAGUSD: "Silver", EURUSD: "EUR/USD", GBPUSD: "GBP/USD", USDJPY: "USD/JPY", USOIL: "Oil",
+  US500: "S&P 500", NAS100: "Nasdaq 100", US30: "Dow Jones", BTCUSD: "Bitcoin", ETHUSD: "Ethereum",
+};
+
+export const activeNotes = () => db.prepare("SELECT * FROM market_notes WHERE until IS NULL OR until >= ? ORDER BY id DESC LIMIT 20").all(now().slice(0, 10));
+
+/** up, down or mixed: the trend on the daily chart and what the proven settings say have to agree. */
+export function leaning(f) {
+  const votes = f.buys + f.sells;
+  const share = votes ? f.buys / votes : 0.5;
+  if (f.above50 && share >= 0.6) return "up";
+  if (!f.above50 && share <= 0.4) return "down";
+  return "mixed";
+}
+const n = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: v < 10 ? 4 : 2 });
+const signed = (v) => `${v > 0 ? "+" : ""}${v}%`;
+// keeps the sign and the % in place inside Arabic sentences
+const signedAr = (v) => `\u2066${signed(v)}\u2069`;
+
+function ruleText(f) {
+  const lean = leaning(f);
+  const hot = f.rsi >= 70 ? "hot" : f.rsi <= 30 ? "cold" : "";
+  const en = [
+    `${signed(f.d1)} today, ${signed(f.w1)} this week.`,
+    lean === "up" ? "The bigger trend is up and most tested signals point to buying." : lean === "down" ? "The bigger trend is down and most tested signals point to selling." : "Trend and signals disagree, so waiting is reasonable.",
+    hot === "hot" ? "It has risen a lot already, so a pullback wouldn't be a surprise." : hot === "cold" ? "It has fallen a lot already, so a bounce wouldn't be a surprise." : "",
+  ];
+  const ar = [
+    `${signedAr(f.d1)} اليوم، و${signedAr(f.w1)} هالأسبوع.`,
+    lean === "up" ? "الاتجاه الكبير صاعد ومعظم الإشارات المدروسة مع الشراء." : lean === "down" ? "الاتجاه الكبير هابط ومعظم الإشارات المدروسة مع البيع." : "الاتجاه والإشارات مو متفقين، فالانتظار منطقي.",
+    hot === "hot" ? "طلع كتير، فممكن يصحّح شوي." : hot === "cold" ? "نزل كتير، فممكن يرتد شوي." : "",
+  ];
+  return { en: en.filter(Boolean).join(" "), ar: ar.filter(Boolean).join(" ") };
+}
+
+function rulesBrief(list) {
+  const up = list.filter((f) => leaning(f) === "up");
+  const down = list.filter((f) => leaning(f) === "down");
+  const top = [...list].sort((a, b) => Math.abs(b.d1) - Math.abs(a.d1))[0];
+  const names = (a, m, sep) => a.slice(0, 3).map((f) => m[f.symbol]).join(sep);
+  return {
+    headline: {
+      en: up.length > down.length ? "Buyers have the edge today" : down.length > up.length ? "Sellers have the edge today" : "Markets are split today",
+      ar: up.length > down.length ? "الكفّة اليوم مع المشترين" : down.length > up.length ? "الكفّة اليوم مع البائعين" : "الأسواق منقسمة اليوم",
+    },
+    summary: {
+      en: [`Biggest move: ${EN[top.symbol]}, ${signed(top.d1)}.`, up.length && `Leaning up: ${names(up, EN, ", ")}.`, down.length && `Leaning down: ${names(down, EN, ", ")}.`].filter(Boolean).join(" "),
+      ar: [`أكبر حركة: ${AR[top.symbol]}، ${signedAr(top.d1)}.`, up.length && `مايل للصعود: ${names(up, AR, "، ")}.`, down.length && `مايل للهبوط: ${names(down, AR, "، ")}.`].filter(Boolean).join(" "),
+    },
+    markets: Object.fromEntries(list.map((f) => [f.symbol, ruleText(f)])),
+  };
+}
+
+const SYSTEM = `You write the daily market read for AlgoQuant, a trading education and tools site. Readers are retail traders in Syria and the Levant.
+Use ONLY the facts and the team's notes you are given. Never invent news, numbers, events or causes. If the notes don't explain a move, don't explain it.
+The "leaning" of each market is already decided; explain it, never contradict it. "mixed" means waiting is reasonable.
+You describe the market. Never promise profit, never tell the reader to put money in, never give a position size.
+Arabic: friendly Syrian/Levantine, short sentences (use مو, not مش). English: plain and short.
+Answer with JSON only: {"headline":{"en","ar"},"summary":{"en","ar"},"markets":{"<SYMBOL>":{"en","ar"}}}
+headline: at most 8 words. summary: 2 to 3 sentences. Each market: 1 to 2 sentences, under 220 characters.`;
+
+const str = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : "");
+const pair = (v, max) => {
+  const p = { en: str(v?.en, max), ar: str(v?.ar, max) };
+  return p.en && p.ar ? p : null;
+};
+/** The model's answer in our shape, or null. Markets it left out or got wrong keep the rule-based text. */
+export function parseBrief(text, fallback) {
+  try {
+    const j = JSON.parse(String(text).slice(String(text).indexOf("{"), String(text).lastIndexOf("}") + 1));
+    const headline = pair(j.headline, 90);
+    const summary = pair(j.summary, 700);
+    if (!headline || !summary) return null;
+    return { headline, summary, markets: Object.fromEntries(Object.entries(fallback.markets).map(([s, t]) => [s, pair(j.markets?.[s], 320) ?? t])) };
+  } catch {
+    return null;
+  }
+}
+
+async function aiBrief(list, fallback, { model, allowed }) {
+  const key = openrouterKey();
+  if (!key || !allowed()) return null;
+  const facts = list.map((f) => ({ symbol: f.symbol, name: EN[f.symbol], price: f.last, change_24h: f.d1, change_7d: f.w1, change_30d: f.m1, above_50_day_average: f.above50, above_200_day_average: f.above200, rsi14: f.rsi, tested_signals_buy: f.buys, tested_signals_sell: f.sells, leaning: leaning(f) }));
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "AlgoQuant" },
+    body: JSON.stringify({
+      model: model(), max_tokens: 3500, temperature: 0.3, response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: JSON.stringify({ date: now().slice(0, 10), facts, team_notes: activeNotes().map((x) => x.text) }) },
+      ],
+    }),
+    signal: AbortSignal.timeout(90_000),
+  }).catch(() => null);
+  if (!r?.ok) {
+    console.error("[brief] OpenRouter", r?.status ?? "unreachable");
+    return null;
+  }
+  const j = await r.json().catch(() => null);
+  return parseBrief(j?.choices?.[0]?.message?.content, fallback);
+}
+
+let writing = false;
+let deps = { model: () => "", allowed: () => false };
+/** Writes a new brief. It goes live right away unless the admin chose to read it first. */
+export async function writeBrief() {
+  const list = INSTRUMENTS.map((i) => factsOf(i.id)).filter((f) => f && f.d1 != null && f.w1 != null);
+  if (list.length < 4) return { error: "Not enough market data yet. Try again after the next hourly check." };
+  if (writing) return { error: "A market view is already being written." };
+  writing = true;
+  try {
+    const rules = rulesBrief(list);
+    const ai = await aiBrief(list, rules, deps);
+    const review = getSettings().brief_mode === "review";
+    const id = db.prepare("INSERT INTO market_briefs (body, source, status, created_at) VALUES (?, ?, ?, ?)").run(JSON.stringify(ai ?? rules), ai ? "ai" : "rules", review ? "draft" : "published", now()).lastInsertRowid;
+    if (review) notifyAdmin({ type: "brief", title: "Market view ready to read", body: (ai ?? rules).headline.en, link: "/admin?tab=market" });
+    return { id: Number(id), source: ai ? "ai" : "rules" };
+  } finally {
+    writing = false;
+  }
+}
+
+/** What the page shows: the latest published text with today's numbers next to it. */
+export function briefView() {
+  const b = db.prepare("SELECT * FROM market_briefs WHERE status = 'published' ORDER BY id DESC LIMIT 1").get();
+  const list = INSTRUMENTS.map((i) => factsOf(i.id)).filter(Boolean);
+  return {
+    brief: b ? { ...JSON.parse(b.body), source: b.source, at: b.created_at } : null,
+    markets: list.map((f) => ({ symbol: f.symbol, last: f.last, d1: f.d1, w1: f.w1, m1: f.m1, rsi: f.rsi, atrPct: f.atrPct, hi20: f.hi20, lo20: f.lo20, buys: f.buys, sells: f.sells, leaning: leaning(f) })),
+    updatedAt: signalsUpdatedAt(),
+  };
+}
+
+/** A few lines about today for the Algo chat, so its answers match the pages. */
+export function marketContext() {
+  const s = getSettings();
+  const lines = [];
+  if (s.feature_insights !== "0") {
+    const { brief, markets } = briefView();
+    if (brief) lines.push(`Today's market view (/insights): ${brief.headline.en}. ${brief.summary.en}`);
+    if (markets.length) lines.push(`Leaning now: ${markets.map((m) => `${m.symbol} ${m.leaning} (${signed(m.d1 ?? 0)} 24h)`).join("; ")}`);
+  }
+  if (s.feature_opportunities !== "0") {
+    const open = opportunitiesView().open.slice(0, 12);
+    lines.push(`Open opportunities (/opportunities): ${open.length ? open.map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"} from ${n(o.entry)}, stop ${n(o.stop)}, target ${n(o.target)}`).join("; ") : "none right now"}`);
+  }
+  return lines.join("\n");
+}
+
+export function addBriefRoutes(app, { tooMany }) {
+  app.get("/api/insights", (c) => {
+    if (tooMany(c)) return c.json({ error: "slow down" }, 429);
+    c.header("Cache-Control", "no-store");
+    return c.json(briefView());
+  });
+}
+
+export function addBriefAdminRoutes(admin, { audit, clean }) {
+  admin.get("/brief", (c) =>
+    c.json({ items: db.prepare("SELECT * FROM market_briefs ORDER BY id DESC LIMIT 15").all().map((b) => ({ ...b, body: JSON.parse(b.body) })), notes: activeNotes(), ai: Boolean(openrouterKey()), writing }),
+  );
+  admin.post("/brief/write", async (c) => {
+    const r = await writeBrief();
+    if (r.error) return c.json(r, 400);
+    audit(c, "brief.write", r.source);
+    return c.json(r);
+  });
+  admin.patch("/brief/:id", async (c) => {
+    const row = db.prepare("SELECT * FROM market_briefs WHERE id = ?").get(Number(c.req.param("id")));
+    if (!row) return c.json({ error: "not found" }, 404);
+    const b = await c.req.json().catch(() => ({}));
+    const body = JSON.parse(row.body);
+    for (const k of ["headline", "summary"]) if (b[k]) body[k] = pair(b[k], k === "headline" ? 90 : 700) ?? body[k];
+    db.prepare("UPDATE market_briefs SET body = ?, status = ? WHERE id = ?").run(JSON.stringify(body), b.status === "published" || b.status === "draft" ? b.status : row.status, row.id);
+    audit(c, "brief.update", `#${row.id}`);
+    return c.json({ ok: true });
+  });
+  admin.post("/brief/notes", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const text = clean(b.text, 1000);
+    if (!text) return c.json({ error: "Write the note first." }, 400);
+    const until = /^\d{4}-\d{2}-\d{2}$/.test(b.until || "") ? b.until : null;
+    db.prepare("INSERT INTO market_notes (text, until, created_at) VALUES (?, ?, ?)").run(text, until, now());
+    audit(c, "brief.note", text.slice(0, 80));
+    return c.json({ ok: true });
+  });
+  admin.delete("/brief/notes/:id", (c) => {
+    db.prepare("DELETE FROM market_notes WHERE id = ?").run(Number(c.req.param("id")));
+    return c.json({ ok: true });
+  });
+}
+
+/** Twice a day: before the European session and before the US one (06:00 and 13:00 UTC), and once when there is none. */
+export function startBriefs(d) {
+  deps = d;
+  if (process.env.INDICATOR_STUDY === "off") return;
+  const check = () => {
+    if (getSettings().feature_insights === "0" || !signalsUpdatedAt()) return;
+    const last = Date.parse(db.prepare("SELECT MAX(created_at) AS at FROM market_briefs").get().at || "") || 0;
+    const d0 = new Date().setUTCHours(0, 0, 0, 0);
+    const slots = [d0 - 11 * 3600_000, d0 + 6 * 3600_000, d0 + 13 * 3600_000].filter((t) => t <= Date.now());
+    if (last < slots.at(-1)) writeBrief().catch((e) => console.error("[brief]", e));
+  };
+  setTimeout(check, 150_000).unref();
+  setInterval(check, 10 * 60_000).unref();
+}

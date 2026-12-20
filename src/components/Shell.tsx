@@ -1,13 +1,16 @@
-import { ChevronDown, Compass, Globe, Menu, X } from "lucide-react";
+import { ChevronDown, Compass, Globe, Menu, Search, Star, Volume2, VolumeX, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
 import type { Site } from "../lib/site";
+import { useUnread } from "../lib/my";
+import { setSound, useSound } from "../lib/sound";
 import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
+import { openSearch, SearchDialog } from "./Search";
 import { Logo, OrbexLogoLink } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
@@ -15,7 +18,7 @@ export type NavItem = { to: string; label: L; children?: { to: string; label: L;
 // the tour engine and its text load after the page, in their own chunk
 const PublicTour = lazy(() => import("../tour/PublicTour"));
 
-const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150";
+const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-150";
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
@@ -32,7 +35,7 @@ function LangToggle() {
 }
 
 /** Opens the tour menu (site-tour listens for clicks on [data-tour-start]). In the header from 640px; on phones it sits in the menu. */
-function TourButton({ inMenu = false, onStart }: { inMenu?: boolean; onStart?: () => void }) {
+function TourButton({ inMenu = false, compact = false, onStart }: { inMenu?: boolean; compact?: boolean; onStart?: () => void }) {
   const { t } = useI18n();
   const label = t(l("Take a tour", "جولة تعريفية"));
   if (inMenu)
@@ -44,7 +47,7 @@ function TourButton({ inMenu = false, onStart }: { inMenu?: boolean; onStart?: (
   return (
     <button
       data-tour-start=""
-      className="hidden h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5 sm:inline-flex"
+      className={`hidden h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5 sm:inline-flex${compact ? " lg:hidden" : ""}`}
       aria-label={label}
     >
       <Compass size={16} className="text-mute" aria-hidden />
@@ -52,6 +55,34 @@ function TourButton({ inMenu = false, onStart }: { inMenu?: boolean; onStart?: (
     </button>
   );
 }
+
+const iconBtn = "relative grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#c4d4ea] transition-colors duration-150 hover:bg-white/5 hover:text-white";
+
+/** Trading header: search, and the visitor's desk with a dot when a message is waiting. */
+function DeskTools() {
+  const { t } = useI18n();
+  const unread = useUnread();
+  return (
+    <>
+      <button type="button" data-tour="search-icon" onClick={openSearch} className={iconBtn} aria-label={t(l("Search (Ctrl K)", "بحث (Ctrl K)"))}>
+        <Search size={19} />
+      </button>
+      <Link to="/my" data-tour="desk" className={`${iconBtn} max-sm:hidden`} aria-label={unread ? t(l(`My desk, ${unread} new`, `مساحتي، ${unread} جديد`)) : t(l("My desk", "مساحتي"))}>
+        <Star size={19} />
+        {unread > 0 && <span className="absolute end-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-ink bg-aq" />}
+      </Link>
+    </>
+  );
+}
+const SoundToggle = () => {
+  const { t } = useI18n();
+  const on = useSound();
+  return (
+    <button type="button" aria-pressed={on} onClick={() => setSound(!on)} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[#c4d4ea] hover:text-white">
+      {on ? <Volume2 size={16} className="text-mute" /> : <VolumeX size={16} className="text-mute" />} {on ? t(l("Sounds on", "الأصوات شغّالة")) : t(l("Sounds off", "الأصوات مطفية"))}
+    </button>
+  );
+};
 
 function Dropdown({ item }: { item: NavItem }) {
   const { t } = useI18n();
@@ -102,12 +133,12 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
         </Link>
         {site === "trading" && (
           // "AlgoQuant | Powered by Orbex", the usual partner lockup; on phones it moves into the menu
-          <div className="hidden items-center gap-3 sm:flex">
+          <div className="hidden items-center gap-3 sm:flex lg:max-xl:hidden">
             <span aria-hidden className="h-6 w-px bg-ink-line" />
             <OrbexLogoLink site={site} from="/header-logo" className="h-4" />
           </div>
         )}
-        <nav className="ms-4 hidden flex-1 items-center gap-1 lg:flex">
+        <nav className="ms-1 hidden flex-1 items-center lg:flex">
           {nav.map((n) =>
             n.children ? (
               <Dropdown key={n.label.en} item={n} />
@@ -119,8 +150,9 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
           )}
         </nav>
         <div className="ms-auto flex items-center gap-2">
+          {site === "trading" && <DeskTools />}
           <LangToggle />
-          <TourButton />
+          <TourButton compact={site === "trading"} />
           <div className="hidden sm:block" data-tour="site-cta">{cta}</div>
           <button data-tour="menu-button" className="grid h-11 w-11 place-items-center rounded-[10px] border border-ink-line lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu" aria-expanded={mobile}>
             {mobile ? <X size={18} /> : <Menu size={18} />}
@@ -140,6 +172,11 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
                 {t(n.label)}
               </NavLink>
             ))}
+            {site === "trading" && (
+              <NavLink to="/my" className={({ isActive }) => `flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3 font-medium hover:bg-white/5 ${isActive ? "text-aq" : "text-white"}`}>
+                <Star size={18} className="text-mute" aria-hidden /> {t(l("My desk", "مساحتي"))}
+              </NavLink>
+            )}
             <TourButton inMenu onStart={() => setMobile(false)} />
             <div className="mt-2 pb-2" data-tour="site-cta">{cta}</div>
             {site === "trading" && (
@@ -182,8 +219,9 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
               <OrbexLogoLink site={site} from="/footer-logo" />
             </div>
           )}
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-x-6">
             <NotifyButton site={site} />
+            {site === "trading" && <SoundToggle />}
           </div>
         </div>
         <div>
@@ -196,6 +234,11 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
                 </Link>
               </li>
             ))}
+            {site === "trading" && (
+              <li>
+                <button type="button" data-tour-start="" className="inline-block min-w-10 py-2.5 text-[#c4d4ea] transition-colors duration-150 hover:text-white sm:py-1.5">{t(l("Take a tour", "جولة تعريفية"))}</button>
+              </li>
+            )}
           </ul>
         </div>
         <div>
@@ -220,6 +263,12 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
       <div className="border-t border-ink-line/60">
         <div className="wrap flex flex-wrap items-center justify-between gap-2 py-5 pb-24 text-xs text-mute sm:pb-5">
           <span>© {new Date().getFullYear()} AlgoQuant</span>
+          {site === "trading" && (
+            <nav aria-label={t(l("Legal", "قانوني"))} className="flex gap-5">
+              <Link to="/terms" className="py-2.5 hover:text-white"><span className="link-u">{t(l("Terms", "الشروط"))}</span></Link>
+              <Link to="/privacy" className="py-2.5 hover:text-white"><span className="link-u">{t(l("Privacy", "الخصوصية"))}</span></Link>
+            </nav>
+          )}
           <span dir="ltr">algoquant-sy.com</span>
         </div>
       </div>
@@ -262,7 +311,8 @@ export function ConsentBar({ site }: { site: Site }) {
     >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
         <p className="flex-1 text-[13px] leading-snug text-[#c4d4ea] sm:text-sm">
-          {t(l("We use cookies to see which pages help, so we can improve AlgoQuant.", "منستخدم الكوكيز لنعرف أي صفحات بتفيد، لنحسّن AlgoQuant."))}
+          {t(l("We use cookies to see which pages help, so we can improve AlgoQuant.", "منستخدم الكوكيز لنعرف أي صفحات بتفيد، لنحسّن AlgoQuant."))}{" "}
+          {site === "trading" && <Link to="/privacy" className="underline underline-offset-4 hover:text-white">{t(l("Privacy policy", "سياسة الخصوصية"))}</Link>}
         </p>
         <div className="flex gap-2">
           <button className="btn-ghost h-10 flex-1 px-4 text-[13px] sm:flex-none" onClick={() => choose("essential")}>
@@ -306,6 +356,7 @@ export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]
       <Footer site={site} nav={nav} />
       <ConsentBar site={site} />
       <AlgoChat site={site} />
+      {site === "trading" && <SearchDialog />}
       <Suspense fallback={null}>
         <PublicTour />
       </Suspense>

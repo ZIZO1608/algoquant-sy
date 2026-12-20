@@ -100,6 +100,15 @@ export function AlgoChat({ site }: { site: Site }) {
     window.addEventListener("aq:consent", on);
     return () => window.removeEventListener("aq:consent", on);
   }, []);
+  // other parts of the page can open the chat (the market view has an "Ask Algo" button)
+  useEffect(() => {
+    const show = () => {
+      setReady(true);
+      setOpen(true);
+    };
+    window.addEventListener("aq:chat", show);
+    return () => window.removeEventListener("aq:chat", show);
+  }, []);
 
   useEffect(() => {
     try {

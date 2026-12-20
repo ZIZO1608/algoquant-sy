@@ -33,6 +33,9 @@ export function visitorId(): string {
 
 const device = () => (window.innerWidth < 768 ? "mobile" : window.innerWidth < 1100 ? "tablet" : "desktop");
 
+/** A developer's private page address is its only key, so it never leaves the browser in an event. */
+const safe = (s: string) => s.replace(/(\/submit\/t)\/[^?#]*/, "$1");
+
 /** Sends an event. Personal details (visitor id, referrer, device, country) only go with consent. */
 export function track(site: Site, type: string, path = window.location.pathname, meta?: unknown) {
   const consent = getConsent() === "accepted";
@@ -40,9 +43,9 @@ export function track(site: Site, type: string, path = window.location.pathname,
     consent,
     site,
     type,
-    path,
+    path: safe(path),
     lang: document.documentElement.lang,
-    ...(consent ? { visitorId: visitorId(), ref: document.referrer || "", device: device(), meta } : {}),
+    ...(consent ? { visitorId: visitorId(), ref: safe(document.referrer || ""), device: device(), meta } : {}),
   };
   const data = JSON.stringify(body);
   if (navigator.sendBeacon) navigator.sendBeacon("/api/track", new Blob([data], { type: "application/json" }));

@@ -98,6 +98,9 @@ async function pollMetals() {
   );
 }
 
+/** The last spot price of XAU or XAG, or null. */
+export const metalPrice = (m) => lastPrice.get(m) ?? null;
+
 /** Loads the last day of gold and silver candles and starts recording. Called once when the server starts. */
 export function startMetals() {
   const since = Date.now() - DAY;

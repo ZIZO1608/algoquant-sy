@@ -1,0 +1,394 @@
+// Fresh signals every hour, and the opportunities list built from them.
+//
+// The daily study (server/indicators.mjs) says which indicator settings made money. Every hour this file downloads
+// fresh prices and looks at what those settings say now. When a setting that held up over 3, 6 and 12 months changes
+// side, that becomes an opportunity: market, side, reference levels and the reasons, with the evidence behind each.
+//
+// Entry, stop and target are reference levels: the last close, 1.5 x ATR(14) against it and 3 x ATR(14) with it.
+// Every opportunity is followed until it reaches one of them or runs out of time, and the result is published, good or bad.
+// Prices are Yahoo's, which for gold, silver and oil are futures: a broker's spot quote is a little different, so
+// anything that trades (server/mt5.mjs) uses the distances in percent, never these absolute prices.
+import { db, getSettings } from "./db.mjs";
+import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4, yahoo } from "./indicators.mjs";
+import { metalPrice } from "./market.mjs";
+import { deliver } from "./autopush.mjs";
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS signal_state (
+  symbol TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS opportunities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  source TEXT NOT NULL CHECK (source IN ('auto', 'admin')),
+  symbol TEXT NOT NULL,
+  tf TEXT NOT NULL,
+  side INTEGER NOT NULL CHECK (side IN (1, -1)),
+  entry REAL NOT NULL CHECK (entry > 0),
+  stop REAL NOT NULL CHECK (stop > 0),
+  target REAL NOT NULL CHECK (target > 0),
+  reasons TEXT NOT NULL DEFAULT '[]',
+  agree INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL DEFAULT 0,
+  note_en TEXT NOT NULL DEFAULT '',
+  note_ar TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('draft', 'open', 'target', 'stop', 'expired', 'closed', 'hidden')),
+  opened_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  closed_at TEXT,
+  close_price REAL,
+  result_pct REAL
+);
+CREATE INDEX IF NOT EXISTS opportunities_status ON opportunities (status, id);
+-- one live opportunity per market, timeframe and side
+CREATE UNIQUE INDEX IF NOT EXISTS opportunities_live ON opportunities (symbol, tf, side) WHERE status IN ('draft', 'open');
+`);
+
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+const now = () => new Date().toISOString();
+/** How many of the last closed bars still count as "just changed", and how long an opportunity is followed. */
+const FRESH = { H1: 2, H4: 1, D1: 1 };
+const LIFE = { H1: 2 * DAY, H4: 7 * DAY, D1: 30 * DAY };
+const NAMES = { sma: "SMA", ema: "EMA", cross: "EMA", macd: "MACD", rsi: "RSI", bb: "Bollinger", stoch: "Stochastic", fib: "Fibonacci" };
+export const settingLabel = (ind, p) => `${NAMES[ind]} ${ind === "fib" ? `${(p[1] * 100).toFixed(1)}%` : p.join("/")}`;
+
+/** @type {Map<string, any>} symbol -> { at, last, facts, tf: { H1: { ind: [[side, time, price] | null, ...] } } } */
+const state = new Map(db.prepare("SELECT symbol, state FROM signal_state").all().map((r) => [r.symbol, JSON.parse(r.state)]));
+
+/** The current side of one setting and when it last changed: { side, t, p }, or null. */
+export function flipOf(symbol, tf, ind, k) {
+  const f = state.get(symbol)?.tf?.[tf]?.[ind]?.[k];
+  return f ? { side: f[0], t: f[1], p: f[2] } : null;
+}
+export const factsOf = (symbol) => {
+  const s = state.get(symbol);
+  return s ? { symbol, last: s.last, at: s.at, ...s.facts } : null;
+};
+export const signalsUpdatedAt = () => db.prepare("SELECT MAX(updated_at) AS at FROM signal_state").get().at;
+
+/** The last change of side in a list of signals: [side, time, close], plus how many bars ago it was. */
+function lastFlip(sig, b) {
+  let side = 0;
+  let at = -1;
+  for (let i = 0; i < sig.length; i++)
+    if (sig[i] && sig[i] !== side) {
+      side = sig[i];
+      at = i;
+    }
+  return side ? { side, t: b.t[at], p: Number(b.c[at].toPrecision(7)), age: sig.length - 1 - at } : null;
+}
+
+/** Average true range of the last n bars. */
+function atr(b, n = 14) {
+  const len = b.c.length;
+  if (len < n + 1) return NaN;
+  let s = 0;
+  for (let i = len - n; i < len; i++) s += Math.max(b.h[i] - b.l[i], Math.abs(b.h[i] - b.c[i - 1]), Math.abs(b.l[i] - b.c[i - 1]));
+  return s / n;
+}
+
+/** A setting we'd listen to: it made money over 3, 6 and 12 months, on enough trades to mean something. */
+function qualified(w) {
+  const [q, h, y] = [w["3M"], w["6M"], w["1Y"]];
+  return Boolean(q && h && y && y[0] >= 12 && q[2] > 0 && h[2] > 0 && y[2] > 0 && (y[3] === null || y[3] >= 1.15));
+}
+
+const pctFrom = (b, ms) => {
+  const end = b.t.at(-1);
+  const i = b.t.findIndex((t) => t >= end - ms);
+  return i >= 0 ? Math.round((b.c.at(-1) / b.c[i] - 1) * 1e4) / 100 : null;
+};
+
+/** Plain facts about one market, used by the market view (server/brief.mjs). */
+function facts(h1, d1, votes) {
+  const c = d1.c;
+  const last = h1.c.at(-1);
+  const ma = (n) => sma(c, n).at(-1);
+  return {
+    d1: pctFrom(h1, DAY),
+    w1: pctFrom(h1, 7 * DAY),
+    m1: pctFrom(d1, 30 * DAY),
+    above50: last > ma(50),
+    above200: last > ma(200),
+    rsi: Math.round(rsi(c, 14).at(-1)),
+    atrPct: Math.round((atr(d1) / last) * 1e4) / 100,
+    hi20: Math.max(...d1.h.slice(-20)),
+    lo20: Math.min(...d1.l.slice(-20)),
+    buys: votes.filter((v) => v === 1).length,
+    sells: votes.filter((v) => v === -1).length,
+  };
+}
+
+/** Fetches one market, stores where every setting stands and returns the bars and what just changed. */
+async function refreshOne(inst) {
+  const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "6mo", HOUR), yahoo(inst.y, "1d", "2y", DAY)]);
+  const bars = { H1: h1, H4: toH4(h1), D1: d1 };
+  const study = summaryOf(inst.id);
+  const out = { at: now(), last: Number(h1.c.at(-1).toPrecision(7)), tf: {}, facts: null };
+  const found = [];
+  const votes = [];
+  for (const tf of TFS) {
+    const b = bars[tf];
+    out.tf[tf] = {};
+    const good = [];
+    for (const [ind, list] of Object.entries(SETTINGS)) {
+      out.tf[tf][ind] = list.map((p, k) => {
+        const f = lastFlip(signals(ind, p, b), b);
+        const w = study?.tf?.[tf]?.ind?.[ind]?.[k]?.w;
+        if (f && w && qualified(w)) good.push({ ind, k, p, f, y: w["1Y"] });
+        return f ? [f.side, f.t, f.p] : null;
+      });
+    }
+    votes.push(...good.map((g) => g.f.side));
+    for (const side of [1, -1]) {
+      const same = good.filter((g) => g.f.side === side);
+      const fresh = same.filter((g) => g.f.age < FRESH[tf]);
+      // something just changed, and at least half of the settings worth listening to agree
+      if (!fresh.length || same.length * 2 < good.length) continue;
+      const a = atr(b);
+      const entry = b.c.at(-1);
+      if (!(a > 0) || a * 3 >= entry) continue;
+      const reasons = fresh
+        .sort((x, y) => y.y[2] - x.y[2])
+        .slice(0, 4)
+        .map((g) => ({ ind: g.ind, k: g.k, label: settingLabel(g.ind, g.p), trades: g.y[0], wins: g.y[1], net: g.y[2], pf: g.y[3] }));
+      found.push({ symbol: inst.id, tf, side, entry, stop: entry - side * 1.5 * a, target: entry + side * 3 * a, reasons, agree: same.length, total: good.length });
+    }
+  }
+  out.facts = facts(h1, d1, votes);
+  // a market that is closed (weekend, holiday) keeps its state but opens nothing new
+  const open = Date.now() - h1.t.at(-1) < 3 * HOUR;
+  return { out, found: open ? found : [], h1 };
+}
+
+const saveState = db.prepare("INSERT INTO signal_state (symbol, state, updated_at) VALUES (?, ?, ?) ON CONFLICT (symbol) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at");
+const insertOpp = db.prepare(
+  `INSERT OR IGNORE INTO opportunities (source, symbol, tf, side, entry, stop, target, reasons, agree, total, note_en, note_ar, status, opened_at, expires_at)
+   VALUES (@source, @symbol, @tf, @side, @entry, @stop, @target, @reasons, @agree, @total, @note_en, @note_ar, @status, @opened_at, @expires_at)`,
+);
+const closeOpp = db.prepare("UPDATE opportunities SET status = ?, closed_at = ?, close_price = ?, result_pct = ? WHERE id = ? AND status IN ('open', 'draft')");
+const sig7 = (v) => Number(v.toPrecision(7));
+export const resultPct = (o, price) => Math.round(o.side * (price / o.entry - 1) * 1e4) / 100;
+
+/**
+ * Follows one open opportunity through the bars that started after it opened. When one bar touches both levels
+ * there is no telling which came first, so it counts as the stop.
+ */
+export function outcome(o, b, at = Date.now()) {
+  const from = Date.parse(o.opened_at);
+  for (let i = 0; i < b.t.length; i++) {
+    if (b.t[i] < from) continue;
+    const hitStop = o.side === 1 ? b.l[i] <= o.stop : b.h[i] >= o.stop;
+    const hitTarget = o.side === 1 ? b.h[i] >= o.target : b.l[i] <= o.target;
+    if (hitStop) return { status: "stop", price: o.stop, t: b.t[i] + HOUR };
+    if (hitTarget) return { status: "target", price: o.target, t: b.t[i] + HOUR };
+  }
+  if (at >= Date.parse(o.expires_at)) return { status: "expired", price: b.c.at(-1), t: at };
+  return null;
+}
+
+export function createOpportunity(o, { source = "auto", status = "open" } = {}) {
+  const r = insertOpp.run({
+    source, status, symbol: o.symbol, tf: o.tf, side: o.side, entry: sig7(o.entry), stop: sig7(o.stop), target: sig7(o.target),
+    reasons: JSON.stringify(o.reasons || []), agree: o.agree || 0, total: o.total || 0, note_en: o.note_en || "", note_ar: o.note_ar || "",
+    opened_at: now(), expires_at: new Date(Date.now() + LIFE[o.tf]).toISOString(),
+  });
+  return r.changes ? { ...o, id: Number(r.lastInsertRowid) } : null;
+}
+
+let running = false;
+let listeners = [];
+/** fn(newOpportunities) runs after every refresh. */
+export const onSignals = (fn) => listeners.push(fn);
+
+/** One pass over every market. A market that can't be fetched keeps its last state. */
+export async function refreshSignals() {
+  if (running) return false;
+  running = true;
+  const created = [];
+  const review = getSettings().opps_mode === "review";
+  try {
+    for (const inst of INSTRUMENTS) {
+      try {
+        const { out, found, h1 } = await refreshOne(inst);
+        state.set(inst.id, out);
+        saveState.run(inst.id, JSON.stringify(out), out.at);
+        for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND status IN ('open', 'draft')").all(inst.id)) {
+          const r = outcome(o, h1);
+          // a draft nobody approved just goes away: it was never shown, so it isn't part of the record
+          if (r) closeOpp.run(o.status === "draft" ? "hidden" : r.status, new Date(r.t).toISOString(), sig7(r.price), resultPct(o, r.price), o.id);
+        }
+        for (const f of found) {
+          // the market turned: the opposite opportunity on the same timeframe is over
+          for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND source = 'auto' AND status IN ('open', 'draft')").all(f.symbol, f.tf, -f.side))
+            closeOpp.run(o.status === "draft" ? "hidden" : "closed", now(), sig7(f.entry), resultPct(o, f.entry), o.id);
+          // the same setup isn't opened again while its signal is still "fresh"
+          const recent = db.prepare("SELECT 1 FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND opened_at > ?").get(f.symbol, f.tf, f.side, new Date(Date.now() - { H1: 3 * HOUR, H4: 8 * HOUR, D1: 2 * DAY }[f.tf]).toISOString());
+          if (recent) continue;
+          const o = createOpportunity(f, { status: review ? "draft" : "open" });
+          if (o && !review) created.push(o);
+        }
+      } catch (e) {
+        console.error(`[signals] ${inst.id}:`, String(e?.message || e).slice(0, 200));
+      }
+    }
+  } finally {
+    running = false;
+  }
+  for (const fn of listeners) {
+    try {
+      fn(created);
+    } catch (e) {
+      console.error("[signals] listener", e);
+    }
+  }
+  await announce(created);
+  return true;
+}
+
+const PUSH_MAX_PER_DAY = 3;
+/** One push per refresh to visitors who follow "Opportunities", at most three a day. */
+export async function announce(list) {
+  if (!list.length || getSettings().feature_opportunities === "0" || process.env.MARKET_ALERTS === "off") return;
+  const since = new Date(Date.now() - DAY).toISOString();
+  if (db.prepare("SELECT COUNT(*) AS n FROM broadcasts WHERE kind = 'opportunity' AND created_at >= ?").get(since).n >= PUSH_MAX_PER_DAY) return;
+  const o = [...list].sort((a, b) => b.agree - a.agree)[0];
+  const buy = o.side === 1;
+  const more = list.length - 1;
+  await deliver({
+    site: "trading", topic: "opportunities", kind: "opportunity", ref: String(o.id), url: `/opportunities#o${o.id}`, tag: `aq-opp-${o.id}`,
+    title_en: `New ${buy ? "buy" : "sell"} setup: ${o.symbol} (${o.tf})`,
+    title_ar: `فرصة ${buy ? "شراء" : "بيع"} جديدة: ${o.symbol} (${o.tf})`,
+    body_en: `${more ? `And ${more} more. ` : ""}See the reasons and the levels before you decide. Not investment advice.`,
+    body_ar: `${more ? `و${more} غيرها. ` : ""}شوف الأسباب والمستويات قبل ما تقرّر. هاد مو نصيحة استثمارية.`,
+  });
+}
+
+/** Runs shortly after every full hour, when the last hourly bar is closed. INDICATOR_STUDY=off turns it off too. */
+export function startSignals() {
+  if (process.env.INDICATOR_STUDY === "off") return;
+  let lastHour = signalsUpdatedAt()?.slice(0, 13) ?? "";
+  const check = () => {
+    const d = new Date();
+    const hour = d.toISOString().slice(0, 13);
+    // the evidence comes from the study: wait for its first run
+    if (hour === lastHour || d.getUTCMinutes() < 3 || !db.prepare("SELECT 1 FROM indicator_study LIMIT 1").get()) return;
+    lastHour = hour;
+    refreshSignals().catch((e) => console.error("[signals]", e));
+  };
+  setTimeout(check, 60_000).unref();
+  setInterval(check, 2 * 60_000).unref();
+}
+
+// ---------- prices ----------
+const CRYPTO = { BTCUSD: "BTCUSDT", ETHUSD: "ETHUSDT" };
+const getJson = async (url) => {
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; AlgoQuant/1.0)" }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+};
+const yahooCache = new Map();
+/** The latest price on the same scale as the study and the opportunities. At most one request a minute per market. */
+export async function studyPrice(symbol) {
+  const hit = yahooCache.get(symbol);
+  if (hit && Date.now() - hit.at < 60_000) return hit.p;
+  const inst = INSTRUMENTS.find((i) => i.id === symbol);
+  const j = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.y)}?interval=1m&range=1d`);
+  const p = Number(j?.chart?.result?.[0]?.meta?.regularMarketPrice);
+  if (!(p > 0)) throw new Error("no price");
+  yahooCache.set(symbol, { p, at: Date.now() });
+  return p;
+}
+/** Prices as the live board shows them: spot gold and silver, Binance crypto, Yahoo for the rest. Missing ones are left out. */
+export async function livePrices(symbols) {
+  const out = {};
+  await Promise.all(
+    symbols.map(async (s) => {
+      try {
+        if (s === "XAUUSD" || s === "XAGUSD") out[s] = metalPrice(s.slice(0, 3));
+        else if (CRYPTO[s]) out[s] = Number((await getJson(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${CRYPTO[s]}`)).price);
+        else out[s] = await studyPrice(s);
+      } catch {
+        /* next pass */
+      }
+    }),
+  );
+  return out;
+}
+
+// ---------- routes ----------
+const publicOpp = (o) => ({
+  id: o.id, source: o.source, symbol: o.symbol, tf: o.tf, side: o.side, entry: o.entry, stop: o.stop, target: o.target, reasons: JSON.parse(o.reasons),
+  agree: o.agree, total: o.total, note_en: o.note_en, note_ar: o.note_ar, status: o.status, openedAt: o.opened_at, expiresAt: o.expires_at,
+  closedAt: o.closed_at, closePrice: o.close_price, result: o.status === "open" ? null : o.result_pct,
+  last: state.get(o.symbol)?.last ?? null,
+});
+
+export function opportunitiesView() {
+  const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC LIMIT 60").all().map(publicOpp);
+  const past = db.prepare("SELECT * FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') ORDER BY closed_at DESC LIMIT 30").all().map(publicOpp);
+  const record = db
+    .prepare(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(status = 'target'), 0) AS target, COALESCE(SUM(status = 'stop'), 0) AS stop,
+         COALESCE(SUM(result_pct > 0), 0) AS wins, ROUND(COALESCE(SUM(result_pct), 0), 2) AS net
+       FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') AND closed_at >= ?`,
+    )
+    .get(new Date(Date.now() - 90 * DAY).toISOString());
+  return { open, past, record, updatedAt: signalsUpdatedAt() };
+}
+
+export function addSignalRoutes(app, { tooMany }) {
+  app.get("/api/opportunities", (c) => {
+    if (tooMany(c)) return c.json({ error: "slow down" }, 429);
+    c.header("Cache-Control", "no-store");
+    return c.json(opportunitiesView());
+  });
+}
+
+export function addSignalAdminRoutes(admin, { audit, clean }) {
+  admin.get("/opportunities", (c) =>
+    c.json({
+      items: db.prepare("SELECT * FROM opportunities ORDER BY status = 'draft' DESC, status = 'open' DESC, id DESC LIMIT 200").all().map((o) => ({ ...o, reasons: JSON.parse(o.reasons), last: state.get(o.symbol)?.last ?? null })),
+      markets: INSTRUMENTS.map((i) => ({ id: i.id, last: state.get(i.id)?.last ?? null })),
+      updatedAt: signalsUpdatedAt(),
+      running,
+    }),
+  );
+  admin.post("/opportunities/refresh", (c) => {
+    if (running) return c.json({ error: "Already checking the markets." }, 409);
+    refreshSignals().catch((e) => console.error("[signals]", e));
+    audit(c, "opportunities.refresh");
+    return c.json({ ok: true });
+  });
+  admin.post("/opportunities", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const o = { symbol: b.symbol, tf: b.tf, side: b.side === "sell" ? -1 : 1, entry: Number(b.entry), stop: Number(b.stop), target: Number(b.target), note_en: clean(b.note_en, 600), note_ar: clean(b.note_ar, 600) };
+    if (!INSTRUMENTS.some((i) => i.id === o.symbol) || !TFS.includes(o.tf)) return c.json({ error: "Choose a market and a timeframe." }, 400);
+    if (![o.entry, o.stop, o.target].every((v) => v > 0)) return c.json({ error: "Entry, stop and target must be prices above 0." }, 400);
+    if (!(o.side * (o.target - o.entry) > 0 && o.side * (o.entry - o.stop) > 0))
+      return c.json({ error: o.side === 1 ? "For a buy: stop below the entry, target above it." : "For a sell: stop above the entry, target below it." }, 400);
+    const made = createOpportunity(o, { source: "admin" });
+    if (!made) return c.json({ error: "There is already an open opportunity on this market, timeframe and side. Close it first." }, 409);
+    audit(c, "opportunity.create", `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`);
+    if (b.notify) announce([made]).catch((e) => console.error("[signals] announce", e));
+    return c.json({ ok: true, id: made.id });
+  });
+  admin.patch("/opportunities/:id", async (c) => {
+    const o = db.prepare("SELECT * FROM opportunities WHERE id = ?").get(Number(c.req.param("id")));
+    if (!o) return c.json({ error: "not found" }, 404);
+    const b = await c.req.json().catch(() => ({}));
+    if (b.action === "publish" && o.status === "draft") {
+      db.prepare("UPDATE opportunities SET status = 'open' WHERE id = ?").run(o.id);
+      announce([o]).catch((e) => console.error("[signals] announce", e));
+    } else if (b.action === "close" && o.status === "open") {
+      const p = state.get(o.symbol)?.last ?? o.entry;
+      closeOpp.run("closed", now(), p, resultPct(o, p), o.id);
+    } else if (b.action === "discard" && o.status === "draft") db.prepare("UPDATE opportunities SET status = 'hidden', closed_at = ? WHERE id = ?").run(now(), o.id);
+    else if (b.action === "note") db.prepare("UPDATE opportunities SET note_en = ?, note_ar = ? WHERE id = ?").run(clean(b.note_en, 600), clean(b.note_ar, 600), o.id);
+    else return c.json({ error: "That can't be done in its current state." }, 400);
+    audit(c, `opportunity.${b.action}`, `${o.symbol} ${o.tf} #${o.id}`);
+    return c.json({ ok: true });
+  });
+}

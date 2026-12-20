@@ -10,12 +10,14 @@ import { Email } from "./Email";
 import { ToastProvider, useToast } from "./kit";
 import { Leads } from "./Leads";
 import { api, send, UNAUTHORIZED, type Json } from "./lib";
+import { Catalog, MarketView, Opportunities } from "./Market";
 import { isTab, TABS, type Go, type TabId } from "./nav";
 import { InboxList, Notifications } from "./Notifications";
 import { Overview } from "./Overview";
 import { Prices } from "./Prices";
 import { Services } from "./Services";
 import { Settings } from "./Settings";
+import { Submissions } from "./Submissions";
 
 // the tour engine and its text load only after sign-in, in their own chunk
 const AdminTour = lazy(() => import("../../tour/AdminTour"));
@@ -130,7 +132,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
 function AdminApp() {
   const [params, setParams] = useSearchParams();
   const tab: TabId = isTab(params.get("tab")) ? (params.get("tab") as TabId) : "overview";
-  const [summary, setSummary] = useState({ newLeads: 0, unread: 0 });
+  const [summary, setSummary] = useState({ newLeads: 0, unread: 0, newSubmissions: 0 });
   const [drawer, setDrawer] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const lastUnread = useRef<number | null>(null);
@@ -146,7 +148,7 @@ function AdminApp() {
   );
 
   const refreshSummary = useCallback(() => {
-    api<{ newLeads: number; unread: number }>("/summary")
+    api<{ newLeads: number; unread: number; newSubmissions: number }>("/summary")
       .then((s) => {
         if (lastUnread.current !== null && s.unread > lastUnread.current) toast(`${s.unread - lastUnread.current} new notification${s.unread - lastUnread.current > 1 ? "s" : ""}`);
         lastUnread.current = s.unread;
@@ -191,7 +193,7 @@ function AdminApp() {
 
   const current = TABS.find((t) => t.id === tab)!;
   const groups = [...new Set(TABS.map((t) => t.group))];
-  const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "notifications" ? summary.unread : 0);
+  const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "submissions" ? summary.newSubmissions : id === "notifications" ? summary.unread : 0);
 
   const nav = (
     <nav data-tour="admin-nav" className="flex flex-1 flex-col gap-5 overflow-y-auto [@media(max-height:860px)]:gap-3">
@@ -306,6 +308,10 @@ function AdminApp() {
         {tab === "overview" && <Overview go={go} />}
         {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} initialStatus={params.get("status") ?? undefined} onCount={refreshSummary} go={go} />}
         {tab === "chats" && <Chats openId={params.get("chat") ?? undefined} />}
+        {tab === "submissions" && <Submissions go={go} onChange={refreshSummary} />}
+        {tab === "opportunities" && <Opportunities go={go} />}
+        {tab === "market" && <MarketView go={go} />}
+        {tab === "catalog" && <Catalog />}
         {tab === "bots" && <Bots />}
         {tab === "services" && <Services />}
         {tab === "prices" && <Prices />}

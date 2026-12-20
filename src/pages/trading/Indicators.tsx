@@ -1,6 +1,10 @@
-import { ChevronDown, FlaskConical, Info, Trophy } from "lucide-react";
+import { Bell, BellRing, ChevronDown, ExternalLink, FlaskConical, Info, Trophy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { Fav } from "../../components/Fav";
+import { SectionHead } from "../../components/ui";
+import { useConfig } from "../../lib/config";
+import { addAlert, removeAlert, useDesk } from "../../lib/my";
 import {
   INDICATORS,
   INSTRUMENTS,
@@ -221,6 +225,52 @@ function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: strin
   );
 }
 
+/** Bell on an indicator: a message every time this setting changes its signal. */
+function SignalAlert({ symbol, tf, ind, k, label }: { symbol: string; tf: Tf; ind: IndicatorId; k: number; label: string }) {
+  const { t } = useI18n();
+  const on = useDesk().alerts.find((a) => a.kind === "signal" && a.active && a.symbol === symbol && a.spec.tf === tf && a.spec.ind === ind && a.spec.k === k);
+  const [bad, setBad] = useState(false);
+  const text = on ? t(l("Alert is on: press to turn it off", "التنبيه شغّال: اضغط لتطفيه")) : t(l(`Tell me when ${label} changes its signal`, `خبرني لما ${label} يغيّر إشارته`));
+  const flip = () => {
+    setBad(false);
+    (on ? removeAlert(on.id) : addAlert({ kind: "signal", symbol, tf, ind, k, side: "any" })).catch(() => setBad(true));
+  };
+  return (
+    <button type="button" aria-pressed={!!on} aria-label={text} title={text} onClick={flip} className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg transition-colors hover:bg-white/5 ${bad ? "text-rose-300" : on ? "text-aq-light" : "text-mute hover:text-white"}`}>
+      {on ? <BellRing size={18} /> : <Bell size={18} />}
+    </button>
+  );
+}
+
+/** Indicators the team adds from the admin (its own, or from Orbex). */
+function Catalog() {
+  const { t } = useI18n();
+  const { indicators } = useConfig();
+  if (!indicators.length) return null;
+  const pick = (en: string, ar: string) => t(l(en || ar, ar || en));
+  return (
+    <div id="catalog" className="scroll-mt-24 pt-12">
+      <SectionHead title={l("More indicators to install", "مؤشرات تانية لتركّبها")} lead={l("Picked by our team for MetaTrader and TradingView.", "اختارها فريقنا لـ MetaTrader و TradingView.")} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {indicators.map((i) => (
+          <article key={i.id} className="card card-hover flex flex-col overflow-hidden p-0">
+            {i.image_url && <img src={i.image_url} alt="" loading="lazy" className="h-40 w-full object-cover" />}
+            <div className="flex flex-1 flex-col p-5">
+              <div className="flex items-start gap-2">
+                <h3 className="min-w-0 flex-1 text-lg font-bold">{pick(i.name_en, i.name_ar)}</h3>
+                <Fav kind="indicator" id={`c${i.id}`} name={pick(i.name_en, i.name_ar)} className="-me-2 -mt-1.5" />
+              </div>
+              <p className="mt-1 text-xs text-mute">{[i.platform, i.source, i.market].filter(Boolean).join(" · ")}</p>
+              <p className="mt-3 text-sm leading-relaxed text-mute">{pick(i.desc_en, i.desc_ar)}</p>
+              {i.link_url && <a href={i.link_url} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-auto w-fit translate-y-1 px-4 text-xs"><ExternalLink size={15} /> {t(l("Open the indicator", "افتح المؤشر"))}</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; symbol: string; tf: Tf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[] }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
@@ -228,12 +278,16 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
   const st = best?.st;
   const cons = best ? consistency(best.s) : null;
   return (
-    <article data-tour={rank === 1 ? "ind-top" : undefined} className={`card overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
+    <article id={`ind-${ind.id}`} data-tour={rank === 1 ? "ind-top" : undefined} className={`card scroll-mt-24 overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
       <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <span className="num text-xs font-bold text-mute">#{rank}</span>
             <h2 className="truncate text-lg font-bold">{t(ind.name)}</h2>
+            <span className="ms-auto flex lg:ms-0">
+              {best && <SignalAlert symbol={symbol} tf={tf} ind={ind.id} k={best.k} label={ind.label(best.s.p)} />}
+              <Fav kind="indicator" id={ind.id} name={t(ind.name)} />
+            </span>
           </div>
           {best ? (
             <p className="text-sm text-[#c4d4ea]">
@@ -347,6 +401,11 @@ export function IndicatorLab() {
   const profitable = ranked.filter((r) => r.best && !r.best.few && r.best.st[2] > 0).length;
   const hold = sum?.hold[period];
   const inst = INSTRUMENTS.find((i) => i.id === symbol)!;
+  // links from search and favourites point at one indicator (#ind-rsi): its card arrives after the page does
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (sum && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [Boolean(sum), hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()];
 
   return (
@@ -394,7 +453,7 @@ export function IndicatorLab() {
           <div className="card p-3 sm:p-4">
             <p className="text-xs leading-tight text-mute">{t(l("Market", "السوق"))}</p>
             <p className="mt-1 text-base font-bold sm:text-lg">
-              {t(inst.name)} <span className="num block text-xs font-medium text-mute sm:inline sm:text-sm">{fmtPx(sum.last)}</span>
+              <span className="flex items-center justify-between">{t(inst.name)} <Fav kind="market" id={symbol} name={t(inst.name)} className="-my-2 -me-2" /></span> <span className="num block text-xs font-medium text-mute sm:inline sm:text-sm">{fmtPx(sum.last)}</span>
             </p>
           </div>
           <div className="card p-3 sm:p-4">
@@ -452,6 +511,7 @@ export function IndicatorLab() {
           </p>
         )}
       </div>
+      <Catalog />
     </section>
   );
 }

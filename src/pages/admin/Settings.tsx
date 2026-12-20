@@ -1,7 +1,7 @@
 import { Database, Download, ExternalLink, FlaskConical, KeyRound, LogOut, Play, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { AiKeyPanel } from "./AiKey";
-import { Field, Panel, Skeleton, useAction, useToast } from "./kit";
+import { Field, Panel, Skeleton, Toggle, useAction, useToast } from "./kit";
 import { ago, api, send, UNAUTHORIZED, type Json } from "./lib";
 
 export function Settings() {
@@ -74,6 +74,57 @@ export function Settings() {
             </Field>
             <Field label="Instagram">
               <input className="input" dir="ltr" value={s.instagram} onChange={set("instagram")} placeholder="@algoquant" />
+            </Field>
+          </div>
+        </Panel>
+
+        <Panel title="Trading site sections" tour="settings-sections">
+          <div className="space-y-5">
+            {(
+              [
+                ["feature_opportunities", "Opportunities", "Hourly setups from the tested indicators."],
+                ["feature_insights", "Market view", "The daily text about gold, forex, oil and crypto."],
+                ["feature_submissions", "Suggest or sell a bot", "Ideas from visitors and bots from developers."],
+              ] as const
+            ).map(([k, label, hint]) => (
+              <Toggle key={k} checked={s[k] !== "0"} onChange={(v) => setS({ ...s, [k]: v ? "1" : "0" })} label={label} hint={hint} />
+            ))}
+            <Toggle
+              checked={s.feature_mt5 === "1"}
+              onChange={(v) => setS({ ...s, feature_mt5: v ? "1" : "0" })}
+              label="Accept opportunities on MetaTrader 5"
+              hint="Visitors link their account and an accepted opportunity opens a real order. Switch it on only after testing the connector on a demo account."
+            />
+            <Field label="Connector download link" hint="The compiled AlgoQuantConnector.ex5. Starts with https://">
+              <input className="input" dir="ltr" value={s.mt5_download_url} onChange={set("mt5_download_url")} placeholder="https://…" />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="New opportunities">
+                <select className="input" value={s.opps_mode || "auto"} onChange={set("opps_mode")}>
+                  <option value="auto">Publish by themselves</option>
+                  <option value="review">Wait for my approval</option>
+                </select>
+              </Field>
+              <Field label="New market view">
+                <select className="input" value={s.brief_mode || "auto"} onChange={set("brief_mode")}>
+                  <option value="auto">Publish by itself</option>
+                  <option value="review">Wait for my approval</option>
+                </select>
+              </Field>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="Legal" tour="settings-legal">
+          <p className="mb-4 text-sm text-mute">
+            These go into the Terms, the Privacy Policy and the agreement developers sign. Offers to developers stay off until both are filled. Have a lawyer read the texts first.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Company's legal name" hint="As written in its registration.">
+              <input className="input" maxLength={200} value={s.legal_entity} onChange={set("legal_entity")} />
+            </Field>
+            <Field label="Governing law" hint="The country whose courts and laws apply.">
+              <input className="input" maxLength={200} value={s.legal_law} onChange={set("legal_law")} />
             </Field>
           </div>
         </Panel>

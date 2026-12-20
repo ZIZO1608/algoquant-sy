@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, Bot, ChevronDown, Download, FlaskConical, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Maximize2, Minimize2, ShoppingBag } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Fav } from "../../components/Fav";
+import { TextCycle } from "../../components/TextCycle";
 import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
@@ -12,19 +14,48 @@ import { MarketHero } from "./MarketHero";
 import { LiveBoard } from "./LiveBoard";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
-import { useConfig } from "../../lib/config";
+import { useConfig, type Bot as BotItem } from "../../lib/config";
+import { useScrollReveal, useSpotlight } from "../../lib/reveal";
+import { AlertDialog, Empty, fmtPx, Loading, marketName, Side, useApi } from "./bits";
+import type { Opportunities as Opps } from "./Opportunities";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
 import { orbexLink, track } from "../../lib/track";
 
-const nav: NavItem[] = [
-  { to: "/", label: l("Home", "الرئيسية") },
-  { to: "/indicators", label: l("Indicators", "المؤشرات") },
-  { to: "/bots", label: l("Bots & EAs", "البوتات") },
-  { to: "/markets", label: l("Markets", "الأسواق") },
-  { to: "/orbex", label: l("Orbex", "Orbex") },
-  { to: "/risk", label: l("FAQ", "الأسئلة") },
-];
+const OpportunitiesPage = lazy(() => import("./Opportunities"));
+const InsightsPage = lazy(() => import("./Insights"));
+const DeskPage = lazy(() => import("./Desk"));
+const ConnectPage = lazy(() => import("./Connect"));
+const SubmitPage = lazy(() => import("./Submit"));
+const PortalPage = lazy(() => import("./Portal"));
+const LegalPage = lazy(() => import("./Legal"));
+
+/** The menu, without the sections the admin has switched off. */
+function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean }): NavItem[] {
+  return [
+    ...(f.opportunities ? [{ to: "/opportunities", label: l("Opportunities", "الفرص") }] : []),
+    ...(f.insights ? [{ to: "/insights", label: l("Market view", "فهم السوق") }] : []),
+    {
+      to: "/markets",
+      label: l("Markets", "الأسواق"),
+      children: [
+        { to: "/markets", label: l("Live markets", "الأسواق المباشرة"), desc: l("Charts, heatmap and calendar", "شارتات، خريطة العملات والتقويم") },
+        { to: "/indicators", label: l("Indicator Lab", "مختبر المؤشرات"), desc: l("The best tested settings", "أفضل الإعدادات المختبرة") },
+      ],
+    },
+    {
+      to: "/bots",
+      label: l("Bots", "البوتات"),
+      children: [
+        { to: "/bots", label: l("Bot Vault", "كل البوتات"), desc: l("Ready for MT4 and MT5", "جاهزة لـ MT4 و MT5") },
+        ...(f.submissions ? [{ to: "/submit", label: l("Suggest or sell a bot", "اقترح أو بيع بوت"), desc: l("Share an idea, or your own bot", "شاركنا فكرة، أو البوت تبعك") }] : []),
+        ...(f.mt5 ? [{ to: "/connect", label: l("Connect MetaTrader 5", "اربط MetaTrader 5"), desc: l("Accepted opportunities open on your account", "الفرص اللي بتقبلها بتنفتح بحسابك") }] : []),
+      ],
+    },
+    { to: "/orbex", label: l("Orbex", "Orbex") },
+    { to: "/risk", label: l("FAQ", "الأسئلة") },
+  ];
+}
 
 const TICKERS = {
   symbols: [
@@ -146,6 +177,77 @@ function TwoSections() {
   );
 }
 
+/** Today in short, on the home page: the market view's headline and the newest opportunities. */
+function RightNow() {
+  const { t } = useI18n();
+  const { features } = useConfig();
+  const { data: ins } = useApi<{ brief: { headline: L; summary: L } | null }>("/api/insights");
+  const { data: opps } = useApi<Opps>("/api/opportunities");
+  const brief = features.insights ? ins?.brief : null;
+  const open = features.opportunities ? (opps?.open.slice(0, 4) ?? []) : [];
+  if (!brief && !open.length) return null;
+  return (
+    <section className="wrap mt-24" data-tour="right-now">
+      <SectionHead title={l("The market right now", "السوق هلق")} />
+      <div className={`grid gap-4 ${brief && open.length ? "lg:grid-cols-2" : ""}`}>
+        {brief && (
+          <Link to="/insights" className="card card-hover flex flex-col p-7">
+            <h3 className="mb-3 text-2xl font-bold leading-snug">{t(brief.headline)}</h3>
+            <p className="mb-6 line-clamp-4 text-sm leading-relaxed text-mute">{t(brief.summary)}</p>
+            <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">{t(l("Read the market view", "اقرأ فهم السوق"))} <ArrowRight size={15} className="nudge rtl:rotate-180" /></span>
+          </Link>
+        )}
+        {open.length > 0 && (
+          <div className="card flex flex-col p-7">
+            <h3 className="mb-3 text-2xl font-bold">{t(l("New opportunities", "فرص جديدة"))}</h3>
+            <ul className="mb-4">
+              {open.map((o) => (
+                <li key={o.id} className="border-b border-ink-line last:border-0">
+                  <Link to={`/opportunities#o${o.id}`} className="flex min-h-[52px] items-center gap-3 text-sm hover:text-aq-light">
+                    <b className="min-w-0 flex-1 truncate">{t(marketName(o.symbol))}</b>
+                    <Side side={o.side} />
+                    <span dir="ltr" className="num w-24 text-end text-mute">{fmtPx(o.entry)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link to="/opportunities" className="mt-auto inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-aq-light">{t(l("See the reasons and levels", "شوف الأسباب والمستويات"))} <ArrowRight size={15} className="nudge rtl:rotate-180" /></Link>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** "Tell me when …": the sentence changes by itself to show what an alert can watch. */
+function AlertBand() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="wrap mt-24">
+      <div className="flex flex-col gap-6 rounded-[14px] border border-ink-line bg-ink-2 p-7 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 className="text-2xl font-bold leading-snug sm:text-4xl">
+            {t(l("Tell me when", "خبرني لما"))}{" "}
+            <TextCycle
+              className="text-aq-light max-sm:block"
+              items={[
+                l("gold reaches my price", "الذهب يوصل لسعري"),
+                l("Bitcoin drops", "البيتكوين ينزل"),
+                l("the RSI gives a signal", "الـ RSI يعطي إشارة"),
+                l("a new opportunity appears", "تنزل فرصة جديدة"),
+              ]}
+            />
+          </h2>
+          <p className="mt-3 text-mute">{t(l("No account needed. The message comes to your phone and waits on your desk.", "بدون حساب. الرسالة بتوصل لموبايلك وبتستناك بمساحتك."))}</p>
+        </div>
+        <button type="button" onClick={() => setOpen(true)} className="btn-primary h-12 shrink-0 px-6"><Bell size={17} /> {t(l("Make an alert", "اعمل تنبيه"))}</button>
+      </div>
+      {open && <AlertDialog onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
 function IndicatorsPage() {
   return (
     <>
@@ -178,8 +280,9 @@ function Home() {
         <TradingView widget="ticker-tape" config={TICKERS} className="min-h-[46px]" />
       </div>
 
+      <RightNow />
       <TwoSections />
-
+      <AlertBand />
 
       <section className="wrap mt-28 max-w-4xl">
         <ScrollText
@@ -315,6 +418,36 @@ function Markets() {
 
 const NEW_BOT_MS = 30 * 864e5;
 
+/** A paid bot is ordered by message: nothing is charged on this site. */
+function OrderLink({ b }: { b: BotItem }) {
+  const { t } = useI18n();
+  const { whatsapp, email } = useConfig();
+  const text = t(l(`Hi, I'd like to get the bot ${b.name}.`, `مرحبا، حابب احصل على البوت ${b.name}.`));
+  const phone = whatsapp.replace(/\D/g, "");
+  const href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `mailto:${email}?subject=${encodeURIComponent(b.name)}&body=${encodeURIComponent(text)}`;
+  return (
+    <a href={href} target={phone ? "_blank" : undefined} rel="noopener noreferrer" onClick={() => track("trading", "bot_order", "/bots", { id: b.id })} className="btn-primary px-4 py-2.5 text-xs">
+      <ShoppingBag size={15} /> {t(l("Order it", "اطلبه"))}
+    </a>
+  );
+}
+
+function SellBand() {
+  const { t } = useI18n();
+  const { features } = useConfig();
+  if (!features.submissions) return null;
+  return (
+    <Link to="/submit" data-tour="bots-submit" className="card card-hover mb-6 flex items-center gap-4 p-4 sm:p-5">
+      <Code2 size={24} className="shrink-0 text-aq-light" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <b className="block">{t(l("Have an idea, or built a bot yourself?", "عندك فكرة، أو بنيت بوت بنفسك؟"))}</b>
+        <span className="text-sm text-mute">{t(l("Suggest it, or sell it here and take your share.", "اقترحها، أو بيعه هون وخود حصتك."))}</span>
+      </span>
+      <ArrowRight size={18} className="nudge shrink-0 text-aq-light rtl:rotate-180" aria-hidden />
+    </Link>
+  );
+}
+
 function Bots() {
   const { t, lang } = useI18n();
   const { bots } = useConfig();
@@ -332,6 +465,7 @@ function Bots() {
         lead={l("Expert Advisors for MT4 and MT5, tested and compiled before release. Run them on your Orbex MetaTrader account.", "Expert Advisors لـ MT4 و MT5، مُختبرة ومُجمّعة قبل النشر. شغّلها على حساب MetaTrader تبعك على Orbex.")}
       />
       <section className="wrap">
+        <SellBand />
         <div data-tour="bots-filters" className="mb-6 flex flex-wrap items-center gap-2">
           {(["all", "MQL4", "MQL5"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={chip(filter === f)} aria-pressed={filter === f}>
@@ -375,7 +509,7 @@ function Bots() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((b, i) => (
-              <Reveal key={b.id} delay={(i % 3) * 0.06} className="card card-hover flex flex-col overflow-hidden p-0" data-tour={i === 0 ? "bots-card" : undefined}>
+              <Reveal key={b.id} id={`bot-${b.id}`} delay={(i % 3) * 0.06} className="card card-hover flex scroll-mt-24 flex-col overflow-hidden p-0" data-tour={i === 0 ? "bots-card" : undefined}>
                 {b.image_url ? (
                   <img src={b.image_url} alt="" className="h-40 w-full object-cover" loading="lazy" />
                 ) : (
@@ -395,7 +529,16 @@ function Bots() {
                       </span>
                     )}
                   </div>
-                  <h3 className="mb-2 text-lg font-bold">{b.name}</h3>
+                  <div className="mb-2 flex items-start gap-2">
+                    <h3 className="min-w-0 flex-1 text-lg font-bold">{b.name}</h3>
+                    <Fav kind="bot" id={b.id} name={b.name} className="-me-2 -mt-1.5" />
+                  </div>
+                  {(b.developer || b.price) && (
+                    <p className="-mt-1 mb-3 flex flex-wrap items-center gap-x-3 text-sm text-mute">
+                      {b.developer && <span>{t(l("By", "من تطوير"))} <bdi className="text-[#c4d4ea]">{b.developer}</bdi></span>}
+                      {b.price && <bdi className="font-bold text-white">{b.price}</bdi>}
+                    </p>
+                  )}
                   <p className="mb-5 text-sm leading-relaxed text-mute">{lang === "ar" ? b.desc_ar || b.desc_en : b.desc_en || b.desc_ar}</p>
                   {b.profit_pct != null && (
                     <dl className="mb-5 grid grid-cols-3 gap-2 rounded-xl border border-ink-line bg-white/[0.03] p-3 text-center" dir="ltr">
@@ -423,7 +566,8 @@ function Bots() {
                         <Download size={15} /> {t(l("Download", "تحميل"))}
                       </a>
                     )}
-                    <a {...orbexLink("trading", `/bots/${b.id}`)} className="btn-primary px-4 py-2.5 text-xs">
+                    {b.paid && <OrderLink b={b} />}
+                    <a {...orbexLink("trading", `/bots/${b.id}`)} className={`${b.paid ? "btn-ghost" : "btn-primary"} px-4 py-2.5 text-xs`}>
                       <RollText text={t(l("Run it on Orbex", "شغّله على Orbex"))} />
                     </a>
                   </div>
@@ -510,18 +654,35 @@ function Risk() {
 export default function TradingSite() {
   const { t } = useI18n();
   const location = useLocation();
+  const { features } = useConfig();
+  useScrollReveal(location.pathname);
+  useSpotlight();
+  const closed = (
+    <div className="wrap pt-32">
+      <Empty title={l("This section is closed right now", "هالقسم مسكّر هلق")} />
+    </div>
+  );
   return (
     <Shell
       site="trading"
-      nav={nav}
+      nav={navItems(features)}
       cta={
-        <a {...orbexLink("trading", "/header")} className="btn-primary h-10 py-0">
+        <a {...orbexLink("trading", "/header")} className="btn-primary h-10 whitespace-nowrap px-4 py-0">
           <RollText text={t(l("Open account", "افتح حساب"))} />
         </a>
       }
     >
+      <Suspense fallback={<div className="wrap min-h-dvh pt-32"><Loading /></div>}>
       <Routes location={location}>
         <Route path="/" element={<Home />} />
+        <Route path="/opportunities" element={features.opportunities ? <OpportunitiesPage /> : closed} />
+        <Route path="/insights" element={features.insights ? <InsightsPage /> : closed} />
+        <Route path="/my" element={<DeskPage />} />
+        <Route path="/connect" element={<ConnectPage />} />
+        <Route path="/submit" element={<SubmitPage />} />
+        <Route path="/submit/t/:token" element={<PortalPage />} />
+        <Route path="/terms" element={<LegalPage key="terms" doc="terms" />} />
+        <Route path="/privacy" element={<LegalPage key="privacy" doc="privacy" />} />
         <Route path="/indicators" element={<IndicatorsPage />} />
         <Route path="/markets" element={<Markets />} />
         <Route path="/bots" element={<Bots />} />
@@ -529,6 +690,7 @@ export default function TradingSite() {
         <Route path="/risk" element={<Risk />} />
         <Route path="*" element={<Home />} />
       </Routes>
+      </Suspense>
     </Shell>
   );
 }
