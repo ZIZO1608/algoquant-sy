@@ -25,6 +25,7 @@ import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } f
 import { addMarketRoutes, startMetals } from "./market.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
 import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion } from "./ai.mjs";
+import { addInstagram, igWaiting, startInstagram } from "./instagram.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -642,6 +643,7 @@ const admin = new Hono();
 admin.use("*", requireAdmin);
 admin.get("/me", (c) => c.json({ ok: true }));
 addAiAdminRoutes(admin, { audit, model: aiModel });
+addInstagram(app, admin, { audit, model: aiModel, limited, ipOf });
 // Ends every admin session, this one included.
 admin.post("/logout-all", (c) => {
   setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
@@ -673,6 +675,7 @@ admin.get("/summary", (c) =>
   c.json({
     newLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'").get().n,
     unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
+    igWaiting: igWaiting(),
   }),
 );
 
@@ -1214,5 +1217,6 @@ startMetals();
 startMarketWatch();
 startIndicatorStudy();
 startLeadReminders();
+startInstagram(aiModel);
 startIndexing(publicConfig);
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

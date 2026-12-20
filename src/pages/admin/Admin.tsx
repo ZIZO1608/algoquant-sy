@@ -7,6 +7,7 @@ import { Activity } from "./Activity";
 import { Bots } from "./Bots";
 import { Chats } from "./Chats";
 import { Email } from "./Email";
+import { Instagram } from "./Instagram";
 import { ToastProvider, useToast } from "./kit";
 import { Leads } from "./Leads";
 import { api, send, UNAUTHORIZED, type Json } from "./lib";
@@ -130,7 +131,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
 function AdminApp() {
   const [params, setParams] = useSearchParams();
   const tab: TabId = isTab(params.get("tab")) ? (params.get("tab") as TabId) : "overview";
-  const [summary, setSummary] = useState({ newLeads: 0, unread: 0 });
+  const [summary, setSummary] = useState({ newLeads: 0, unread: 0, igWaiting: 0 });
   const [drawer, setDrawer] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const lastUnread = useRef<number | null>(null);
@@ -146,7 +147,7 @@ function AdminApp() {
   );
 
   const refreshSummary = useCallback(() => {
-    api<{ newLeads: number; unread: number }>("/summary")
+    api<{ newLeads: number; unread: number; igWaiting: number }>("/summary")
       .then((s) => {
         if (lastUnread.current !== null && s.unread > lastUnread.current) toast(`${s.unread - lastUnread.current} new notification${s.unread - lastUnread.current > 1 ? "s" : ""}`);
         lastUnread.current = s.unread;
@@ -191,7 +192,7 @@ function AdminApp() {
 
   const current = TABS.find((t) => t.id === tab)!;
   const groups = [...new Set(TABS.map((t) => t.group))];
-  const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "notifications" ? summary.unread : 0);
+  const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "notifications" ? summary.unread : id === "instagram" ? summary.igWaiting : 0);
 
   const nav = (
     <nav data-tour="admin-nav" className="flex flex-1 flex-col gap-5 overflow-y-auto [@media(max-height:860px)]:gap-3">
@@ -306,6 +307,7 @@ function AdminApp() {
         {tab === "overview" && <Overview go={go} />}
         {tab === "leads" && <Leads openId={params.get("lead") ?? undefined} initialStatus={params.get("status") ?? undefined} onCount={refreshSummary} go={go} />}
         {tab === "chats" && <Chats openId={params.get("chat") ?? undefined} />}
+        {tab === "instagram" && <Instagram openId={params.get("ig") ?? undefined} onChange={refreshSummary} />}
         {tab === "bots" && <Bots />}
         {tab === "services" && <Services />}
         {tab === "prices" && <Prices />}

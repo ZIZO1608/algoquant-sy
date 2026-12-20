@@ -1,5 +1,5 @@
 import {
-  Activity, Bell, BellOff, BellRing, CheckCheck, Clock, Inbox, MessageSquare, Megaphone, RefreshCw, Save, Send, Share, Smartphone, SquarePlus, Trash2,
+  Activity, AtSign, Bell, BellOff, BellRing, CheckCheck, Clock, Inbox, MessageSquare, Megaphone, RefreshCw, Save, Send, Share, Smartphone, SquarePlus, Trash2,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -9,7 +9,7 @@ import { Empty, Field, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { blankMsg, PushComposer, useAudience, type PushMsg } from "./push";
 import { ago, api, fmt, num, send, type Json } from "./lib";
 
-const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare, stale: Clock };
+const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare, stale: Clock, instagram: AtSign };
 
 // ---------------- this device ----------------
 function DeviceAlerts() {

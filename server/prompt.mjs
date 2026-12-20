@@ -1,6 +1,6 @@
 import { db, getSettings } from "./db.mjs";
 
-const AI_PAGES = `ai.algoquant-sy.com (AI & business services):
+export const AI_PAGES = `ai.algoquant-sy.com (AI & business services):
 - /            Home: what AlgoQuant builds
 - /agents      AI agents: Dine (restaurants), Stay (hotels), Route (delivery), Care (clinics), Retail (shops), Persona (personal assistant). They answer customers 24/7 on website, WhatsApp, Instagram and Facebook in Arabic and English.
 - /systems     Core CRM, Core ERP, Core POS business systems
@@ -8,7 +8,7 @@ const AI_PAGES = `ai.algoquant-sy.com (AI & business services):
 - /automations Reach automations (comment-to-DM, auto replies, lead capture, follow-ups) and Social Agent (AI inbox for Instagram & Facebook, official Meta integration)
 - /contact     Contact form and WhatsApp`;
 
-const TRADING_PAGES = `trading.algoquant-sy.com (trading, powered by Orbex):
+export const TRADING_PAGES = `trading.algoquant-sy.com (trading, powered by Orbex):
 - /           Home: trading intro and the Orbex partnership
 - /indicators Indicator Lab: for each market (gold, silver, EUR/USD, GBP/USD, USD/JPY, oil, S&P 500, Nasdaq, Dow, Bitcoin, Ethereum) it shows the best tested setting of Moving Average (SMA/EMA), MA crossover, MACD, RSI, Bollinger Bands, Stochastic and Fibonacci, on 1-hour, 4-hour or daily charts, over the last week to year, with trades won/lost and net result. Recalculated daily on real prices. Past results, not a promise.
 - /markets    Live charts, heatmaps and economic calendar
