@@ -119,7 +119,8 @@ export function MarketView({ go }: { go: Go }) {
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 basis-60 text-sm text-mute">
             Written twice a day (06:00 and 13:00 UTC) from real prices, tested indicators and your notes.{" "}
-            {!d.ai && <>Without an AI key it's a short automatic text. <button className="font-bold text-aq-light" onClick={() => go("settings")}>Add the key</button></>}
+            The site writes the numbers; the AI adds what your notes say.{" "}
+            {!d.ai && <>Notes need an AI key. <button className="font-bold text-aq-light" onClick={() => go("settings")}>Add the key</button></>}
           </p>
           <button data-tour="brief-write" className="btn-primary" disabled={busy || d.writing} onClick={() => run(() => api("/brief/write", send("POST")), "New market view ready").then(load)}><Sparkles size={16} /> {busy ? "Writing…" : "Write a new one"}</button>
         </div>

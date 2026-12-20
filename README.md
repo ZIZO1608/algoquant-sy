@@ -69,7 +69,7 @@ Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ 
 Switched on and off under **Settings → Trading site sections**.
 
 - **Opportunities** (`server/signals.mjs`): every hour the server checks 11 markets. When several indicator settings that made money in the yearly study agree, it publishes an entry, stop and target with the reasons, then follows how it ends. Choose "publish by itself" or "wait for my approval", or add your own.
-- **Market view** (`server/brief.mjs`): a short text per market, twice a day, from real prices, the tested indicators and your notes. With an OpenRouter key the AI writes it; without one it's a short automatic text.
+- **Market view** (`server/brief.mjs`): a short text per market, twice a day, from real prices, the tested indicators and your notes. The server writes every number and direction itself; the AI (OpenRouter key) only adds a sentence or two from your notes, and a sentence with a number that isn't in the notes is dropped.
 - **Developers & ideas** (`server/submissions.mjs`): visitors suggest bots and vote; developers send a bot, and each gets a private page. You test it, talk about the share, send the offer, sign the agreement and record sales. Offers stay off until the legal name and governing law are set under **Settings → Legal**. The legal texts (`server/agreement.mjs`, `src/content/legal.ts`) are drafts: **have a lawyer read them**.
 - **My desk** (`server/profile.mjs`): favourites, alerts and messages, without an account. It's tied to the browser through a cookie.
 - **Extra indicators** (`server/catalog.mjs`): indicators added by hand, from Orbex or your own.
