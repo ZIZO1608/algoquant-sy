@@ -1,0 +1,54 @@
+{
+  "image": "email-compose.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=email&lead=8",
+  "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "to": [
+      317,
+      243,
+      426,
+      82
+    ],
+    "pick": [
+      317,
+      366.5,
+      140.3,
+      44
+    ],
+    "lang": [
+      317,
+      426.5,
+      89.9,
+      64
+    ],
+    "tpl": [
+      422.9,
+      426.5,
+      320.1,
+      64
+    ],
+    "subject": [
+      317,
+      528.5,
+      426,
+      46
+    ],
+    "body": [
+      317,
+      638,
+      426,
+      253.5
+    ],
+    "preview": [
+      780,
+      151,
+      468,
+      681
+    ]
+  },
+  "captured": "2026-12-15 02:21"
+}

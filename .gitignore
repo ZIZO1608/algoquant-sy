@@ -9,3 +9,6 @@ data
 dist-seo
 
 mobile-ui/
+
+user-guide/out/
+user-guide/.build-*

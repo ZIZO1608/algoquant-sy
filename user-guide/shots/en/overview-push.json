@@ -1,0 +1,24 @@
+{
+  "image": "overview-push.png",
+  "width": 968,
+  "height": 417,
+  "url": "http://localhost:3199/admin",
+  "display_url": "ai.algoquant-sy.com/admin",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "subs": [
+      29,
+      69.5,
+      369.2,
+      36
+    ],
+    "sent": [
+      422.2,
+      93.5,
+      516.8,
+      284
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

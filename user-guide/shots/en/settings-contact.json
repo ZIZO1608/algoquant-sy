@@ -1,0 +1,30 @@
+{
+  "image": "settings-contact.png",
+  "width": 628,
+  "height": 288.5,
+  "url": "http://localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "wa": [
+      29,
+      100.0,
+      275,
+      46
+    ],
+    "email": [
+      324,
+      100.0,
+      275,
+      46
+    ],
+    "ig": [
+      29,
+      213.5,
+      275,
+      46
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

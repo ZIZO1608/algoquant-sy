@@ -1,0 +1,24 @@
+{
+  "image": "email-buttons.png",
+  "width": 454,
+  "height": 89,
+  "url": "http://localhost:3199/admin?tab=email&lead=8",
+  "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "test": [
+      14,
+      31.0,
+      143.0,
+      44
+    ],
+    "send": [
+      268.8,
+      31.0,
+      171.2,
+      44
+    ]
+  },
+  "captured": "2026-12-15 02:21"
+}

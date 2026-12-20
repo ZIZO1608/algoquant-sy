@@ -1,0 +1,54 @@
+{
+  "image": "overview-full.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin",
+  "display_url": "ai.algoquant-sy.com/admin",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "nav": [
+      16,
+      102.5,
+      231,
+      656.5
+    ],
+    "title": [
+      296,
+      10,
+      848,
+      28
+    ],
+    "refresh": [
+      1156,
+      12,
+      40,
+      40
+    ],
+    "bell": [
+      1208,
+      12,
+      40,
+      40
+    ],
+    "range": [
+      296,
+      97,
+      204.5,
+      38
+    ],
+    "viewsite": [
+      16,
+      800,
+      231,
+      40
+    ],
+    "logout": [
+      16,
+      844,
+      231,
+      40
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

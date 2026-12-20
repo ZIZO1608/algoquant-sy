@@ -1,0 +1,24 @@
+{
+  "image": "activity.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=activity",
+  "display_url": "ai.algoquant-sy.com/admin?tab=activity",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "failed": [
+      297,
+      748,
+      950,
+      57
+    ],
+    "time": [
+      1174.4,
+      110,
+      52.6,
+      32
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

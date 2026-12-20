@@ -1,0 +1,48 @@
+{
+  "image": "notif-market.png",
+  "width": 968,
+  "height": 270,
+  "url": "http://localhost:3199/admin?tab=notifications",
+  "display_url": "ai.algoquant-sy.com/admin?tab=notifications",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "on": [
+      895,
+      81,
+      44,
+      24
+    ],
+    "levels": [
+      29,
+      159,
+      910,
+      147
+    ],
+    "wait": [
+      29,
+      326,
+      449,
+      85.5
+    ],
+    "max": [
+      490,
+      326,
+      449,
+      85.5
+    ],
+    "save": [
+      29,
+      483.5,
+      115.2,
+      44
+    ],
+    "check": [
+      152.2,
+      483.5,
+      116.0,
+      44
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

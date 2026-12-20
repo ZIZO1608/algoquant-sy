@@ -1,0 +1,42 @@
+{
+  "image": "notif-top.png",
+  "width": 972,
+  "height": 456,
+  "url": "http://localhost:3199/admin?tab=notifications",
+  "display_url": "ai.algoquant-sy.com/admin?tab=notifications",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "device": [
+      31,
+      80,
+      490,
+      92
+    ],
+    "toggles": [
+      31,
+      192,
+      490,
+      195
+    ],
+    "inbox": [
+      562,
+      10,
+      400,
+      436
+    ],
+    "readall": [
+      785.1,
+      25,
+      106.6,
+      24
+    ],
+    "clear": [
+      895.6,
+      25,
+      45.4,
+      24
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

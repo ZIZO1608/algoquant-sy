@@ -1,0 +1,36 @@
+{
+  "image": "settings-full.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "orbex": [
+      296,
+      97,
+      612,
+      317.5
+    ],
+    "backup": [
+      928,
+      97,
+      320,
+      293
+    ],
+    "security": [
+      928,
+      410,
+      320,
+      211
+    ],
+    "savebar": [
+      296,
+      814,
+      612,
+      70
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

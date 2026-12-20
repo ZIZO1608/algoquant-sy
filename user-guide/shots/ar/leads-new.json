@@ -1,0 +1,18 @@
+{
+  "image": "leads-new.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=leads",
+  "display_url": "ai.algoquant-sy.com/admin?tab=leads",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "chip": [
+      381.0,
+      159,
+      81.1,
+      38
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

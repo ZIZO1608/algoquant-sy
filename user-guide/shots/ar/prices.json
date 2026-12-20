@@ -1,0 +1,42 @@
+{
+  "image": "prices.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=prices",
+  "display_url": "ai.algoquant-sy.com/admin?tab=prices",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "en": [
+      513,
+      660,
+      349,
+      38
+    ],
+    "ar": [
+      878,
+      660,
+      349,
+      38
+    ],
+    "quote": [
+      411.3,
+      1120.5,
+      28.7,
+      14
+    ],
+    "discard": [
+      1021.6,
+      844,
+      97.6,
+      44
+    ],
+    "save": [
+      1131.3,
+      844,
+      116.7,
+      44
+    ]
+  },
+  "captured": "2026-12-15 02:21"
+}

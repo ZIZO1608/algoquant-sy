@@ -1,0 +1,72 @@
+{
+  "image": "bot-form.png",
+  "width": 776,
+  "height": 866,
+  "url": "http://localhost:3199/admin?tab=bots",
+  "display_url": "ai.algoquant-sy.com/admin?tab=bots",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "name": [
+      25,
+      90,
+      231.3,
+      93.5
+    ],
+    "platform": [
+      272.3,
+      90,
+      231.3,
+      93.5
+    ],
+    "market": [
+      519.7,
+      90,
+      231.3,
+      93.5
+    ],
+    "desc": [
+      25,
+      199.5,
+      726,
+      134
+    ],
+    "file": [
+      25,
+      349.5,
+      355,
+      93.5
+    ],
+    "image": [
+      396,
+      349.5,
+      355,
+      93.5
+    ],
+    "results": [
+      25,
+      555,
+      726,
+      133
+    ],
+    "visible": [
+      551,
+      722,
+      44,
+      24
+    ],
+    "order": [
+      611,
+      704,
+      140,
+      60
+    ],
+    "save": [
+      639.7,
+      797,
+      111.3,
+      44
+    ]
+  },
+  "captured": "2026-12-16 00:48"
+}

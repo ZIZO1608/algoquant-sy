@@ -1,0 +1,36 @@
+{
+  "image": "overview-cards.png",
+  "width": 976,
+  "height": 190.5,
+  "url": "http://localhost:3199/admin",
+  "display_url": "ai.algoquant-sy.com/admin",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "views": [
+      12,
+      12,
+      148.7,
+      166.5
+    ],
+    "visitors": [
+      172.7,
+      12,
+      148.7,
+      166.5
+    ],
+    "leads": [
+      333.3,
+      12,
+      148.7,
+      166.5
+    ],
+    "orbex": [
+      654.7,
+      12,
+      148.7,
+      166.5
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

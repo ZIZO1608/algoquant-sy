@@ -1,0 +1,48 @@
+{
+  "image": "push-prompt.png",
+  "width": 776,
+  "height": 707,
+  "url": "http://localhost:3199/admin?tab=bots",
+  "display_url": "ai.algoquant-sy.com/admin?tab=bots",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "who": [
+      25,
+      90,
+      726,
+      74
+    ],
+    "title": [
+      25,
+      220,
+      203,
+      68
+    ],
+    "msg": [
+      25,
+      304,
+      203,
+      139.5
+    ],
+    "preview": [
+      471,
+      230,
+      280,
+      222.5
+    ],
+    "skip": [
+      481.8,
+      638,
+      136.3,
+      44
+    ],
+    "send": [
+      626.1,
+      638,
+      124.9,
+      44
+    ]
+  },
+  "captured": "2026-12-16 00:44"
+}

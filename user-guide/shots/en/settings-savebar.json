@@ -1,0 +1,18 @@
+{
+  "image": "settings-savebar.png",
+  "width": 616,
+  "height": 74,
+  "url": "http://localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "save": [
+      451.8,
+      15,
+      149.2,
+      44
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

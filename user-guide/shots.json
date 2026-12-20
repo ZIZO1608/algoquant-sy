@@ -1,0 +1,1313 @@
+{
+  "base_url": "http://localhost:3199",
+  "display_base_url": "https://ai.algoquant-sy.com",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "device_scale_factor": 2,
+  "delay_ms": 600,
+  "css": "body{overflow:auto!important} .z-\\[60\\]{position:absolute!important;height:auto!important;min-height:100vh;align-items:flex-start!important} [role=dialog]{max-height:none!important;overflow:visible!important}",
+  "login": {
+    "url": "/admin",
+    "actions": [
+      {
+        "fill": {
+          "selector": "input[name=password]",
+          "value": "$ENV:GUIDE_PASS"
+        }
+      },
+      {
+        "click": "button:has-text('Sign in')"
+      }
+    ],
+    "wait_for": "aside nav"
+  },
+  "languages": {
+    "en": {}
+  },
+  "screens": [
+    {
+      "id": "overview-full",
+      "url": "/admin",
+      "wait_for": "text=Page views",
+      "callouts": [
+        {
+          "key": "nav",
+          "selector": "aside nav"
+        },
+        {
+          "key": "title",
+          "selector": "header h1"
+        },
+        {
+          "key": "refresh",
+          "selector": "header [aria-label=Refresh]"
+        },
+        {
+          "key": "bell",
+          "selector": "header [aria-label^=Notifications]"
+        },
+        {
+          "key": "range",
+          "selector": "main div.inline-flex:has(button:text-is('30 days'))"
+        },
+        {
+          "key": "viewsite",
+          "selector": "aside a:has-text('View site')"
+        },
+        {
+          "key": "logout",
+          "selector": "aside button:has-text('Log out')"
+        }
+      ]
+    },
+    {
+      "id": "overview-cards",
+      "url": null,
+      "clip": "main div.grid.grid-cols-2 >> nth=0",
+      "clip_padding": 12,
+      "callouts": [
+        {
+          "key": "views",
+          "selector": "main div.grid.grid-cols-2 >> nth=0 >> div.group >> nth=0"
+        },
+        {
+          "key": "visitors",
+          "selector": "main div.grid.grid-cols-2 >> nth=0 >> div.group >> nth=1"
+        },
+        {
+          "key": "leads",
+          "selector": "main div.grid.grid-cols-2 >> nth=0 >> div.group >> nth=2"
+        },
+        {
+          "key": "orbex",
+          "selector": "main div.grid.grid-cols-2 >> nth=0 >> div.group >> nth=4"
+        }
+      ]
+    },
+    {
+      "id": "overview-traffic",
+      "url": null,
+      "clip": "section:has(h2:text-is('Traffic')) >> xpath=..",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "chart",
+          "selector": "section:has(h2:text-is('Traffic'))"
+        },
+        {
+          "key": "conv",
+          "selector": "section:has(h2:text-is('Conversion'))"
+        }
+      ]
+    },
+    {
+      "id": "overview-latest",
+      "url": null,
+      "clip": "section:has(h2:text-is('Latest leads')) >> xpath=..",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "stale",
+          "selector": "section:has(h2:text-is('Latest leads')) button:has-text('waiting over a day')"
+        },
+        {
+          "key": "all",
+          "selector": "section:has(h2:text-is('Latest leads')) button:has-text('All leads')"
+        },
+        {
+          "key": "row",
+          "selector": "section:has(h2:text-is('Latest leads')) li >> nth=0"
+        },
+        {
+          "key": "pages",
+          "selector": "section:has(h2:text-is('Top pages'))"
+        }
+      ]
+    },
+    {
+      "id": "overview-push",
+      "url": null,
+      "clip": "section:has(h2:text-is('Push notifications'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "subs",
+          "selector": "section:has(h2:text-is('Push notifications')) p:has-text('subscribers')"
+        },
+        {
+          "key": "sent",
+          "selector": "section:has(h2:text-is('Push notifications')) ul >> nth=-1"
+        }
+      ]
+    },
+    {
+      "id": "overview-breakdown",
+      "url": null,
+      "clip": "section:has(h2:text-is('Sites')) >> xpath=..",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "sites",
+          "selector": "section:has(h2:text-is('Sites'))"
+        },
+        {
+          "key": "refs",
+          "selector": "section:has(h2:text-is('Referrers'))"
+        },
+        {
+          "key": "countries",
+          "selector": "section:has(h2:text-is('Countries'))"
+        },
+        {
+          "key": "devices",
+          "selector": "section:has(h2:has-text('Devices'))"
+        }
+      ]
+    },
+    {
+      "id": "leads-list",
+      "url": "/admin?tab=leads",
+      "wait_for": "text=Omar Al-Saleh",
+      "callouts": [
+        {
+          "key": "search",
+          "selector": "main input[placeholder^='Search name']"
+        },
+        {
+          "key": "site",
+          "selector": "main div.inline-flex:has(button:text-is('All sites'))"
+        },
+        {
+          "key": "export",
+          "selector": "main button:has-text('Export Excel')"
+        },
+        {
+          "key": "status",
+          "selector": "main div.overflow-x-auto >> nth=0"
+        },
+        {
+          "key": "row",
+          "selector": "main ul li >> nth=0"
+        },
+        {
+          "key": "mail",
+          "selector": "main ul li:has-text('Fadi Saab') [aria-label^='Email ']"
+        }
+      ]
+    },
+    {
+      "id": "lead-detail",
+      "url": null,
+      "actions": [
+        {
+          "click": "main ul li button:has-text('Omar Al-Saleh')"
+        }
+      ],
+      "wait_for": "[role=dialog]",
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "email",
+          "selector": "[role=dialog] button:has-text('Email')"
+        },
+        {
+          "key": "copy",
+          "selector": "[role=dialog] button:has-text('Copy')"
+        },
+        {
+          "key": "status",
+          "selector": "[role=dialog] div.flex-wrap:has(button:text-is('Qualified'))"
+        },
+        {
+          "key": "answers",
+          "selector": "[role=dialog] dl"
+        },
+        {
+          "key": "notes",
+          "selector": "[role=dialog] textarea"
+        },
+        {
+          "key": "save",
+          "selector": "[role=dialog] button:has-text('Save notes')"
+        },
+        {
+          "key": "delete",
+          "selector": "[role=dialog] button:has-text('Delete lead')"
+        }
+      ]
+    },
+    {
+      "id": "lead-phone",
+      "url": null,
+      "actions": [
+        {
+          "press": "Escape"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "click": "main ul li button:has-text('Khaled Nasser')"
+        }
+      ],
+      "wait_for": "[role=dialog]",
+      "clip": "[role=dialog] >> div.space-y-5 >> div.flex.flex-wrap.gap-2 >> nth=0",
+      "clip_padding": 90,
+      "callouts": [
+        {
+          "key": "wa",
+          "selector": "[role=dialog] a:has-text('WhatsApp')"
+        },
+        {
+          "key": "call",
+          "selector": "[role=dialog] a:has-text('Call')"
+        }
+      ]
+    },
+    {
+      "id": "leads-new",
+      "url": null,
+      "actions": [
+        {
+          "press": "Escape"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "click": "main div.overflow-x-auto button:has-text('New')"
+        }
+      ],
+      "wait_for": "text=Fadi Saab",
+      "callouts": [
+        {
+          "key": "chip",
+          "selector": "main div.overflow-x-auto button:has-text('New')"
+        }
+      ]
+    },
+    {
+      "id": "chats",
+      "url": "/admin?tab=chats&chat=s-demo-1",
+      "wait_for": "text=Conversation on the",
+      "callouts": [
+        {
+          "key": "search",
+          "selector": "main input[placeholder='Search messages…']"
+        },
+        {
+          "key": "list",
+          "selector": "main div.space-y-1 >> button >> nth=0"
+        },
+        {
+          "key": "conv",
+          "selector": "main header:has-text('Conversation on the')"
+        },
+        {
+          "key": "delete",
+          "selector": "main [aria-label='Delete conversation']"
+        }
+      ]
+    },
+    {
+      "id": "bots-list",
+      "url": "/admin?tab=bots",
+      "wait_for": "text=Gold Scalper",
+      "callouts": [
+        {
+          "key": "add",
+          "selector": "main button:has-text('Add bot')"
+        },
+        {
+          "key": "show",
+          "selector": "main article >> nth=0 >> label:has-text('Show on site')"
+        },
+        {
+          "key": "download",
+          "selector": "main article >> nth=0 >> [aria-label='Download file']"
+        },
+        {
+          "key": "edit",
+          "selector": "main article >> nth=0 >> [aria-label=Edit]"
+        },
+        {
+          "key": "delete",
+          "selector": "main article >> nth=0 >> [aria-label=Delete]"
+        },
+        {
+          "key": "hidden",
+          "selector": "main article >> nth=2 >> span:text-is('Hidden')"
+        }
+      ]
+    },
+    {
+      "id": "bot-form",
+      "url": null,
+      "actions": [
+        {
+          "click": "main button:has-text('Add bot')"
+        },
+        {
+          "wait_for": "[role=dialog]"
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Name') input",
+            "value": "Silver Breakout"
+          }
+        },
+        {
+          "select": {
+            "selector": "[role=dialog] label:has-text('Platform') select",
+            "value": "MQL5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Market') input",
+            "value": "XAGUSD"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Description (English)') textarea",
+            "value": "Trades silver breakouts after the London open, with a stop loss on every trade."
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] textarea[dir=rtl]",
+            "value": "يتداول اختراقات الفضة بعد افتتاح جلسة لندن، مع وقف خسارة لكل صفقة."
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Download link') input",
+            "value": "https://example.com/silver-breakout.ex5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Image link') input",
+            "value": "/og/ai.png"
+          }
+        },
+        {
+          "wait_for": "[role=dialog] img[alt=Preview]"
+        },
+        {
+          "eval": "(async()=>{const i=document.querySelector('[role=dialog] img[alt=Preview]'); if(!i.complete) await new Promise(r=>i.onload=r); return 1})()"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "name",
+          "selector": "[role=dialog] label:has-text('Name')"
+        },
+        {
+          "key": "platform",
+          "selector": "[role=dialog] label:has-text('Platform')"
+        },
+        {
+          "key": "market",
+          "selector": "[role=dialog] label:has-text('Market')"
+        },
+        {
+          "key": "desc",
+          "selector": "[role=dialog] form > div.grid >> nth=1"
+        },
+        {
+          "key": "file",
+          "selector": "[role=dialog] label:has-text('Download link')"
+        },
+        {
+          "key": "image",
+          "selector": "[role=dialog] label:has-text('Image link')"
+        },
+        {
+          "key": "results",
+          "selector": "[role=dialog] fieldset"
+        },
+        {
+          "key": "visible",
+          "selector": "[role=dialog] [role=switch]"
+        },
+        {
+          "key": "order",
+          "selector": "[role=dialog] label:has-text('Order')"
+        },
+        {
+          "key": "save",
+          "selector": "[role=dialog] button:has-text('Save bot')"
+        }
+      ],
+      "css": "[role=dialog] img[alt=Preview]{max-height:80px!important;width:auto!important}"
+    },
+    {
+      "id": "push-prompt",
+      "url": null,
+      "actions": [
+        {
+          "click": "[role=dialog] button:has-text('Save bot')"
+        }
+      ],
+      "wait_for": "[role=dialog][aria-label='Tell your visitors?']",
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "who",
+          "selector": "[role=dialog] div.border-aq\\/40"
+        },
+        {
+          "key": "title",
+          "selector": "[role=dialog] label:has-text('Title (English)')"
+        },
+        {
+          "key": "msg",
+          "selector": "[role=dialog] label:has-text('Message (English)')"
+        },
+        {
+          "key": "preview",
+          "selector": "[role=dialog] div.rounded-\\[2rem\\]"
+        },
+        {
+          "key": "skip",
+          "selector": "[role=dialog] button:has-text('Skip')"
+        },
+        {
+          "key": "send",
+          "selector": "[role=dialog] button:has-text('Send to')"
+        }
+      ]
+    },
+    {
+      "id": "services-list",
+      "url": "/admin?tab=services",
+      "actions": [
+        {
+          "click": "[role=dialog] button:has-text('Skip')",
+          "optional": true
+        }
+      ],
+      "wait_for": "text=Gym Agent",
+      "callouts": [
+        {
+          "key": "add",
+          "selector": "main button:has-text('Add service')"
+        },
+        {
+          "key": "group",
+          "selector": "main section h2 >> nth=0"
+        },
+        {
+          "key": "show",
+          "selector": "main section li >> nth=0 >> label:has-text('Show')"
+        },
+        {
+          "key": "edit",
+          "selector": "main section li >> nth=0 >> [aria-label=Edit]"
+        },
+        {
+          "key": "delete",
+          "selector": "main section li >> nth=0 >> [aria-label=Delete]"
+        }
+      ]
+    },
+    {
+      "id": "service-form",
+      "url": null,
+      "actions": [
+        {
+          "click": "main button:has-text('Add service')"
+        },
+        {
+          "wait_for": "[role=dialog]"
+        },
+        {
+          "select": {
+            "selector": "[role=dialog] label:has-text('Page') select",
+            "value": "agents"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Name (English)') input",
+            "value": "Salon Agent"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] input[placeholder='Gym Agent'][dir=rtl]",
+            "value": "وكيل صالونات التجميل"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Label (English)') input",
+            "value": "Beauty salons"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] input[placeholder='نوادي رياضية']",
+            "value": "صالونات تجميل"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Description (English)') textarea",
+            "value": "Books appointments on WhatsApp and Instagram and sends reminders the day before."
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] textarea[dir=rtl]",
+            "value": "يحجز المواعيد على واتساب وإنستغرام ويرسل تذكير قبل الموعد بيوم."
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Price (English)') input",
+            "value": "$120 / month"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] input[placeholder='150$ / شهرياً']",
+            "value": "120$ / شهرياً"
+          }
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "page",
+          "selector": "[role=dialog] label:has-text('Page')"
+        },
+        {
+          "key": "name",
+          "selector": "[role=dialog] label:has-text('Name (English)')"
+        },
+        {
+          "key": "label",
+          "selector": "[role=dialog] label:has-text('Label (English)')"
+        },
+        {
+          "key": "price",
+          "selector": "[role=dialog] label:has-text('Price (English)')"
+        },
+        {
+          "key": "visible",
+          "selector": "[role=dialog] [role=switch]"
+        },
+        {
+          "key": "save",
+          "selector": "[role=dialog] button:has-text('Save service')"
+        }
+      ]
+    },
+    {
+      "id": "prices",
+      "url": "/admin?tab=prices",
+      "actions": [
+        {
+          "wait_for": "[aria-label='Landing Page price in English']"
+        },
+        {
+          "scroll_to": "section:has(h2:text-is('Websites'))"
+        },
+        {
+          "fill": {
+            "selector": "[aria-label='Landing Page price in English']",
+            "value": "$300"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[aria-label='Landing Page price in Arabic']",
+            "value": "300$"
+          }
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "callouts": [
+        {
+          "key": "en",
+          "selector": "[aria-label='Landing Page price in English']"
+        },
+        {
+          "key": "ar",
+          "selector": "[aria-label='Landing Page price in Arabic']"
+        },
+        {
+          "key": "quote",
+          "selector": "section:has(h2:text-is('Websites')) >> xpath=following-sibling::section[1] >> span:text-is('quote') >> nth=0"
+        },
+        {
+          "key": "discard",
+          "selector": "button:has-text('Discard')"
+        },
+        {
+          "key": "save",
+          "selector": "button:has-text('Save prices')"
+        }
+      ]
+    },
+    {
+      "id": "email-compose",
+      "url": "/admin?tab=email&lead=8",
+      "wait_for": "iframe[title='Email preview']",
+      "actions": [
+        {
+          "wait": 1200
+        }
+      ],
+      "callouts": [
+        {
+          "key": "to",
+          "selector": "main label:has-text('To') >> div >> nth=0"
+        },
+        {
+          "key": "pick",
+          "selector": "main button:has-text('Pick from Leads')"
+        },
+        {
+          "key": "lang",
+          "selector": "main label:has-text('Language')"
+        },
+        {
+          "key": "tpl",
+          "selector": "main label:has-text('Template')"
+        },
+        {
+          "key": "subject",
+          "selector": "main label:has-text('Subject') input"
+        },
+        {
+          "key": "body",
+          "selector": "main label:has-text('Message') textarea"
+        },
+        {
+          "key": "preview",
+          "selector": "main section:has(h2:text-is('Preview'))"
+        }
+      ]
+    },
+    {
+      "id": "email-buttons",
+      "url": null,
+      "actions": [
+        {
+          "scroll_to": "main button:has-text('Send test to me')"
+        }
+      ],
+      "clip": "main section:has(h2:text-is('Compose')) div.border-t",
+      "clip_padding": 14,
+      "callouts": [
+        {
+          "key": "test",
+          "selector": "main button:has-text('Send test to me')"
+        },
+        {
+          "key": "send",
+          "selector": "main button:has-text('Send to 1 person')"
+        }
+      ]
+    },
+    {
+      "id": "email-picker",
+      "url": null,
+      "actions": [
+        {
+          "click": "main button:has-text('Pick from Leads')"
+        },
+        {
+          "wait_for": "[role=dialog]"
+        },
+        {
+          "check": "[role=dialog] li:has-text('Maya Youssef') input"
+        },
+        {
+          "check": "[role=dialog] li:has-text('Fadi Saab') input"
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "search",
+          "selector": "[role=dialog] input[placeholder^='Search name']"
+        },
+        {
+          "key": "all",
+          "selector": "[role=dialog] label:has-text('Select all')"
+        },
+        {
+          "key": "added",
+          "selector": "[role=dialog] li:has-text('Omar Al-Saleh')"
+        },
+        {
+          "key": "add",
+          "selector": "[role=dialog] button:has-text('Add 2 leads')"
+        }
+      ]
+    },
+    {
+      "id": "email-confirm",
+      "url": null,
+      "actions": [
+        {
+          "click": "[role=dialog] button:has-text('Add 2 leads')"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "main button:has-text('Send to 3 people')"
+        },
+        {
+          "wait_for": "[role=dialog][aria-label='Send this email?']"
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "cancel",
+          "selector": "[role=dialog] button:has-text('Cancel')"
+        },
+        {
+          "key": "send",
+          "selector": "[role=dialog] button:has-text('Send now')"
+        }
+      ]
+    },
+    {
+      "id": "email-history",
+      "url": null,
+      "actions": [
+        {
+          "click": "[role=dialog] button:has-text('Cancel')"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "click": "main button:text-is('History')"
+        },
+        {
+          "wait_for": "text=About your Core CRM request"
+        }
+      ],
+      "callouts": [
+        {
+          "key": "tabs",
+          "selector": "main div.inline-flex:has(button:text-is('Compose'))"
+        },
+        {
+          "key": "search",
+          "selector": "main input[placeholder^='Search address']"
+        },
+        {
+          "key": "filter",
+          "selector": "main div.inline-flex:has(button:text-is('Failed'))"
+        },
+        {
+          "key": "failed",
+          "selector": "main span:text-is('Failed') >> nth=0"
+        }
+      ]
+    },
+    {
+      "id": "email-failed",
+      "url": null,
+      "actions": [
+        {
+          "click": "main li button:has-text('example.con')"
+        }
+      ],
+      "wait_for": "[role=dialog] iframe",
+      "clip": "[role=dialog] >> div.space-y-4 >> nth=0",
+      "clip_padding": 60,
+      "css": "[role=dialog] iframe{height:180px!important}",
+      "callouts": [
+        {
+          "key": "error",
+          "selector": "[role=dialog] p:has-text('Recipient address rejected')"
+        },
+        {
+          "key": "addr",
+          "selector": "[role=dialog] p:has-text('example.con')"
+        }
+      ]
+    },
+    {
+      "id": "notif-top",
+      "url": "/admin?tab=leads",
+      "wait_for": "text=Alerts on your phone",
+      "actions": [
+        {
+          "wait_for": "text=Omar Al-Saleh"
+        },
+        {
+          "eval": "(() => { Object.defineProperty(Notification, 'permission', {get: () => 'default'}); return 1; })()"
+        },
+        {
+          "click": "aside button:has-text('Notifications')"
+        },
+        {
+          "wait": 1500
+        }
+      ],
+      "clip": "section:has(h2:text-is('Alerts on your phone')) >> xpath=..",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "device",
+          "selector": "section:has(h2:text-is('Alerts on your phone')) div.rounded-2xl >> nth=0"
+        },
+        {
+          "key": "toggles",
+          "selector": "section:has(h2:text-is('Alerts on your phone')) div.space-y-4.border-t"
+        },
+        {
+          "key": "inbox",
+          "selector": "section:has(h2:has-text('Inbox'))"
+        },
+        {
+          "key": "readall",
+          "selector": "section:has(h2:has-text('Inbox')) button:has-text('Mark all read')"
+        },
+        {
+          "key": "clear",
+          "selector": "section:has(h2:has-text('Inbox')) button:text-is('Clear')"
+        }
+      ]
+    },
+    {
+      "id": "notif-market",
+      "url": null,
+      "clip": "section:has(h2:has-text('Market move alerts'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "on",
+          "selector": "section:has(h2:has-text('Market move alerts')) [role=switch]"
+        },
+        {
+          "key": "levels",
+          "selector": "section:has(h2:has-text('Market move alerts')) div.grid.sm\\:grid-cols-3"
+        },
+        {
+          "key": "wait",
+          "selector": "section:has(h2:has-text('Market move alerts')) label:has-text('Wait between')"
+        },
+        {
+          "key": "max",
+          "selector": "section:has(h2:has-text('Market move alerts')) label:has-text('Most alerts')"
+        },
+        {
+          "key": "save",
+          "selector": "section:has(h2:has-text('Market move alerts')) button:has-text('Save levels')"
+        },
+        {
+          "key": "check",
+          "selector": "section:has(h2:has-text('Market move alerts')) button:has-text('Check now')"
+        }
+      ]
+    },
+    {
+      "id": "notif-broadcast",
+      "url": null,
+      "actions": [
+        {
+          "click": "section:has(h2:has-text('Send a push notification')) button:text-is('Trading site')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "section:has(h2:has-text('Send a push notification')) button:text-is('New bots')"
+        },
+        {
+          "fill": {
+            "selector": "section:has(h2:has-text('Send a push notification')) label:has-text('Title (English)') input",
+            "value": "Silver Breakout is live"
+          }
+        },
+        {
+          "fill": {
+            "selector": "section:has(h2:has-text('Send a push notification')) input[dir=rtl]",
+            "value": "بوت Silver Breakout صار متاح"
+          }
+        },
+        {
+          "fill": {
+            "selector": "section:has(h2:has-text('Send a push notification')) label:has-text('Message (English)') textarea",
+            "value": "A new MT5 bot for silver. Try it free on demo."
+          }
+        },
+        {
+          "fill": {
+            "selector": "section:has(h2:has-text('Send a push notification')) textarea[dir=rtl]",
+            "value": "بوت جديد للفضة على MT5. جرّبه مجاناً عالديمو."
+          }
+        },
+        {
+          "fill": {
+            "selector": "section:has(h2:has-text('Send a push notification')) label:has-text('Opens this page') input",
+            "value": "/bots"
+          }
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "clip": "section:has(h2:has-text('Send a push notification'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "counts",
+          "selector": "section:has(h2:has-text('Send a push notification')) div.grid.grid-cols-3"
+        },
+        {
+          "key": "to",
+          "selector": "section:has(h2:has-text('Send a push notification')) label:has-text('Send to')"
+        },
+        {
+          "key": "topic",
+          "selector": "section:has(h2:has-text('Send a push notification')) label:has-text('Only people who follow')"
+        },
+        {
+          "key": "texts",
+          "selector": "section:has(h2:has-text('Send a push notification')) div.grid.sm\\:grid-cols-2"
+        },
+        {
+          "key": "page",
+          "selector": "section:has(h2:has-text('Send a push notification')) label:has-text('Opens this page')"
+        },
+        {
+          "key": "preview",
+          "selector": "section:has(h2:has-text('Send a push notification')) div.rounded-\\[2rem\\]"
+        },
+        {
+          "key": "send",
+          "selector": "section:has(h2:has-text('Send a push notification')) button:has-text('Send to')"
+        }
+      ]
+    },
+    {
+      "id": "notif-sent",
+      "url": null,
+      "clip": "section:has(h2:text-is('Sent notifications'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "how",
+          "selector": "section:has(h2:text-is('Sent notifications')) th:text-is('How')"
+        },
+        {
+          "key": "delivered",
+          "selector": "section:has(h2:text-is('Sent notifications')) th:text-is('Delivered')"
+        },
+        {
+          "key": "opened",
+          "selector": "section:has(h2:text-is('Sent notifications')) th:text-is('Opened')"
+        }
+      ]
+    },
+    {
+      "id": "bell-menu",
+      "url": "/admin?tab=leads",
+      "wait_for": "text=Omar Al-Saleh",
+      "actions": [
+        {
+          "click": "header [aria-label^=Notifications]"
+        },
+        {
+          "wait_for": "text=Mark all read"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "clip": "header div.absolute.end-0",
+      "clip_padding": 60,
+      "callouts": [
+        {
+          "key": "bell",
+          "selector": "header [aria-label^=Notifications]"
+        },
+        {
+          "key": "item",
+          "selector": "header div.absolute.end-0 li >> nth=0"
+        },
+        {
+          "key": "readall",
+          "selector": "header button:has-text('Mark all read')"
+        }
+      ]
+    },
+    {
+      "id": "settings-full",
+      "url": "/admin?tab=settings",
+      "wait_for": "text=Referral link",
+      "callouts": [
+        {
+          "key": "orbex",
+          "selector": "section:has(h2:text-is('Orbex'))"
+        },
+        {
+          "key": "backup",
+          "selector": "section:has(h2:text-is('Data & backup'))"
+        },
+        {
+          "key": "security",
+          "selector": "section:has(h2:text-is('Security'))"
+        },
+        {
+          "key": "savebar",
+          "selector": "form > div.sticky"
+        }
+      ]
+    },
+    {
+      "id": "settings-orbex",
+      "url": null,
+      "clip": "section:has(h2:text-is('Orbex'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "link",
+          "selector": "section:has(h2:text-is('Orbex')) label:has-text('Referral link') input"
+        },
+        {
+          "key": "open",
+          "selector": "section:has(h2:text-is('Orbex')) [aria-label='Open link']"
+        },
+        {
+          "key": "practice",
+          "selector": "section:has(h2:text-is('Orbex')) label:has-text('Free practice trades') input"
+        }
+      ]
+    },
+    {
+      "id": "settings-contact",
+      "url": null,
+      "actions": [
+        {
+          "fill": {
+            "selector": "label:has-text('WhatsApp number') input",
+            "value": "+963 944 000 222"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "clip": "section:has(h2:text-is('Contact details'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "wa",
+          "selector": "label:has-text('WhatsApp number') input"
+        },
+        {
+          "key": "email",
+          "selector": "section:has(h2:text-is('Contact details')) label:has-text('Email') input"
+        },
+        {
+          "key": "ig",
+          "selector": "label:has-text('Instagram') input"
+        }
+      ]
+    },
+    {
+      "id": "settings-savebar",
+      "url": null,
+      "clip": "form > div.sticky",
+      "clip_padding": 2,
+      "callouts": [
+        {
+          "key": "save",
+          "selector": "form > div.sticky button:has-text('Save settings')"
+        }
+      ]
+    },
+    {
+      "id": "settings-aikey",
+      "url": null,
+      "clip": "section:has(h2:has-text('AI key'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "status",
+          "selector": "section:has(h2:has-text('AI key')) div.flex.items-start.gap-3 >> nth=0"
+        },
+        {
+          "key": "key",
+          "selector": "section:has(h2:has-text('AI key')) input"
+        },
+        {
+          "key": "save",
+          "selector": "section:has(h2:has-text('AI key')) button:has-text('Check & save key')"
+        },
+        {
+          "key": "test",
+          "selector": "section:has(h2:has-text('AI key')) button:has-text('Send a test message')"
+        }
+      ]
+    },
+    {
+      "id": "settings-ai",
+      "url": null,
+      "clip": "section:has(h2:has-text('AI chats'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "model",
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Model') input"
+        },
+        {
+          "key": "free",
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Free questions per bot') input"
+        },
+        {
+          "key": "who",
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Who gets the limit') select"
+        },
+        {
+          "key": "cap",
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Daily limit') input"
+        }
+      ]
+    },
+    {
+      "id": "settings-backup",
+      "url": null,
+      "css": "header.sticky{position:static!important}",
+      "clip": "section:has(h2:text-is('Data & backup'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "download",
+          "selector": "button:has-text('Download backup')"
+        },
+        {
+          "key": "warn",
+          "selector": "p:has-text('Backups are only on this server')"
+        }
+      ]
+    },
+    {
+      "id": "settings-security",
+      "url": null,
+      "css": "header.sticky{position:static!important}",
+      "clip": "section:has(h2:text-is('Security'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "logoutall",
+          "selector": "button:has-text('Sign out of all devices')"
+        }
+      ]
+    },
+    {
+      "id": "settings-verify",
+      "url": null,
+      "clip": "section:has(h2:text-is('Search engine verification'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "google",
+          "selector": "label:has-text('Google verification code') input"
+        },
+        {
+          "key": "bing",
+          "selector": "label:has-text('Bing verification code') input"
+        }
+      ],
+      "css": "header.sticky{position:static!important} form > div.sticky{position:static!important}"
+    },
+    {
+      "id": "activity",
+      "url": "/admin?tab=activity",
+      "wait_for": "text=Signed in",
+      "callouts": [
+        {
+          "key": "failed",
+          "selector": "main li:has-text('Failed sign-in attempt')"
+        },
+        {
+          "key": "time",
+          "selector": "main li >> nth=0 >> div.shrink-0"
+        }
+      ]
+    },
+    {
+      "id": "login",
+      "url": null,
+      "actions": [
+        {
+          "click": "aside button:has-text('Log out')"
+        },
+        {
+          "wait_for": "input[name=password]"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "callouts": [
+        {
+          "key": "pass",
+          "selector": "input[name=password]"
+        },
+        {
+          "key": "signin",
+          "selector": "button:has-text('Sign in')"
+        }
+      ],
+      "clip": "form",
+      "clip_padding": 24
+    },
+    {
+      "id": "login-error",
+      "url": null,
+      "actions": [
+        {
+          "fill": {
+            "selector": "input[name=password]",
+            "value": "not-the-password"
+          }
+        },
+        {
+          "click": "button:has-text('Sign in')"
+        },
+        {
+          "wait_for": "text=wrong password"
+        }
+      ],
+      "clip": "form",
+      "clip_padding": 12,
+      "callouts": [
+        {
+          "key": "err",
+          "selector": "form p:has-text('wrong password')"
+        }
+      ]
+    }
+  ]
+}

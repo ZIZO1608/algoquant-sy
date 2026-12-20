@@ -1,0 +1,36 @@
+{
+  "image": "email-history.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=email&lead=8",
+  "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "tabs": [
+      296,
+      97,
+      149.9,
+      38
+    ],
+    "search": [
+      296,
+      151,
+      787.5,
+      46
+    ],
+    "filter": [
+      1091.5,
+      155,
+      156.5,
+      38
+    ],
+    "failed": [
+      1173.9,
+      271.8,
+      53.1,
+      22.5
+    ]
+  },
+  "captured": "2026-12-15 02:21"
+}

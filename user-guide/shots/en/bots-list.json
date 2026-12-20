@@ -1,0 +1,48 @@
+{
+  "image": "bots-list.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=bots",
+  "display_url": "ai.algoquant-sy.com/admin?tab=bots",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "add": [
+      1141.6,
+      97,
+      106.4,
+      44
+    ],
+    "show": [
+      313,
+      483.4,
+      94.8,
+      16
+    ],
+    "download": [
+      469.7,
+      473.4,
+      36,
+      36
+    ],
+    "edit": [
+      509.7,
+      473.4,
+      36,
+      36
+    ],
+    "delete": [
+      549.7,
+      473.4,
+      36,
+      36
+    ],
+    "hidden": [
+      1182.2,
+      170,
+      52.8,
+      20.5
+    ]
+  },
+  "captured": "2026-12-16 00:48"
+}

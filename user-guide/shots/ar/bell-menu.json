@@ -1,0 +1,30 @@
+{
+  "image": "bell-menu.png",
+  "width": 504,
+  "height": 548,
+  "url": "http://localhost:3199/admin?tab=leads",
+  "display_url": "ai.algoquant-sy.com/admin?tab=leads",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "bell": [
+      404,
+      12,
+      40,
+      40
+    ],
+    "item": [
+      61,
+      106,
+      382,
+      60
+    ],
+    "readall": [
+      354.4,
+      75,
+      72.6,
+      16
+    ]
+  },
+  "captured": "2026-12-15 02:21"
+}

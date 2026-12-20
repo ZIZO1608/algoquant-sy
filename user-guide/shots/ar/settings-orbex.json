@@ -1,0 +1,30 @@
+{
+  "image": "settings-orbex.png",
+  "width": 628,
+  "height": 333.5,
+  "url": "http://localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "link": [
+      29,
+      100,
+      520,
+      46
+    ],
+    "open": [
+      557,
+      100,
+      42,
+      44
+    ],
+    "practice": [
+      29,
+      233,
+      140,
+      46
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

@@ -1,0 +1,36 @@
+{
+  "image": "chats.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=chats&chat=s-demo-1",
+  "display_url": "ai.algoquant-sy.com/admin?tab=chats&chat=s-demo-1",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "search": [
+      309,
+      110,
+      314,
+      42
+    ],
+    "list": [
+      305,
+      173,
+      322,
+      90
+    ],
+    "conv": [
+      653,
+      98,
+      594,
+      61
+    ],
+    "delete": [
+      1195,
+      110,
+      36,
+      36
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

@@ -1,0 +1,42 @@
+{
+  "image": "services-list.png",
+  "width": 1280,
+  "height": 900,
+  "url": "http://localhost:3199/admin?tab=services",
+  "display_url": "ai.algoquant-sy.com/admin?tab=services",
+  "clipped": false,
+  "device": "desktop",
+  "boxes": {
+    "add": [
+      1117.0,
+      97,
+      131.0,
+      44
+    ],
+    "group": [
+      317,
+      172,
+      910,
+      20
+    ],
+    "show": [
+      1076.1,
+      231,
+      54.9,
+      16
+    ],
+    "edit": [
+      1143,
+      221,
+      36,
+      36
+    ],
+    "delete": [
+      1191,
+      221,
+      36,
+      36
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

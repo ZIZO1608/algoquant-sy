@@ -1,0 +1,36 @@
+{
+  "image": "settings-ai.png",
+  "width": 628,
+  "height": 525,
+  "url": "http://localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "model": [
+      29,
+      100.0,
+      570,
+      46
+    ],
+    "free": [
+      29,
+      233.0,
+      140,
+      46
+    ],
+    "who": [
+      324,
+      233.0,
+      275,
+      46
+    ],
+    "cap": [
+      29,
+      405.0,
+      160,
+      46
+    ]
+  },
+  "captured": "2026-12-15 02:22"
+}

@@ -1,0 +1,36 @@
+{
+  "image": "overview-breakdown.png",
+  "width": 972,
+  "height": 315,
+  "url": "http://localhost:3199/admin",
+  "display_url": "ai.algoquant-sy.com/admin",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "sites": [
+      10,
+      10.0,
+      223,
+      295
+    ],
+    "refs": [
+      253,
+      10.0,
+      223,
+      295
+    ],
+    "countries": [
+      496,
+      10.0,
+      223,
+      295
+    ],
+    "devices": [
+      739,
+      10.0,
+      223,
+      295
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

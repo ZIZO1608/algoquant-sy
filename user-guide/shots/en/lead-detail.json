@@ -1,0 +1,54 @@
+{
+  "image": "lead-detail.png",
+  "width": 776,
+  "height": 854.5,
+  "url": "http://localhost:3199/admin?tab=leads",
+  "display_url": "ai.algoquant-sy.com/admin?tab=leads",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "email": [
+      25,
+      176,
+      76.9,
+      44
+    ],
+    "copy": [
+      196.8,
+      176,
+      75.5,
+      44
+    ],
+    "status": [
+      25,
+      262,
+      726,
+      30
+    ],
+    "answers": [
+      25,
+      396,
+      726,
+      102
+    ],
+    "notes": [
+      25,
+      628,
+      726,
+      106
+    ],
+    "save": [
+      25,
+      785.5,
+      101.8,
+      44
+    ],
+    "delete": [
+      643.7,
+      791.5,
+      107.3,
+      32
+    ]
+  },
+  "captured": "2026-12-15 02:20"
+}

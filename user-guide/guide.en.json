@@ -1,0 +1,1891 @@
+{
+  "meta": {
+    "language": "en",
+    "title": "AlgoQuant Admin: Owner's Guide",
+    "subtitle": "How to follow up leads, update the AI and Trading sites, and keep the system safe",
+    "client_name": "AlgoQuant",
+    "product_name": "AlgoQuant Admin",
+    "version": "1.0",
+    "date": "December 2026",
+    "confidential": "For internal use only"
+  },
+  "brand": {
+    "primary": "#089bfb",
+    "logo": "assets/logo.png",
+    "extra_css": "table.ref{overflow:visible}"
+  },
+  "intro": {
+    "text": "One admin panel runs everything behind ai.algoquant-sy.com and trading.algoquant-sy.com: the quote requests that come in, the Algo chats, the Bot Vault, services and prices, emails and phone notifications. This guide walks through each job step by step, with pictures of the real screens. Letters in the pictures (A, B, C…) match the letters in the steps.",
+    "cards": [
+      {
+        "title": "Start here",
+        "text": "Read *Getting started* first: signing in, the screen tour and putting the admin on your phone."
+      },
+      {
+        "title": "Every day",
+        "text": "Leads, Algo chats, alerts and emails. This is the part you will use most."
+      },
+      {
+        "title": "Updating the sites",
+        "text": "Bots, AI services, prices and push notifications to visitors."
+      },
+      {
+        "title": "When you need it",
+        "text": "The numbers on Overview, settings, backups, and the reference pages at the back."
+      }
+    ]
+  },
+  "parts": [
+    {
+      "title": "Getting started and daily work",
+      "audience": [
+        "owner"
+      ],
+      "intro": "Signing in, finding your way around, and the jobs you do every day: answering leads, reading chats and staying on top of alerts.",
+      "chapters": [
+        {
+          "id": "start",
+          "title": "Getting started",
+          "intro": "The admin panel is the same on all three addresses. Open it on a computer for the big jobs, and on your phone for alerts and quick replies.",
+          "tasks": [
+            {
+              "id": "sign-in",
+              "title": "Sign in to the admin",
+              "goal": "Use this every time you open the admin on a new device, or after signing out.",
+              "time": "1 min",
+              "before": [
+                "The admin password"
+              ],
+              "steps": [
+                "Open `ai.algoquant-sy.com/admin` in your browser. `trading.algoquant-sy.com/admin` opens the same panel.",
+                {
+                  "text": "Type the password in [[pass]] and press [[signin]] **Sign in**.",
+                  "shot": {
+                    "id": "login",
+                    "callouts": [
+                      {
+                        "key": "pass",
+                        "label": "Password box"
+                      },
+                      {
+                        "key": "signin",
+                        "label": "**Sign in**"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "The **Overview** page opens. You stay signed in on this device for 7 days, then the admin asks for the password again.",
+              "warning": "After more than 20 wrong passwords in one hour, sign-in closes for everyone for 15 minutes, and the attempt is recorded in **Activity log**. If you see *Login is locked for a few minutes*, wait and try again."
+            },
+            {
+              "id": "tour",
+              "title": "Find your way around the screen",
+              "goal": "A quick tour of the parts you will use on every page.",
+              "overview_shot": {
+                "id": "overview-full",
+                "callouts": [
+                  {
+                    "key": "nav",
+                    "label": "The menu. Every section of the admin, grouped: Insights, Sales, Content, Engage, System. A blue number shows how many new leads or unread alerts are waiting."
+                  },
+                  {
+                    "key": "title",
+                    "label": "Name of the page you are on, with a one-line description"
+                  },
+                  {
+                    "key": "refresh",
+                    "label": "Reload the data on this page"
+                  },
+                  {
+                    "key": "bell",
+                    "label": "Your alerts: new leads, new chats and reminders"
+                  },
+                  {
+                    "key": "range",
+                    "label": "Period for the numbers: 7, 30 or 90 days"
+                  },
+                  {
+                    "key": "viewsite",
+                    "label": "**View site**: opens the public website in a new tab"
+                  },
+                  {
+                    "key": "logout",
+                    "label": "**Log out** of this device"
+                  }
+                ]
+              },
+              "steps": [
+                "Press a name in the menu to open that section. The page name appears at the top.",
+                "Press the refresh button (two arrows, top right) to load the newest data without reloading the whole page. The admin also checks for new leads and alerts every 30 seconds on its own.",
+                "Press the bell to see your latest alerts. See *Use the bell menu*."
+              ],
+              "result": "You can reach every section from the menu on the left. On a phone, the menu is behind the ☰ button at the top left.",
+              "tip": "The browser tab shows the number of unread alerts, e.g. *(3) Overview · AlgoQuant Admin*, so you can see new activity from another tab."
+            },
+            {
+              "id": "phone-app",
+              "title": "Put the admin on your phone",
+              "goal": "Use this once on each phone, so the admin opens like an app and can show alerts.",
+              "time": "2 min",
+              "steps": [
+                {
+                  "text": "**iPhone:** open `ai.algoquant-sy.com/admin` in **Safari** and sign in. Tap **Share**, then **Add to Home Screen**, then **Add**.",
+                  "sub": [
+                    "Always open the admin from the new **AQ Admin** icon on the Home Screen. iPhones only allow notifications from Home Screen apps (iOS 16.4 or newer)."
+                  ]
+                },
+                {
+                  "text": "**Android:** open the admin in **Chrome** and sign in. Installing is optional: open the Chrome menu ⋮ and choose **Install app** if you want an icon."
+                },
+                "Turn on alerts on this phone: see *Get a phone alert for every new lead*."
+              ],
+              "result": "The **AQ Admin** icon is on your Home Screen and opens the admin full screen."
+            },
+            {
+              "id": "sign-out",
+              "title": "Sign out, here or on every device",
+              "goal": "Sign out when you used a shared computer, or sign out everywhere if a phone is lost.",
+              "steps": [
+                "To sign out of this device only, press **Log out** at the bottom of the menu.",
+                {
+                  "text": "To sign out everywhere, open **Settings** and press [[logoutall]] **Sign out of all devices**, then **OK**.",
+                  "shot": {
+                    "id": "settings-security",
+                    "size": "small",
+                    "callouts": [
+                      {
+                        "key": "logoutall",
+                        "label": "Ends every admin session, this one included"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "The sign-in screen appears. Any other phone or computer has to type the password again.",
+              "note": "The password itself can't be changed from the admin. It is set on the server (Coolify). Ask whoever manages the server to change it, especially if you think someone else knows it."
+            }
+          ]
+        },
+        {
+          "id": "leads",
+          "title": "Leads: quote requests and messages",
+          "intro": "Every quote request and contact form message from the sites lands in **Leads**. Each lead has a status that shows where it stands: **New** → **Contacted** → **Qualified** → **Won** or **Lost**.",
+          "tasks": [
+            {
+              "id": "lead-list",
+              "title": "See the new leads",
+              "goal": "Check this every morning and whenever your phone shows a new-lead alert.",
+              "time": "2 min",
+              "overview_shot": {
+                "id": "leads-list",
+                "callouts": [
+                  {
+                    "key": "search",
+                    "label": "Search by name, phone, email, service or your notes"
+                  },
+                  {
+                    "key": "site",
+                    "label": "Show leads from all sites, only the AI site, or only the Trading site"
+                  },
+                  {
+                    "key": "export",
+                    "label": "**Export Excel**: download the leads you see"
+                  },
+                  {
+                    "key": "status",
+                    "label": "Filter by status. The number is how many leads have that status."
+                  },
+                  {
+                    "key": "row",
+                    "label": "One lead: name and contact, service, site and language, status, when it came in"
+                  },
+                  {
+                    "key": "mail",
+                    "label": "Envelope: write an email to this lead (only for leads who left an email)"
+                  }
+                ]
+              },
+              "steps": [
+                "Press **Leads** in the menu. The newest lead is at the top.",
+                "Look for leads with a blue dot on their letter: those are still **New**.",
+                "To see only the ones you haven't answered, press the **New** filter.",
+                "Press a lead's row to open it."
+              ],
+              "result": "The lead opens in a window with everything the visitor sent.",
+              "tip": "*General enquiry* means the visitor sent the contact form without choosing a service."
+            },
+            {
+              "id": "lead-contact",
+              "title": "Open a lead and contact the person",
+              "goal": "Use this to reply to a lead by WhatsApp, phone or email.",
+              "time": "3 min",
+              "steps": [
+                {
+                  "text": "Open the lead from **Leads**. Read the service, the answers to the quote questions [[answers]] and their message.",
+                  "shot": {
+                    "id": "lead-detail",
+                    "size": "tall",
+                    "callouts": [
+                      {
+                        "key": "email",
+                        "label": "**Email**: write a branded email from the admin"
+                      },
+                      {
+                        "key": "copy",
+                        "label": "**Copy** the contact to paste it elsewhere"
+                      },
+                      {
+                        "key": "status",
+                        "label": "Status: press one to change it"
+                      },
+                      {
+                        "key": "answers",
+                        "label": "Their answers to the quote form"
+                      },
+                      {
+                        "key": "notes",
+                        "label": "Private notes: only you see these"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save notes**"
+                      },
+                      {
+                        "key": "delete",
+                        "label": "**Delete lead** (can't be undone)"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "text": "If the contact is a phone number, press [[wa]] **WhatsApp** to open a chat with them, or [[call]] **Call** to ring them from your phone.",
+                  "shot": {
+                    "id": "lead-phone",
+                    "callouts": [
+                      {
+                        "key": "wa",
+                        "label": "Opens WhatsApp with this number"
+                      },
+                      {
+                        "key": "call",
+                        "label": "Calls the number (on a phone)"
+                      }
+                    ]
+                  }
+                },
+                "If the contact is an email address, press the blue **Email** button. The **Email** page opens with the person already added and a follow-up message written in their language. See *Reply to a lead by email*.",
+                "If the contact is an Instagram name (starting with @), press **Instagram** to open their profile.",
+                "After you have contacted them, press **Contacted** under **STATUS**. A message *Marked as Contacted* appears."
+              ],
+              "result": "The lead shows **Contacted** in the list, and the blue New counter in the menu goes down by one.",
+              "note": "Next to the blue **Email** button there is a second **Email** button. That one opens your own email app (Gmail, Outlook…) instead of the admin."
+            },
+            {
+              "id": "lead-status",
+              "title": "Move a lead along: Contacted, Qualified, Won or Lost",
+              "goal": "Keep each lead's status up to date, so the numbers on Overview are right and nothing is forgotten.",
+              "steps": [
+                "Open the lead from **Leads**.",
+                {
+                  "text": "Under **STATUS**, press the stage the lead is at now [[status]].",
+                  "sub": [
+                    "**New**: nobody has replied yet.",
+                    "**Contacted**: you replied or called.",
+                    "**Qualified**: they are serious, e.g. budget confirmed or a meeting booked.",
+                    "**Won**: they became a client.",
+                    "**Lost**: they said no or stopped answering."
+                  ],
+                  "shot": {
+                    "id": "lead-detail",
+                    "size": "tall",
+                    "callouts": [
+                      {
+                        "key": "status",
+                        "label": "Press a status to change it. It saves straight away."
+                      },
+                      {
+                        "key": "notes",
+                        "label": "Write what happened and the next step"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save notes**"
+                      }
+                    ]
+                  }
+                },
+                "Write what happened in **PRIVATE NOTES**, for example *Called on Sunday. Wants a demo next week. Budget around $1,000.*",
+                "Press **Save notes**. A message *Notes saved* appears."
+              ],
+              "result": "The new status shows in the list and counts in the Overview conversion numbers. Each change is also recorded in **Activity log**.",
+              "tip": "The status can be changed back at any time: press the earlier stage."
+            },
+            {
+              "id": "lead-waiting",
+              "title": "Answer the leads that have waited over a day",
+              "goal": "A lead still marked **New** after 24 hours is likely to go cold. The admin reminds you about them.",
+              "steps": [
+                {
+                  "text": "On **Overview**, look at the yellow line at the top of **Latest leads** [[stale]], e.g. *2 leads have been waiting over a day. Reply now*. Press it.",
+                  "shot": {
+                    "id": "overview-latest",
+                    "callouts": [
+                      {
+                        "key": "stale",
+                        "label": "Leads still New after a day. Press to see them."
+                      },
+                      {
+                        "key": "row",
+                        "label": "A recent lead. Press to open it."
+                      },
+                      {
+                        "key": "all",
+                        "label": "**All leads**"
+                      },
+                      {
+                        "key": "pages",
+                        "label": "Most visited pages of both sites"
+                      }
+                    ]
+                  }
+                },
+                "The **Leads** page opens with the **New** filter on. Contact each lead and change their status."
+              ],
+              "result": "The yellow line disappears once no lead has been New for more than a day.",
+              "note": "Your phone also gets one reminder per waiting lead (if *Leads waiting over a day* is on in **Notifications**). Reminders are never sent between 11 pm and 8 am Damascus time; they wait for the morning."
+            },
+            {
+              "id": "lead-export",
+              "title": "Download leads to Excel",
+              "goal": "Use this for a monthly review, or to share a list with someone who has no admin access.",
+              "time": "1 min",
+              "steps": [
+                "Open **Leads**.",
+                "Choose what to include: a site, a status filter and/or a search. The file contains only the leads you see.",
+                {
+                  "text": "Press **Export Excel**."
+                }
+              ],
+              "result": "A file named like *algoquant-leads-2026-12-15.xlsx* downloads. It opens in Excel with Arabic intact, and has extra sheets that count leads by status, by site and by service.",
+              "warning": "The file holds people's names and phone numbers. Don't post it in group chats, and delete it when you no longer need it."
+            },
+            {
+              "id": "lead-delete",
+              "title": "Delete a lead",
+              "goal": "Only for spam or a test entry. For a real lead that didn't work out, mark it **Lost** instead, so it still counts in your numbers.",
+              "steps": [
+                "Open the lead from **Leads**.",
+                "Press **Delete lead** at the bottom right of the window.",
+                "Press **OK** in the question *Delete the lead from … permanently?*"
+              ],
+              "result": "The lead disappears from the list. A line *Deleted lead* is added to **Activity log**.",
+              "danger": "A deleted lead can't be brought back, except from a backup file."
+            }
+          ]
+        },
+        {
+          "id": "chats",
+          "title": "Algo chats",
+          "intro": "Algo is the AI guide that answers visitors on both sites. Every conversation is saved, so you can see what people ask and spot hot leads.",
+          "tasks": [
+            {
+              "id": "chat-read",
+              "title": "Read what visitors asked Algo",
+              "goal": "Check the chats a few times a week. Common questions show what to add to the site; some chats are people ready to buy.",
+              "time": "5 min",
+              "steps": [
+                {
+                  "text": "Press **Algo chats** in the menu. The conversations are listed on the left, newest first. Each shows the site (AI or TRADING), the number of messages and the first question."
+                },
+                "Press a conversation to read it on the right. The visitor's messages are blue; Algo's replies are dark.",
+                "To find chats about one subject, type a word in, e.g. *POS* or *ذهب*."
+              ],
+              "result": "You can see exactly what was said, with the time of each message.",
+              "tip": "If a visitor in a chat looks ready to buy but didn't send the quote form, there is no contact detail in the chat. Make sure Algo's replies point people to the quote form.",
+              "overview_shot": {
+                "id": "chats",
+                "callouts": [
+                  {
+                    "key": "search",
+                    "label": "Search every message"
+                  },
+                  {
+                    "key": "list",
+                    "label": "Conversations, newest first. Press one to read it."
+                  },
+                  {
+                    "key": "conv",
+                    "label": "The site it happened on and when it started"
+                  },
+                  {
+                    "key": "delete",
+                    "label": "Delete this conversation"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "chat-delete",
+              "title": "Delete a conversation",
+              "goal": "For spam or test chats.",
+              "steps": [
+                "Open the conversation in **Algo chats**.",
+                "Press the bin at the top right of the conversation.",
+                "Press **OK** in *Delete this conversation permanently?*"
+              ],
+              "result": "The conversation disappears from the list.",
+              "danger": "This can't be undone."
+            }
+          ]
+        },
+        {
+          "id": "alerts",
+          "title": "Alerts on your phone and the inbox",
+          "intro": "The admin can tell your phone the moment a lead or chat comes in. Every alert is also kept in the admin's inbox, under the bell.",
+          "tasks": [
+            {
+              "id": "alerts-on",
+              "title": "Get a phone alert for every new lead",
+              "goal": "Do this once on each phone or computer that should receive alerts.",
+              "time": "2 min",
+              "before": [
+                "On iPhone: the admin added to the Home Screen and opened from the **AQ Admin** icon (see *Put the admin on your phone*)"
+              ],
+              "steps": [
+                {
+                  "text": "Open **Notifications** in the menu. Under **Alerts on your phone**, press [[device]] **Enable alerts**.",
+                  "shot": {
+                    "id": "notif-top",
+                    "callouts": [
+                      {
+                        "key": "device",
+                        "label": "This device: **Enable alerts**, then **Send test**"
+                      },
+                      {
+                        "key": "toggles",
+                        "label": "Which alerts you want"
+                      },
+                      {
+                        "key": "inbox",
+                        "label": "The inbox: every alert, newest first"
+                      },
+                      {
+                        "key": "readall",
+                        "label": "**Mark all read**"
+                      },
+                      {
+                        "key": "clear",
+                        "label": "**Clear** the inbox"
+                      }
+                    ]
+                  }
+                },
+                "Your phone asks whether to allow notifications. Choose **Allow**.",
+                "Press **Send test**. A test notification should arrive within a few seconds.",
+                {
+                  "text": "Choose which alerts you want with the switches:",
+                  "sub": [
+                    "**New leads**: quote requests and contact form messages.",
+                    "**New Algo chats**: when a visitor starts a conversation with Algo.",
+                    "**Leads waiting over a day**: one reminder per lead still New after 24 hours."
+                  ]
+                }
+              ],
+              "result": "The panel says *This device gets an alert for every new lead and chat.* and shows **Active**. The device appears under *Devices with alerts*.",
+              "warning": "If the panel says *Notifications are blocked for this site in your browser*, open the site settings in the browser (the icon next to the address bar), allow Notifications, then reload the page. On iPhone, if it says *add the admin to your Home Screen first*, you opened it in Safari instead of from the Home Screen icon."
+            },
+            {
+              "id": "alerts-bell",
+              "title": "Use the bell menu",
+              "goal": "See your latest alerts from any page and jump straight to the lead or chat.",
+              "steps": [
+                {
+                  "text": "Press the bell [[bell]] at the top right. The number on it is how many alerts you haven't read.",
+                  "shot": {
+                    "id": "bell-menu",
+                    "callouts": [
+                      {
+                        "key": "bell",
+                        "label": "The bell, with the number of unread alerts"
+                      },
+                      {
+                        "key": "item",
+                        "label": "An alert. Unread ones have a blue dot."
+                      },
+                      {
+                        "key": "readall",
+                        "label": "**Mark all read**"
+                      }
+                    ]
+                  }
+                },
+                "Press an alert. The admin opens that lead or conversation and marks the alert as read.",
+                "To clear the number without opening each one, press **Mark all read**."
+              ],
+              "result": "The bell number goes down. All alerts are still listed in **Notifications** → **Inbox**.",
+              "tip": "To empty the inbox completely, open **Notifications** and press **Clear** next to **Inbox**, then **OK**."
+            },
+            {
+              "id": "alerts-device-remove",
+              "title": "Stop alerts on a phone",
+              "goal": "When you change phones, or a phone should no longer get alerts.",
+              "steps": [
+                "On the phone itself: open **Notifications** and press **Turn off**.",
+                "From another device: open **Notifications**, find the phone under *Devices with alerts*, and press the bin next to it."
+              ],
+              "result": "That phone gets no more alerts. A line *Removed alert device* is added to **Activity log**."
+            }
+          ]
+        },
+        {
+          "id": "email",
+          "title": "Emails to leads and clients",
+          "intro": "The **Email** page sends branded AlgoQuant emails from info@algoquant-sy.com. Each person gets their own copy, so nobody sees the other addresses.",
+          "tasks": [
+            {
+              "id": "email-one",
+              "title": "Reply to a lead by email",
+              "goal": "Use this for leads who left an email address. The admin writes a follow-up for you, in the lead's language.",
+              "time": "3 min",
+              "steps": [
+                "In **Leads**, press the envelope on the lead's row, or open the lead and press the blue **Email** button.",
+                {
+                  "text": "The **Email** page opens with the lead in, the **Follow-up** template chosen and the language set to the one they used on the site."
+                },
+                {
+                  "text": "Change the subject and the message if you like. Check the result in the preview.",
+                  "sub": [
+                    "`{{name}}` becomes each person's first name, and `{{service}}` the service from their lead. Keep them as they are."
+                  ]
+                },
+                {
+                  "text": "Optional: press [[test]] **Send test to me** to get one copy yourself first.",
+                  "shot": {
+                    "id": "email-buttons",
+                    "size": "small",
+                    "callouts": [
+                      {
+                        "key": "test",
+                        "label": "**Send test to me**: one copy to the AlgoQuant mailbox"
+                      },
+                      {
+                        "key": "send",
+                        "label": "**Send to 1 person**"
+                      }
+                    ]
+                  }
+                },
+                "Press **Send to 1 person**.",
+                {
+                  "text": "Check the name and subject in the window *Send this email?*, then press [[send]] **Send now**.",
+                  "shot": {
+                    "id": "email-confirm",
+                    "size": "small",
+                    "callouts": [
+                      {
+                        "key": "cancel",
+                        "label": "**Cancel**: go back and change something"
+                      },
+                      {
+                        "key": "send",
+                        "label": "**Send now**"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "A message *Sending to 1 person. Follow it in History.* appears. The email shows in **History** as **Sent** within a few seconds.",
+              "danger": "A sent email can't be called back. Read the preview first.",
+              "overview_shot": {
+                "id": "email-compose",
+                "callouts": [
+                  {
+                    "key": "to",
+                    "label": "**TO**: who gets the email"
+                  },
+                  {
+                    "key": "pick",
+                    "label": "**Pick from Leads**: add more people"
+                  },
+                  {
+                    "key": "lang",
+                    "label": "**LANGUAGE**: EN or AR"
+                  },
+                  {
+                    "key": "tpl",
+                    "label": "**TEMPLATE**: Follow-up, Proposal ready, Thank you or Blank"
+                  },
+                  {
+                    "key": "subject",
+                    "label": "**SUBJECT**"
+                  },
+                  {
+                    "key": "body",
+                    "label": "**MESSAGE**: plain text"
+                  },
+                  {
+                    "key": "preview",
+                    "label": "**Preview**: exactly what the first person will see"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "email-many",
+              "title": "Email several leads at once",
+              "goal": "For news or an offer to a group of leads, e.g. everyone who asked about websites.",
+              "steps": [
+                "Open **Email**. Make sure **Compose** is chosen at the top.",
+                {
+                  "text": "Press **Pick from Leads**. Search [[search]] (for example *website*), then tick the people you want, or tick [[all]] **Select all … shown**.",
+                  "shot": {
+                    "id": "email-picker",
+                    "callouts": [
+                      {
+                        "key": "search",
+                        "label": "Search name, email or service"
+                      },
+                      {
+                        "key": "all",
+                        "label": "Tick everyone in the list"
+                      },
+                      {
+                        "key": "added",
+                        "label": "Already added: greyed out"
+                      },
+                      {
+                        "key": "add",
+                        "label": "**Add … leads**"
+                      }
+                    ]
+                  }
+                },
+                "Press **Add … leads**. You can also type addresses in **TO** yourself: type one and press Enter.",
+                "Choose **LANGUAGE** and **TEMPLATE**, then write or change the subject and message. With people in both languages, send two emails: one in EN to the English speakers, one in AR to the Arabic speakers.",
+                "Press **Send to … people**, check the list in *Send this email?*, and press **Send now**."
+              ],
+              "result": "The emails go out one by one (about 1.5 seconds each). Each person appears as a row in **History**.",
+              "warning": "At most 50 people per send. The counter next to **Pick from Leads** shows how many you have, e.g. *3 / 50 recipients*."
+            },
+            {
+              "id": "email-history",
+              "title": "Check that an email arrived",
+              "goal": "Use this when a client says they got nothing, or after a big send.",
+              "steps": [
+                {
+                  "text": "Open **Email** and press **History**. Every email is one row per person, newest first."
+                },
+                "Press **Failed** in to see only the ones that didn't go out.",
+                {
+                  "text": "Press a row to see the email and, for a failed one, the reason [[error]].",
+                  "shot": {
+                    "id": "email-failed",
+                    "callouts": [
+                      {
+                        "key": "addr",
+                        "label": "The address it was sent to"
+                      },
+                      {
+                        "key": "error",
+                        "label": "Why it failed"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "**Sent** means the mail server accepted it. If it still isn't in their inbox, ask them to check the spam folder.",
+              "tip": "*Recipient address rejected* or *domain not found* almost always means a typo in the address (here *example.con* instead of *.com*). Ask the person for the right address and send again.",
+              "overview_shot": {
+                "id": "email-history",
+                "callouts": [
+                  {
+                    "key": "tabs",
+                    "label": "**Compose** / **History**"
+                  },
+                  {
+                    "key": "search",
+                    "label": "Search by address or subject"
+                  },
+                  {
+                    "key": "filter",
+                    "label": "Show **All**, only **Sent** or only **Failed**"
+                  },
+                  {
+                    "key": "failed",
+                    "label": "**Failed**: this one did not go out"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Updating the sites",
+      "audience": [
+        "owner"
+      ],
+      "intro": "What visitors see on the Trading site's Bot Vault and the AI site's service pages comes from here. Changes show on the sites straight away; no developer needed.",
+      "chapters": [
+        {
+          "id": "bots",
+          "title": "Bots in the Bot Vault",
+          "intro": "Each bot is a card in the Bot Vault on trading.algoquant-sy.com. Visitors can filter by MT4 / MT5 and by market. Bots added in the last 30 days get a *New* tag.",
+          "tasks": [
+            {
+              "id": "bot-add",
+              "title": "Add a new bot",
+              "goal": "Use this when a bot is ready to show in the Bot Vault.",
+              "time": "5 min",
+              "before": [
+                "The bot's file uploaded somewhere with a link (.ex4 / .ex5 file or a download page)",
+                "A backtest screenshot uploaded with a link"
+              ],
+              "steps": [
+                "Press **Bots** in the menu, then **Add bot** at the top right.",
+                {
+                  "text": "Fill in the form:",
+                  "sub": [
+                    "**NAME**: as visitors should see it, e.g. *Silver Breakout*.",
+                    "**PLATFORM**: **MQL4 (MetaTrader 4)** or **MQL5 (MetaTrader 5)**.",
+                    "**MARKET**: the symbol, e.g. *XAUUSD*, *EURUSD*, *BTCUSD*. A bot on gold, BTC or ETH is also mentioned in market alerts.",
+                    "**DESCRIPTION (ENGLISH)** and **الوصف (عربي)**: two or three sentences in each language.",
+                    "**DOWNLOAD LINK**: the file or page. Leave empty to hide the download button.",
+                    "**IMAGE LINK**: the backtest screenshot. A preview appears under the box."
+                  ]
+                },
+                "Optional: fill in **PROFIT %**, **WIN RATE %**, **MAX DRAWDOWN %** and **PERIOD** (e.g. *Nov 2026*). They show on the bot card.",
+                "Leave **Show on website** on to publish now, or turn it off to save the bot as hidden.",
+                "**ORDER** sets the position: 1 is first. It is filled in for you.",
+                "Press **Save bot**."
+              ],
+              "result": "A message *Bot saved* appears and the bot is in the list. If it is shown on the website, the window *Tell your visitors?* opens next: see the next task.",
+              "warning": "Hidden bots stay saved in the admin but don't show in the Vault. Check the card in the list: hidden ones are faded and marked **Hidden**.",
+              "overview_shot": {
+                "id": "bot-form",
+                "size": "tall",
+                "callouts": [
+                  {
+                    "key": "name",
+                    "label": "**NAME**"
+                  },
+                  {
+                    "key": "platform",
+                    "label": "**PLATFORM**: MT4 or MT5"
+                  },
+                  {
+                    "key": "market",
+                    "label": "**MARKET** symbol"
+                  },
+                  {
+                    "key": "desc",
+                    "label": "Description in English and Arabic"
+                  },
+                  {
+                    "key": "file",
+                    "label": "**DOWNLOAD LINK**"
+                  },
+                  {
+                    "key": "image",
+                    "label": "**IMAGE LINK**"
+                  },
+                  {
+                    "key": "results",
+                    "label": "**RESULTS (OPTIONAL)**"
+                  },
+                  {
+                    "key": "visible",
+                    "label": "**Show on website**"
+                  },
+                  {
+                    "key": "order",
+                    "label": "**ORDER**: position in the Vault"
+                  },
+                  {
+                    "key": "save",
+                    "label": "**Save bot**"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bot-announce",
+              "title": "Tell your visitors about a new bot or new results",
+              "goal": "After you add a bot or change its results, the admin offers a ready-written notification for the visitors who follow that topic. You decide whether it goes out.",
+              "steps": [
+                {
+                  "text": "Read the blue box [[who]]: it says how many subscribers will get it, e.g. *the 25 subscribers who follow new bots*.",
+                  "shot": {
+                    "id": "push-prompt",
+                    "size": "tall",
+                    "callouts": [
+                      {
+                        "key": "who",
+                        "label": "Who gets it"
+                      },
+                      {
+                        "key": "title",
+                        "label": "Title in English and Arabic"
+                      },
+                      {
+                        "key": "msg",
+                        "label": "Message in English and Arabic"
+                      },
+                      {
+                        "key": "preview",
+                        "label": "How it looks on a phone (switch EN / AR)"
+                      },
+                      {
+                        "key": "skip",
+                        "label": "**Skip, don't send**"
+                      },
+                      {
+                        "key": "send",
+                        "label": "**Send to …**"
+                      }
+                    ]
+                  }
+                },
+                "Check the title and message in both languages. Change anything you like. The phone preview updates as you type.",
+                "Press **Send to …** to send it now, or **Skip, don't send**."
+              ],
+              "result": "If you sent it, a box says how many devices got it, e.g. *Sent to 25 devices*. It is listed under **Notifications** → **Sent notifications** as **Approved**.",
+              "warning": "If you see *This site already got a notification … ago*, think twice: too many notifications in one day make people turn them off.",
+              "note": "This window opens for: a new bot shown on the site, a hidden bot switched on, new or changed bot results, a price set or changed, a new AI service. Typos, images and order changes never ask. Nothing is sent unless you press Send."
+            },
+            {
+              "id": "bot-edit",
+              "title": "Edit, hide or delete a bot",
+              "goal": "Update a bot's text or results each month, take a bot off the site for a while, or remove it for good.",
+              "overview_shot": {
+                "id": "bots-list",
+                "callouts": [
+                  {
+                    "key": "add",
+                    "label": "**Add bot**"
+                  },
+                  {
+                    "key": "show",
+                    "label": "**Show on site**: tick to show, untick to hide"
+                  },
+                  {
+                    "key": "download",
+                    "label": "Test the download link"
+                  },
+                  {
+                    "key": "edit",
+                    "label": "Edit"
+                  },
+                  {
+                    "key": "delete",
+                    "label": "Delete"
+                  },
+                  {
+                    "key": "hidden",
+                    "label": "**Hidden**: saved but not on the site"
+                  }
+                ]
+              },
+              "steps": [
+                "To edit: press the pencil on the card, change what you need, and press **Save bot**.",
+                "To update monthly results: press the pencil, change **PROFIT %**, **WIN RATE %**, **MAX DRAWDOWN %** and **PERIOD**, press **Save bot**. You will be asked whether to tell visitors who follow *Bot results*.",
+                "To hide or show: untick or tick **Show on site** on the card. A message *Hidden from the site* or *Now showing on the site* appears.",
+                "To delete: press the bin, then **OK** in *Delete “…”? This cannot be undone.*"
+              ],
+              "result": "The Bot Vault on the Trading site shows the change straight away. The line under the title counts them, e.g. *3 showing · 1 hidden*.",
+              "tip": "Prefer hiding over deleting: a hidden bot keeps its text, links and results for later."
+            }
+          ]
+        },
+        {
+          "id": "services",
+          "title": "AI services",
+          "intro": "The six AI agents, CRM/ERP/POS, websites and automations are built into the AI site. Add anything new here: it appears on its page after the built-in ones, with a *New* tag for 30 days.",
+          "tasks": [
+            {
+              "id": "service-add",
+              "title": "Add a new service to the AI site",
+              "goal": "Use this when you start offering a new agent, system, website type or automation.",
+              "time": "5 min",
+              "steps": [
+                "Press **AI services** in the menu, then **Add service**.",
+                {
+                  "text": "Choose the [[page]] **PAGE** it belongs on: **AI Agents (/agents)**, **Core Systems (/systems)**, **Websites (/websites)** or **Automations (/automations)**.",
+                  "shot": {
+                    "id": "service-form",
+                    "size": "tall",
+                    "callouts": [
+                      {
+                        "key": "page",
+                        "label": "**PAGE** on the AI site"
+                      },
+                      {
+                        "key": "name",
+                        "label": "**NAME** in English and Arabic"
+                      },
+                      {
+                        "key": "label",
+                        "label": "**LABEL**: who it's for (optional)"
+                      },
+                      {
+                        "key": "price",
+                        "label": "**PRICE**: empty shows *Ask for a quote*"
+                      },
+                      {
+                        "key": "visible",
+                        "label": "**Show on website**"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save service**"
+                      }
+                    ]
+                  }
+                },
+                "Fill in the name, the label (e.g. *Beauty salons*), and the description, each in English (left) and Arabic (right).",
+                "Type the price in both languages, e.g. *$120 / month* and *120$ / شهرياً*. Leave it empty to show *Ask for a quote*.",
+                "Keep **Show on website** on, and press **Save service**."
+              ],
+              "result": "*Service saved* appears and the service is listed under its page. If it is shown, the *Tell your visitors?* window opens for subscribers who follow *New services*.",
+              "warning": "Fill both languages. If the Arabic is empty, Arabic visitors see a card with missing text."
+            },
+            {
+              "id": "service-edit",
+              "title": "Edit, hide or delete a service",
+              "goal": "Change a service's text or price, or take it off the site.",
+              "overview_shot": {
+                "id": "services-list",
+                "callouts": [
+                  {
+                    "key": "add",
+                    "label": "**Add service**"
+                  },
+                  {
+                    "key": "group",
+                    "label": "The page the services show on"
+                  },
+                  {
+                    "key": "show",
+                    "label": "**Show**: tick to show, untick to hide"
+                  },
+                  {
+                    "key": "edit",
+                    "label": "Edit"
+                  },
+                  {
+                    "key": "delete",
+                    "label": "Delete"
+                  }
+                ]
+              },
+              "steps": [
+                "To edit: press the pencil, make the change, press **Save service**.",
+                "To hide or show: untick or tick **Show**. Hidden services are faded in the list.",
+                "To delete: press the bin, then **OK**."
+              ],
+              "result": "The AI site shows the change straight away.",
+              "note": "Only services added here are listed. The built-in services are part of the site itself; their prices are changed in **Prices**, and their text by a developer."
+            }
+          ]
+        },
+        {
+          "id": "prices",
+          "title": "Prices",
+          "intro": "The prices of the built-in services on the AI site. Each card shows *From …* with the price you set here.",
+          "tasks": [
+            {
+              "id": "price-change",
+              "title": "Change a price",
+              "goal": "Use this when a price changes or you run an offer.",
+              "time": "2 min",
+              "steps": [
+                "Press **Prices** in the menu. Services are grouped: AI Agents, Core Systems, Websites, Automations.",
+                {
+                  "text": "Find the service and type the new price in English and in Arabic.",
+                  "sub": [
+                    "Empty boxes show *Ask for a quote* on the site; the admin marks those services with a small *quote*."
+                  ]
+                },
+                "A bar appears at the bottom: *You have unsaved price changes*. Change other prices if needed.",
+                "Press **Save prices**. To undo everything instead, press **Discard**."
+              ],
+              "result": "*Prices saved* appears and the new prices are on the AI site. If you set or changed a price, the *Tell your visitors?* window opens for subscribers who follow *Prices & offers*.",
+              "warning": "Leaving the page before pressing **Save prices** loses the changes.",
+              "tip": "Write the price the way it should read on the card: *$150 / month*, *$2,500*. Removing a price is never announced to visitors.",
+              "overview_shot": {
+                "id": "prices",
+                "callouts": [
+                  {
+                    "key": "en",
+                    "label": "Price in English, e.g. $300"
+                  },
+                  {
+                    "key": "ar",
+                    "label": "Price in Arabic, e.g. 300$"
+                  },
+                  {
+                    "key": "quote",
+                    "label": "*quote*: no price, the site shows Ask for a quote"
+                  },
+                  {
+                    "key": "discard",
+                    "label": "**Discard**: undo all changes"
+                  },
+                  {
+                    "key": "save",
+                    "label": "**Save prices**"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "push",
+          "title": "Push notifications to visitors",
+          "intro": "Visitors turn on notifications from the bell on the sites and choose what they follow. Trading site: *New bots*, *Bot results*, *Market moves*. AI site: *New services*, *Prices & offers*.",
+          "tasks": [
+            {
+              "id": "push-send",
+              "title": "Send a notification to visitors",
+              "goal": "For news that isn't a bot, price or service change: an offer, a holiday greeting, a new article.",
+              "time": "3 min",
+              "steps": [
+                "Open **Notifications** and scroll to **Send a push notification to visitors**. The boxes at the top show how many subscribers each site has.",
+                {
+                  "text": "Under [[to]] **SEND TO**, choose **Everyone**, **AI site** or **Trading site**. Then, under [[topic]] **ONLY PEOPLE WHO FOLLOW**, choose **Anything** or one topic.",
+                  "shot": {
+                    "id": "notif-broadcast",
+                    "size": "tall",
+                    "callouts": [
+                      {
+                        "key": "counts",
+                        "label": "Subscribers: all, AI site, Trading site"
+                      },
+                      {
+                        "key": "to",
+                        "label": "**SEND TO**: which site's visitors"
+                      },
+                      {
+                        "key": "topic",
+                        "label": "**ONLY PEOPLE WHO FOLLOW**: a topic"
+                      },
+                      {
+                        "key": "texts",
+                        "label": "Title and message, English and Arabic"
+                      },
+                      {
+                        "key": "page",
+                        "label": "**OPENS THIS PAGE**"
+                      },
+                      {
+                        "key": "preview",
+                        "label": "Phone preview"
+                      },
+                      {
+                        "key": "send",
+                        "label": "**Send to …**"
+                      }
+                    ]
+                  }
+                },
+                "Write the title (up to 80 characters) and the message (up to 240) in English and Arabic. Each visitor gets the language they used on the site; if one language is empty, the other is used.",
+                "In **OPENS THIS PAGE**, type the page to open when they tap it, e.g. `/bots` or `/agents`. `/` is the home page.",
+                "Check the preview: press **EN** and **AR** to see both.",
+                "Press **Send to …**, then **OK** in *Send this notification to … subscribers?*"
+              ],
+              "result": "A box says *Sent to … devices*. The notification is listed under **Sent notifications** as **Manual**.",
+              "warning": "At most 10 notifications per hour. Keep it to a few a week: every extra one is a reason to turn them off.",
+              "note": "If the button says *No subscribers for this yet*, nobody follows that site or topic yet."
+            },
+            {
+              "id": "push-results",
+              "title": "See how many people opened a notification",
+              "goal": "Learn which messages people care about.",
+              "steps": [
+                {
+                  "text": "Open **Notifications** and scroll to **Sent notifications**.",
+                  "shot": {
+                    "id": "notif-sent",
+                    "callouts": [
+                      {
+                        "key": "how",
+                        "label": "**HOW**: Manual, Approved or Automatic"
+                      },
+                      {
+                        "key": "delivered",
+                        "label": "**DELIVERED**: devices that got it"
+                      },
+                      {
+                        "key": "opened",
+                        "label": "**OPENED**: how many tapped it, and the %"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "text": "Read each row:",
+                  "sub": [
+                    "**Manual**: you wrote it. **Approved**: suggested after a change and you pressed Send. **Automatic**: a market move alert.",
+                    "**DELIVERED**: e.g. *52 / 54* means 2 devices couldn't be reached (they are removed if their subscription expired).",
+                    "**OPENED**: people who tapped it, and the share of those who got it."
+                  ]
+                }
+              ],
+              "result": "The same numbers for the latest five appear on **Overview** under **Push notifications**."
+            },
+            {
+              "id": "push-market",
+              "title": "Set up the automatic market move alerts",
+              "goal": "The server watches Bitcoin, Ethereum and gold. When one moves sharply, visitors who follow *Market moves* get an alert without your approval.",
+              "steps": [
+                {
+                  "text": "Open **Notifications** and find **Market move alerts · automatic**. The switch [[on]] turns them on or off; the change saves at once.",
+                  "shot": {
+                    "id": "notif-market",
+                    "callouts": [
+                      {
+                        "key": "on",
+                        "label": "**Send market alerts on their own**: on / off"
+                      },
+                      {
+                        "key": "levels",
+                        "label": "Move in the last hour, and the level that triggers an alert"
+                      },
+                      {
+                        "key": "wait",
+                        "label": "Hours between alerts for the same market"
+                      },
+                      {
+                        "key": "max",
+                        "label": "Most alerts in 24 hours, all markets together"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save levels**"
+                      },
+                      {
+                        "key": "check",
+                        "label": "**Check now**"
+                      }
+                    ]
+                  }
+                },
+                "In each market, **ALERT AT ± %** is the move within one hour that sends an alert. Defaults: Bitcoin 3, Ethereum 4, Gold 1.5. Higher numbers mean fewer alerts.",
+                "**WAIT BETWEEN ALERTS FOR THE SAME MARKET** (default 6 hours) and **MOST ALERTS IN 24 HOURS** (default 3) stop a choppy day from sending alert after alert.",
+                "Press **Save levels**."
+              ],
+              "result": "*Saved* appears. The markets are checked every 2 minutes. When a visible bot trades that market (its **MARKET** is XAUUSD / gold, BTC or ETH), the alert mentions the bot and opens the Bot Vault; otherwise it opens the live chart.",
+              "tip": "**Check now** runs the check immediately. If a market is past its level, an alert really goes out."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Numbers, settings and safety",
+      "audience": [
+        "owner"
+      ],
+      "intro": "What the numbers on Overview mean, the settings that change how the sites behave, and how to keep a copy of your data.",
+      "chapters": [
+        {
+          "id": "overview",
+          "title": "Reading the Overview",
+          "intro": "Overview is the first page after signing in. It covers both sites. Each number is compared with the same number of days before.",
+          "tasks": [
+            {
+              "id": "ov-numbers",
+              "title": "Read the main numbers",
+              "goal": "A weekly look at how the sites are doing.",
+              "steps": [
+                "Choose the period at the top: **7 days**, **30 days** or **90 days**.",
+                {
+                  "text": "Read the six cards, left to right:",
+                  "sub": [
+                    "**Page views**: pages opened on both sites.",
+                    "**Visitors**: different people, counting only those who accepted cookies.",
+                    "**Leads**: quote requests and contact messages.",
+                    "**Algo chats**: conversations with Algo.",
+                    "**Orbex clicks**: presses on any Orbex button (each one goes through your referral link).",
+                    "**Practice trades**: demo trades in practice mode on the Trading site."
+                  ],
+                  "shot": {
+                    "id": "overview-cards",
+                    "callouts": [
+                      {
+                        "key": "views",
+                        "label": "Page views"
+                      },
+                      {
+                        "key": "visitors",
+                        "label": "Visitors"
+                      },
+                      {
+                        "key": "leads",
+                        "label": "Leads"
+                      },
+                      {
+                        "key": "orbex",
+                        "label": "Orbex clicks"
+                      }
+                    ],
+                    "caption": "On a narrower screen the card names are shortened (\"Pa…\", \"Or…\"). The cards are always in the same order."
+                  }
+                },
+                "The small arrow and % on each card is the change from the period before: green is up, red is down. *new* means there was nothing to compare with.",
+                {
+                  "text": "Below, [[chart]] **Traffic** shows page views and visitors per day, and [[conv]] **Conversion** shows how well visits turn into results.",
+                  "sub": [
+                    "**Visitor → lead**: share of visitors who sent a quote request.",
+                    "**Visitor → Orbex click** and **Practice → Orbex click**: how often visits and practice trades lead to an Orbex click.",
+                    "**Leads won (all time)**: share of all leads marked **Won**."
+                  ],
+                  "shot": {
+                    "id": "overview-traffic",
+                    "callouts": [
+                      {
+                        "key": "chart",
+                        "label": "Daily page views (blue) and visitors (purple)"
+                      },
+                      {
+                        "key": "conv",
+                        "label": "Conversion rates"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "You know whether traffic, leads and Orbex clicks are rising or falling.",
+              "note": "Visitors who choose *essential only* in the cookie bar are counted as page views but not as visitors, and their device and country aren't recorded. The line at the bottom of Overview shows how many accepted."
+            },
+            {
+              "id": "ov-sources",
+              "title": "See where visitors come from",
+              "goal": "Find out which channels (Google, Instagram, ChatGPT…) bring people, and on which devices.",
+              "steps": [
+                {
+                  "text": "Scroll down Overview to the four small boxes:",
+                  "sub": [
+                    "**Sites**: page views on the AI and Trading sites.",
+                    "**Referrers**: the site people came from. No referrer means they typed the address or used an app.",
+                    "**Countries**: only filled when the sites run behind Cloudflare. Otherwise it says so.",
+                    "**Devices · Language**: mobile or desktop, and Arabic or English."
+                  ],
+                  "shot": {
+                    "id": "overview-breakdown",
+                    "callouts": [
+                      {
+                        "key": "sites",
+                        "label": "Sites"
+                      },
+                      {
+                        "key": "refs",
+                        "label": "Referrers"
+                      },
+                      {
+                        "key": "countries",
+                        "label": "Countries"
+                      },
+                      {
+                        "key": "devices",
+                        "label": "Devices and language"
+                      }
+                    ]
+                  }
+                },
+                "Under these, **What leads ask for** lists the services in your leads, most asked first."
+              ],
+              "result": "You can see, for example, that most visitors use a phone and read in Arabic: write offers and notifications with that in mind."
+            },
+            {
+              "id": "ov-push",
+              "title": "Check your notification subscribers",
+              "goal": "See how many people get your push notifications and what they follow.",
+              "steps": [
+                {
+                  "text": "On Overview, find **Push notifications**. The big number [[subs]] is everyone subscribed; below it, each site's topics and how many follow each.",
+                  "shot": {
+                    "id": "overview-push",
+                    "callouts": [
+                      {
+                        "key": "subs",
+                        "label": "All subscribers"
+                      },
+                      {
+                        "key": "sent",
+                        "label": "The latest five sent: opened / delivered"
+                      }
+                    ]
+                  }
+                },
+                "On the right, the latest five notifications show *opened / delivered*, e.g. *13 / 52*. Press **Send one** to write a new one."
+              ],
+              "result": "You know how big each audience is before you send."
+            }
+          ]
+        },
+        {
+          "id": "settings",
+          "title": "Settings",
+          "intro": "Everything here applies to both sites. Most boxes save together with the **Save settings** bar at the bottom.",
+          "tasks": [
+            {
+              "id": "set-save",
+              "title": "Save a change in Settings",
+              "goal": "How saving works on this page, for every task in this chapter.",
+              "steps": [
+                "Change a box in **Orbex**, **Contact details**, **Search engine verification** or **AI chats**.",
+                {
+                  "text": "The bar at the bottom changes to *You have unsaved changes*. Press [[save]] **Save settings**.",
+                  "shot": {
+                    "id": "settings-savebar",
+                    "callouts": [
+                      {
+                        "key": "save",
+                        "label": "**Save settings**"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "*Settings saved* appears and the bar says *All changes saved*. The change is recorded in **Activity log**.",
+              "warning": "The AI key, backup, alerts and market levels have their own buttons and do not use this bar."
+            },
+            {
+              "id": "set-orbex",
+              "title": "Change the Orbex referral link",
+              "goal": "Every Orbex button and Orbex logo on the sites uses this link, so new accounts are credited to AlgoQuant.",
+              "steps": [
+                {
+                  "text": "Open **Settings**. In **Orbex**, paste the full link in [[link]] **REFERRAL LINK**.",
+                  "shot": {
+                    "id": "settings-orbex",
+                    "callouts": [
+                      {
+                        "key": "link",
+                        "label": "**REFERRAL LINK**"
+                      },
+                      {
+                        "key": "open",
+                        "label": "Open the link to test it"
+                      },
+                      {
+                        "key": "practice",
+                        "label": "**FREE PRACTICE TRADES**"
+                      }
+                    ]
+                  }
+                },
+                "Press the arrow button next to the box to open it in a new tab and check it lands on the Orbex sign-up page.",
+                "Optional: **FREE PRACTICE TRADES** is how many demo trades a visitor makes before the Orbex button appears (default 4).",
+                "Press **Save settings**."
+              ],
+              "result": "All Orbex buttons use the new link at once. Clicks are counted in **Overview** → **Orbex clicks**.",
+              "note": "If the box is empty, the sites use AlgoQuant's own link (ref_id 1001872)."
+            },
+            {
+              "id": "set-contact",
+              "title": "Change the WhatsApp number, email or Instagram",
+              "goal": "These are the contact buttons visitors see on the sites.",
+              "steps": [
+                {
+                  "text": "Open **Settings** and find **Contact details**. Change [[wa]] **WHATSAPP NUMBER** (with country code, e.g. *+963 9xx xxx xxx*), [[email]] **EMAIL** or [[ig]] **INSTAGRAM** (e.g. *@algoquant*).",
+                  "shot": {
+                    "id": "settings-contact",
+                    "callouts": [
+                      {
+                        "key": "wa",
+                        "label": "**WHATSAPP NUMBER**, with +963"
+                      },
+                      {
+                        "key": "email",
+                        "label": "**EMAIL**"
+                      },
+                      {
+                        "key": "ig",
+                        "label": "**INSTAGRAM**"
+                      }
+                    ]
+                  }
+                },
+                "Press **Save settings**."
+              ],
+              "result": "The contact buttons on both sites use the new details straight away.",
+              "tip": "After changing the WhatsApp number, open the site on your phone and press the WhatsApp button once to make sure it opens the right chat."
+            },
+            {
+              "id": "set-aikey",
+              "title": "Add or replace the AI key",
+              "goal": "Algo and the agent demos need an OpenRouter key. Without one they are switched off.",
+              "time": "5 min",
+              "before": [
+                "An OpenRouter account (openrouter.ai)"
+              ],
+              "steps": [
+                "At openrouter.ai, open **Keys** and create a key just for this website. Set a monthly credit limit on it there, e.g. $20.",
+                {
+                  "text": "In **Settings** → **AI key (OpenRouter)**, paste the key in [[key]] and press [[save]] **Check & save key**.",
+                  "shot": {
+                    "id": "settings-aikey",
+                    "callouts": [
+                      {
+                        "key": "status",
+                        "label": "Status: which key is in use and what it has spent"
+                      },
+                      {
+                        "key": "key",
+                        "label": "Paste the key here"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Check & save key**"
+                      },
+                      {
+                        "key": "test",
+                        "label": "**Send a test message**"
+                      }
+                    ]
+                  }
+                },
+                "Press **Send a test message**."
+              ],
+              "result": "*Key checked with OpenRouter and saved* appears, the status shows *Key saved here* with the money spent and the limit left, and the test says *Connected*.",
+              "warning": "The admin checks the key before saving it, stores it encrypted, and never shows it in full again. Keep your own copy somewhere safe if you need it."
+            },
+            {
+              "id": "set-ai-limits",
+              "title": "Limit how much the AI can be used",
+              "goal": "Control the AI cost: how many free questions each visitor gets, and a daily ceiling for the whole site.",
+              "steps": [
+                {
+                  "text": "In **Settings**, find **AI chats: Algo guide and agent demos**.",
+                  "shot": {
+                    "id": "settings-ai",
+                    "callouts": [
+                      {
+                        "key": "model",
+                        "label": "**MODEL (OPENROUTER)**: leave as it is"
+                      },
+                      {
+                        "key": "free",
+                        "label": "**FREE QUESTIONS PER BOT**"
+                      },
+                      {
+                        "key": "who",
+                        "label": "**WHO GETS THE LIMIT**"
+                      },
+                      {
+                        "key": "cap",
+                        "label": "**DAILY LIMIT FOR AI REPLIES**"
+                      }
+                    ]
+                  }
+                },
+                "**FREE QUESTIONS PER BOT**: how many questions one visitor can ask each demo and Algo in 24 hours (default 3). After that they see a *set this up for your business* message with your contact buttons. 0 means no limit.",
+                "**WHO GETS THE LIMIT**: **Every visitor**, or **Only visitors on a phone** (computer visitors then ask freely).",
+                "**DAILY LIMIT FOR AI REPLIES**: the most AI replies per day for the whole site (default 400). Past it, visitors get a friendly *busy* reply and you get one alert. 0 turns the AI off. The hint under the box shows how many were used today.",
+                "Press **Save settings**."
+              ],
+              "result": "The new limits apply straight away.",
+              "warning": "Change **MODEL (OPENROUTER)** only on a developer's advice: a different model can cost much more or answer worse."
+            },
+            {
+              "id": "set-backup",
+              "title": "Download a backup",
+              "goal": "Keep your own copy of all data (leads, chats, bots, prices, stats, settings). Do it at least once a month and before any big change.",
+              "time": "1 min",
+              "steps": [
+                {
+                  "text": "In **Settings**, under **Data & backup**, press [[download]] **Download backup**.",
+                  "shot": {
+                    "id": "settings-backup",
+                    "size": "small",
+                    "callouts": [
+                      {
+                        "key": "download",
+                        "label": "**Download backup**"
+                      },
+                      {
+                        "key": "warn",
+                        "label": "Shown when there is no automatic copy outside the server"
+                      }
+                    ]
+                  }
+                },
+                "Save the file (named like *algoquant-backup-2026-12-15.db*) somewhere safe: a USB stick or your own cloud storage."
+              ],
+              "result": "*Backup downloaded* appears, and *Downloaded backup* is added to **Activity log**.",
+              "warning": "If you see *Backups are only on this server*, there is no automatic copy anywhere else. A monthly download is then your only protection if the server is lost. Ask your developer to turn on the weekly off-server copy.",
+              "danger": "The backup file contains every lead's name and contact. Treat it like a confidential document."
+            },
+            {
+              "id": "set-verify",
+              "title": "Connect Google Search Console or Bing",
+              "goal": "Only needed once, when Google or Bing asks you to prove you own the site with an HTML tag.",
+              "steps": [
+                {
+                  "text": "Copy the code Google or Bing gives you (the whole `<meta …>` tag is fine) and paste it in [[google]] **GOOGLE VERIFICATION CODE** or [[bing]] **BING VERIFICATION CODE**.",
+                  "shot": {
+                    "id": "settings-verify",
+                    "callouts": [
+                      {
+                        "key": "google",
+                        "label": "Google code"
+                      },
+                      {
+                        "key": "bing",
+                        "label": "Bing code"
+                      }
+                    ]
+                  }
+                },
+                "Press **Save settings**, then press **Verify** in Google Search Console or Bing Webmaster Tools."
+              ],
+              "result": "Google or Bing confirms you own the site.",
+              "note": "Not needed if Google was verified with a DNS record. The **Search engines** box on the right lists the sitemap addresses to submit; changes to bots, prices and services are sent to Bing automatically."
+            }
+          ]
+        },
+        {
+          "id": "activity",
+          "title": "Activity log",
+          "tasks": [
+            {
+              "id": "activity-check",
+              "title": "Check who signed in and what changed",
+              "goal": "Look here if something on the site changed unexpectedly, or if you get a failed sign-in alert.",
+              "steps": [
+                {
+                  "text": "Press **Activity log** in the menu. Every sign-in and change is listed, newest first, with the time and the internet address it came from."
+                },
+                "Red lines are failed sign-ins. Yellow dots are deletions. Hold the mouse over the time to see the exact date."
+              ],
+              "result": "You can see who changed what and when.",
+              "warning": "Several failed sign-ins you didn't make mean someone is guessing the password. Ask the server manager to change it, then use **Sign out of all devices**.",
+              "overview_shot": {
+                "id": "activity",
+                "callouts": [
+                  {
+                    "key": "failed",
+                    "label": "**Failed sign-in attempt**: red"
+                  },
+                  {
+                    "key": "time",
+                    "label": "When, and from which internet address"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quick_reference": [
+    {
+      "group": "Leads and chats"
+    },
+    {
+      "action": "See new leads",
+      "how": "**Leads** → filter **New**"
+    },
+    {
+      "action": "Contact a lead",
+      "how": "**Leads** → press the lead → **WhatsApp** / **Call** / **Email**"
+    },
+    {
+      "action": "Change a lead's status",
+      "how": "**Leads** → press the lead → press **Contacted** / **Qualified** / **Won** / **Lost**"
+    },
+    {
+      "action": "Write a private note",
+      "how": "**Leads** → press the lead → **PRIVATE NOTES** → **Save notes**"
+    },
+    {
+      "action": "Leads to Excel",
+      "how": "**Leads** → choose filters → **Export Excel**"
+    },
+    {
+      "action": "Read Algo conversations",
+      "how": "**Algo chats** → press a conversation"
+    },
+    {
+      "group": "Email and alerts"
+    },
+    {
+      "action": "Email one lead",
+      "how": "**Leads** → envelope on the row → check → **Send to 1 person** → **Send now**"
+    },
+    {
+      "action": "Email several leads",
+      "how": "**Email** → **Pick from Leads** → tick → **Add … leads** → **Send to … people** → **Send now**"
+    },
+    {
+      "action": "Check a sent email",
+      "how": "**Email** → **History** → press the row"
+    },
+    {
+      "action": "Turn on phone alerts",
+      "how": "**Notifications** → **Enable alerts** → Allow → **Send test**"
+    },
+    {
+      "action": "Clear the bell number",
+      "how": "Bell → **Mark all read**"
+    },
+    {
+      "group": "The sites"
+    },
+    {
+      "action": "Add a bot",
+      "how": "**Bots** → **Add bot** → fill in → **Save bot**"
+    },
+    {
+      "action": "Hide a bot",
+      "how": "**Bots** → untick **Show on site** on the card"
+    },
+    {
+      "action": "Update bot results",
+      "how": "**Bots** → pencil → **RESULTS** → **Save bot**"
+    },
+    {
+      "action": "Add a service",
+      "how": "**AI services** → **Add service** → fill in → **Save service**"
+    },
+    {
+      "action": "Change a price",
+      "how": "**Prices** → type the price → **Save prices**"
+    },
+    {
+      "action": "Send a notification",
+      "how": "**Notifications** → **Send a push notification to visitors** → write → **Send to …**"
+    },
+    {
+      "group": "Settings and safety"
+    },
+    {
+      "action": "Change the Orbex link",
+      "how": "**Settings** → **REFERRAL LINK** → **Save settings**"
+    },
+    {
+      "action": "Change WhatsApp / email",
+      "how": "**Settings** → **Contact details** → **Save settings**"
+    },
+    {
+      "action": "Download a backup",
+      "how": "**Settings** → **Download backup**"
+    },
+    {
+      "action": "Sign out everywhere",
+      "how": "**Settings** → **Sign out of all devices**"
+    },
+    {
+      "action": "See who signed in",
+      "how": "**Activity log**"
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do I change the admin password?",
+      "a": "Not from the admin. The password is set on the server (in Coolify, as ADMIN_PASSWORD, at least 16 characters). Ask whoever manages the server. After it is changed, press **Sign out of all devices** in **Settings**."
+    },
+    {
+      "q": "Can more than one person use the admin?",
+      "a": "Yes, with the same password, on as many devices as needed. There are no separate accounts, so everyone can do everything. **Activity log** shows the internet address each change came from, but not the person."
+    },
+    {
+      "q": "Can I undo a deleted lead, bot or conversation?",
+      "a": "No. Deleting can't be undone. The only way back is a backup file, restored by a developer. Prefer **Lost** for leads and **Show on site** off for bots."
+    },
+    {
+      "q": "Why didn't my phone get an alert for a new lead?",
+      "a": "Check that the phone shows **Active** in **Notifications**, that **New leads** is switched on, and that the phone isn't in Do Not Disturb. On iPhone, the admin must be opened from the **AQ Admin** Home Screen icon. Press **Send test** to try."
+    },
+    {
+      "q": "Does a visitor get a notification every time I change something?",
+      "a": "No. Nothing is sent to visitors unless you press **Send**, except the automatic market move alerts, which you can switch off under **Notifications**."
+    },
+    {
+      "q": "Why is the Countries box empty on Overview?",
+      "a": "Countries are only known when the sites run behind Cloudflare. This depends on how the server is set up, not on anything in the admin."
+    },
+    {
+      "q": "Why does Visitors show fewer people than Page views?",
+      "a": "Visitors only counts people who accepted cookies, and one visitor usually opens several pages."
+    },
+    {
+      "q": "Why does a lead have no Email button?",
+      "a": "They left a phone number or an Instagram name instead of an email. Use **WhatsApp**, **Call** or **Instagram**."
+    },
+    {
+      "q": "Can I write emails in Arabic?",
+      "a": "Yes. Choose **AR** under **LANGUAGE**: the templates, the layout and the preview switch to Arabic, right to left."
+    },
+    {
+      "q": "Where do new leads come from?",
+      "a": "The quote forms on the AI site and the contact form on both sites. The **Leads** list shows the site and the language each lead used."
+    },
+    {
+      "q": "What happens if the AI daily limit is reached?",
+      "a": "Visitors get a friendly *busy* reply from Algo for the rest of the day (UTC), and you get one alert. Raise **DAILY LIMIT FOR AI REPLIES** in **Settings** if it happens often."
+    }
+  ],
+  "troubleshooting": [
+    {
+      "problem": "*wrong password* when signing in",
+      "cause": "The password was typed wrong, or it was changed on the server.",
+      "fix": "Type it again carefully (check Caps Lock). If it still fails, ask the server manager for the current password."
+    },
+    {
+      "problem": "*Login is locked for a few minutes after too many wrong passwords.* or *too many attempts*",
+      "cause": "Too many wrong passwords in a short time, from you or someone else.",
+      "fix": "Wait 15 minutes and try again. Then look at **Activity log** for failed attempts you didn't make."
+    },
+    {
+      "problem": "*Login is off: set ADMIN_PASSWORD … and SESSION_SECRET on the server.*",
+      "cause": "The server is missing its password settings, usually after a server change.",
+      "fix": "Contact the server manager. Nothing can be done from the admin."
+    },
+    {
+      "problem": "The admin asks for the password again",
+      "cause": "Sign-ins last 7 days on each device, or someone pressed **Sign out of all devices**.",
+      "fix": "Sign in again."
+    },
+    {
+      "problem": "Email page shows *Email is off on the server*",
+      "cause": "The mailbox settings (SMTP_USER and SMTP_PASS) are missing on the server.",
+      "fix": "Ask the server manager to set them and redeploy. You can still write and preview emails meanwhile."
+    },
+    {
+      "problem": "An email shows **Failed** in **History**",
+      "cause": "Usually a wrong address (*Recipient address rejected*, *domain not found*), or a full mailbox.",
+      "fix": "Open the row to read the reason. Fix the address and send again."
+    },
+    {
+      "problem": "*Too many sends. Wait a minute.* / *Too many test emails. Wait a minute.*",
+      "cause": "More than 10 sends or tests in a minute.",
+      "fix": "Wait one minute and try again."
+    },
+    {
+      "problem": "*Too many broadcasts this hour.*",
+      "cause": "More than 10 visitor notifications in one hour.",
+      "fix": "Wait and send later. Fewer notifications work better anyway."
+    },
+    {
+      "problem": "**Notifications** says *Notifications are blocked for this site in your browser.*",
+      "cause": "Notifications were refused for the admin in this browser.",
+      "fix": "Click the icon next to the address bar → Site settings → allow Notifications, then reload."
+    },
+    {
+      "problem": "On iPhone: *add the admin to your Home Screen first*",
+      "cause": "The admin was opened in Safari, not from the Home Screen.",
+      "fix": "Follow *Put the admin on your phone*, then open **AQ Admin** from the Home Screen."
+    },
+    {
+      "problem": "**AI key** box says *No key yet* or shows a warning",
+      "cause": "No OpenRouter key, or the key was revoked or ran out of credit.",
+      "fix": "Check the key's credit at openrouter.ai, or paste a new key and press **Check & save key**."
+    },
+    {
+      "problem": "A change doesn't show on the site",
+      "cause": "The item is hidden, the page wasn't saved, or the browser shows an old copy.",
+      "fix": "Check **Show on site** / **Show** is ticked and you pressed Save. Reload the site page."
+    },
+    {
+      "problem": "A page in the admin shows a red error or stays empty",
+      "cause": "The connection dropped or the server is restarting (for example during an update).",
+      "fix": "Press the refresh button at the top. If it continues for more than a few minutes, contact the server manager."
+    },
+    {
+      "problem": "A wrong price or text is on the site",
+      "cause": "Typed by mistake.",
+      "fix": "Correct it in **Prices**, **Bots** or **AI services** and save. Press **Skip, don't send** if you're asked to notify visitors."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Lead",
+      "definition": "A person who sent a quote request or a contact message from one of the sites."
+    },
+    {
+      "term": "Status",
+      "definition": "Where a lead stands: New, Contacted, Qualified, Won or Lost."
+    },
+    {
+      "term": "Qualified",
+      "definition": "A lead that is a real opportunity: budget and need confirmed, or a meeting booked."
+    },
+    {
+      "term": "Algo",
+      "definition": "The AI guide that chats with visitors on both sites."
+    },
+    {
+      "term": "Agent demo",
+      "definition": "The try-it chat on the AI site that shows what an AI agent can do for a business."
+    },
+    {
+      "term": "Bot Vault",
+      "definition": "The page on the Trading site that lists your trading bots."
+    },
+    {
+      "term": "MQL4 / MQL5",
+      "definition": "Bots for MetaTrader 4 or MetaTrader 5."
+    },
+    {
+      "term": "Drawdown",
+      "definition": "The biggest drop of an account from its peak during the results period, in %."
+    },
+    {
+      "term": "Practice trade",
+      "definition": "A demo trade with pretend money on the Trading site, at real prices."
+    },
+    {
+      "term": "Orbex click",
+      "definition": "A press on any Orbex button or logo. Each one goes through your referral link."
+    },
+    {
+      "term": "Push notification",
+      "definition": "A short message that appears on a visitor's phone or computer, even when the site is closed."
+    },
+    {
+      "term": "Subscriber",
+      "definition": "A visitor who turned on notifications from the bell on the site."
+    },
+    {
+      "term": "Topic",
+      "definition": "What a subscriber chose to follow: New bots, Bot results, Market moves, New services, Prices & offers."
+    },
+    {
+      "term": "Template",
+      "definition": "A ready-written email (Follow-up, Proposal ready, Thank you) that you can change before sending."
+    },
+    {
+      "term": "Referrer",
+      "definition": "The website a visitor came from, e.g. google.com or instagram.com."
+    },
+    {
+      "term": "Conversion",
+      "definition": "The share of visitors who did something useful: sent a lead or clicked Orbex."
+    },
+    {
+      "term": "OpenRouter",
+      "definition": "The service that runs the AI behind Algo and the agent demos. It is paid per use."
+    },
+    {
+      "term": "Backup",
+      "definition": "A full copy of the admin's data in one file, to restore if the server is lost."
+    }
+  ],
+  "support": {
+    "title": "Need help?",
+    "text": "For anything this guide doesn't cover, such as changing the password, server settings or restoring a backup, contact AlgoQuant.",
+    "contacts": [
+      {
+        "label": "Email",
+        "value": "info@algoquant-sy.com"
+      }
+    ]
+  }
+}
