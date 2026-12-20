@@ -5,6 +5,7 @@ import { Fav } from "../../components/Fav";
 import { PageHero, SectionHead } from "../../components/ui";
 import { INSTRUMENTS } from "../../content/indicators";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { Observatory } from "./Observatory";
 import { AlertDialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, tone, useApi } from "./bits";
 
 type Row = { symbol: string; last: number; d1: number | null; w1: number | null; m1: number | null; rsi: number | null; atrPct: number | null; hi20: number; lo20: number; buys: number; sells: number; leaning: "up" | "down" | "mixed" };
@@ -23,7 +24,7 @@ function MarketCard({ m, note, onAlert }: { m: Row; note?: L; onAlert: () => voi
   const at = m.hi20 > m.lo20 ? Math.min(100, Math.max(0, ((m.last - m.lo20) / (m.hi20 - m.lo20)) * 100)) : 50;
   const name = t(marketName(m.symbol));
   return (
-    <article className="card card-hover flex flex-col p-5">
+    <article id={`m-${m.symbol}`} className="card card-hover flex scroll-mt-24 flex-col p-5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-bold">{name}</h3>
@@ -66,6 +67,11 @@ export default function InsightsPage() {
   const { data, failed } = useApi<Data>("/api/insights", 5 * 60_000);
   const [alert, setAlert] = useState<Row | null>(null);
   const b = data?.brief;
+  const pick = (symbol: string) => {
+    const el = document.getElementById(`m-${symbol}`);
+    el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    el?.animate([{ borderColor: "#089bfb" }, { borderColor: "#1b3456" }], { duration: 1600 });
+  };
   const rows = INSTRUMENTS.map((i) => data?.markets.find((m) => m.symbol === i.id)).filter((x): x is Row => !!x);
   return (
     <>
@@ -78,6 +84,12 @@ export default function InsightsPage() {
           failed ? <Empty title={LOAD_FAILED} /> : <Loading />
         ) : (
           <>
+            {rows.length > 0 && (
+              <div>
+                <SectionHead title={l("Market observatory", "مرصد السوق")} lead={l("Every number here comes from real prices and the indicators we tested on them.", "كل رقم هون من أسعار حقيقية ومن المؤشرات اللي اختبرناها عليها.")} />
+                <Observatory rows={rows} updatedAt={data.updatedAt} onPick={pick} />
+              </div>
+            )}
             {b && (
               <div data-tour="brief" className="rounded-[14px] border border-aq/40 bg-gradient-to-br from-aq/15 to-ink-2 p-6 sm:p-8">
                 <h2 className="text-2xl font-bold leading-snug sm:text-3xl">{t(b.headline)}</h2>
