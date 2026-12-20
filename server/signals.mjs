@@ -12,6 +12,7 @@ import { db, getSettings } from "./db.mjs";
 import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4, yahoo } from "./indicators.mjs";
 import { metalPrice } from "./market.mjs";
 import { deliver } from "./autopush.mjs";
+import { notifyAdmin } from "./push.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS signal_state (
@@ -203,11 +204,22 @@ let listeners = [];
 /** fn(newOpportunities) runs after every refresh. */
 export const onSignals = (fn) => listeners.push(fn);
 
+function tell(list) {
+  for (const fn of listeners) {
+    try {
+      fn(list);
+    } catch (e) {
+      console.error("[signals] listener", e);
+    }
+  }
+}
+
 /** One pass over every market. A market that can't be fetched keeps its last state. */
 export async function refreshSignals() {
   if (running) return false;
   running = true;
   const created = [];
+  const drafts = [];
   const review = getSettings().opps_mode === "review";
   try {
     for (const inst of INSTRUMENTS) {
@@ -228,7 +240,7 @@ export async function refreshSignals() {
           const recent = db.prepare("SELECT 1 FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND opened_at > ?").get(f.symbol, f.tf, f.side, new Date(Date.now() - { H1: 3 * HOUR, H4: 8 * HOUR, D1: 2 * DAY }[f.tf]).toISOString());
           if (recent) continue;
           const o = createOpportunity(f, { status: review ? "draft" : "open" });
-          if (o && !review) created.push(o);
+          if (o) (review ? drafts : created).push(o);
         }
       } catch (e) {
         console.error(`[signals] ${inst.id}:`, String(e?.message || e).slice(0, 200));
@@ -237,13 +249,13 @@ export async function refreshSignals() {
   } finally {
     running = false;
   }
-  for (const fn of listeners) {
-    try {
-      fn(created);
-    } catch (e) {
-      console.error("[signals] listener", e);
-    }
-  }
+  if (drafts.length)
+    notifyAdmin({
+      type: "opportunity", link: "/admin?tab=opportunities",
+      title: drafts.length === 1 ? "An opportunity is waiting for you" : `${drafts.length} opportunities are waiting for you`,
+      body: drafts.slice(0, 4).map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`).join(", "),
+    });
+  tell(created);
   await announce(created);
   return true;
 }
@@ -381,6 +393,7 @@ export function addSignalAdminRoutes(admin, { audit, clean }) {
     const b = await c.req.json().catch(() => ({}));
     if (b.action === "publish" && o.status === "draft") {
       db.prepare("UPDATE opportunities SET status = 'open' WHERE id = ?").run(o.id);
+      tell([o]);
       announce([o]).catch((e) => console.error("[signals] announce", e));
     } else if (b.action === "close" && o.status === "open") {
       const p = state.get(o.symbol)?.last ?? o.entry;
