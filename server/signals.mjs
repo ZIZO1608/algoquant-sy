@@ -10,7 +10,7 @@
 // anything that trades (server/mt5.mjs) uses the distances in percent, never these absolute prices.
 import { db, getSettings } from "./db.mjs";
 import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4, yahoo } from "./indicators.mjs";
-import { metalPrice } from "./market.mjs";
+import { metalPrice, quotePrice } from "./market.mjs";
 import { deliver } from "./autopush.mjs";
 import { notifyAdmin } from "./push.mjs";
 import { regimeNow } from "./regime.mjs";
@@ -383,7 +383,7 @@ export async function livePrices(symbols) {
       try {
         if (s === "XAUUSD" || s === "XAGUSD") out[s] = metalPrice(s.slice(0, 3));
         else if (CRYPTO[s]) out[s] = Number((await getJson(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${CRYPTO[s]}`)).price);
-        else out[s] = await studyPrice(s);
+        else out[s] = quotePrice(s) ?? (await studyPrice(s));
       } catch {
         /* next pass */
       }

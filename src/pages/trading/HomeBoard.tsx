@@ -1,20 +1,28 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingUp, Wallet } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertTriangle, ArrowDown, ArrowLeft, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { GlowText } from "../../components/GlowText";
+import { Magnetic } from "../../components/motion";
+import { RollText } from "../../components/RollText";
+import { SearchBar } from "../../components/Search";
+import { Words } from "../../components/ui";
 import { TF_LABEL, type Tf } from "../../content/indicators";
 import { REGIME, WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
-import { LOAD_FAILED, Loading, fmtPx, marketName, pct, tone, useApi } from "./bits";
+import { candles as allCandles, changePct, fmtPrice, liveOf, useMarket, type Candle } from "../../lib/market";
+import { orbexLink } from "../../lib/track";
+import { LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
 import { CheckList, MODE_TFS, RegimeChip, SignalBadge, SizeButton, savedSize, storeSize, type Board, type BoardRow, type Signal } from "./Board";
+import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./MarketHero";
 
-// The trading site's first screen, laid out like the owner's AlgoQuant Academy design: a strip of markets, the
-// opportunity board with a list of every market, and the chosen market in detail. Everything comes from the live
-// study (/api/board), never from made-up numbers.
+// The trading site's first screen: a live hero (the chart, the chosen market's price and what the board says about
+// it, and a strip of every market) and under it the opportunity board laid out like the owner's AlgoQuant Academy
+// design. Prices are live (/api/market/stream); signals come from the study (/api/board), never from made-up numbers.
 
 type Mode = "day" | "swing";
-type Candle = [number, number, number, number, number];
+type Bar = [number, number, number, number, number];
 
-const STRIP = ["XAUUSD", "EURUSD", "XAGUSD", "NAS100", "USOIL"];
 const FILTERS: { k: "ALL" | Signal; name: L }[] = [
   { k: "ALL", name: l("All", "الكل") },
   { k: "BUY", name: l("Buy", "شراء") },
@@ -53,7 +61,7 @@ function Spark({ v }: { v: number[] }) {
 /** Real candles of one market and timeframe, with the levels of an open opportunity. */
 function CandleChart({ id, tf, levels }: { id: string; tf: Tf; levels?: { entry: number; stop: number; target: number } | null }) {
   const { t } = useI18n();
-  const { data, failed } = useApi<{ candles: Candle[] }>(`/api/board/candles/${id}?tf=${tf}`, 300_000);
+  const { data, failed } = useApi<{ candles: Bar[] }>(`/api/board/candles/${id}?tf=${tf}`, 300_000);
   const [hover, setHover] = useState<number | null>(null);
   if (!data) return <div className="grid h-[220px] place-items-center">{failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />}</div>;
   const rows = data.candles.slice(-48);
@@ -173,13 +181,15 @@ function Detail({ r, mode, tf, compact }: { r: BoardRow; mode: Mode; tf: Tf; com
   );
 }
 
-export function HomeBoard() {
-  const { t, lang } = useI18n();
-  const day = useApi<Board>("/api/board?mode=day", 120_000);
-  const swing = useApi<Board>("/api/board?mode=swing", 120_000);
+type Api = ReturnType<typeof useApi<Board>>;
+
+/** The opportunity board: style, account and risk, every market, and the chosen market in detail. */
+function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
+  const { t } = useI18n();
+  const { tickers } = useMarket();
+  const livePx = (id: string, fallback: number | null) => tickers[liveOf(id)?.pair ?? ""]?.p ?? fallback;
   const [mode, setMode] = useState<Mode>("day");
   const [compare, setCompare] = useState(false);
-  const [active, setActive] = useState("XAUUSD");
   const [tf, setTf] = useState<Tf>("H1");
   const [filter, setFilter] = useState<"ALL" | Signal>("ALL");
   const [query, setQuery] = useState("");
@@ -223,41 +233,9 @@ export function HomeBoard() {
   const budget = size.capital > 0 && size.risk > 0 && size.risk <= 100 ? (size.capital * size.risk) / 100 : null;
   const row = board?.rows.find((r) => r.id === active) ?? null;
   const field = "mt-1 w-full rounded-xl border border-ink-line bg-ink px-3 py-2.5 text-base outline-none focus:border-aq";
-  const Back = lang === "ar" ? ArrowLeft : ArrowRight;
 
   return (
-    <section className="wrap pt-8 sm:pt-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="kicker">{t(l("Opportunities", "فرص التداول"))}</p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-5xl">{t(l("Understand the market.", "افهم الحالة."))} <span className="text-aq-light">{t(l("Then judge the trade.", "بعدين قيّم الفرصة."))}</span></h1>
-          <p className="mt-3 max-w-2xl text-mute">{t(l("The price tells you what happened. The market state and the test put a signal in context.", "السعر بيخبرك شو صار. حالة السوق والاختبار بيحطّوا الإشارة بسياقها."))}</p>
-        </div>
-        <Link to="/academy" className="btn-ghost shrink-0 text-sm"><BookOpen size={16} /> {t(l("New to trading? Start here", "جديد بالتداول؟ ابدأ من هون"))} <Back size={15} /></Link>
-      </div>
-
-      {/* the strip of main markets */}
-      <div className="mt-6 grid grid-flow-col auto-cols-[minmax(150px,1fr)] overflow-x-auto rounded-[14px] border border-ink-line bg-ink-2">
-        {STRIP.map((id) => {
-          const r = board?.rows.find((x) => x.id === id);
-          const on = id === active;
-          return (
-            <button key={id} type="button" onClick={() => setActive(id)} aria-pressed={on} className={`relative border-ink-line px-4 py-3 text-start [&:not(:last-child)]:border-e ${on ? "bg-aq/10" : "hover:bg-white/5"}`}>
-              <span className="flex items-baseline justify-between gap-2">
-                <bdi dir="ltr" className="text-xs font-bold">{id}</bdi>
-                <span className="truncate text-[11px] text-mute">{t(marketName(id))}</span>
-              </span>
-              <span className="mt-1 flex items-baseline justify-between gap-2">
-                <span dir="ltr" className="num text-lg font-bold">{r?.last != null ? fmtPx(r.last) : "–"}</span>
-                {r?.chg != null && <span dir="ltr" className={`num text-xs ${tone(r.chg)}`}>{pct(r.chg)}</span>}
-              </span>
-              <Spark v={r?.spark ?? []} />
-              {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-aq-light" />}
-            </button>
-          );
-        })}
-      </div>
-
+    <section id="board" className="wrap scroll-mt-20 pt-8 sm:pt-16">
       {/* the board heading and the trading style */}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -348,7 +326,7 @@ export function HomeBoard() {
                     </span>
                     <span className="flex flex-col items-end gap-1 pe-1">
                       <SignalBadge s={r.signal} />
-                      {r.last != null && <span dir="ltr" className="num text-[11px] text-mute">{fmtPx(r.last)}</span>}
+                      {livePx(r.id, r.last) != null && <span dir="ltr" className="num text-[11px] text-mute">{fmtPx(livePx(r.id, r.last)!)}</span>}
                     </span>
                   </button>
                 </li>
@@ -365,7 +343,7 @@ export function HomeBoard() {
                     <Avatar r={row} id={row.id} big />
                     <div className="min-w-0">
                       <h3 className="truncate text-xl font-bold">{t(marketName(row.id))} <bdi dir="ltr" className="text-sm font-normal text-mute">{row.id}</bdi></h3>
-                      <p className="text-xs text-mute">{t(mode === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(TF_LABEL[row.opp?.tf ?? tf])}{row.last != null && <> · <bdi dir="ltr" className="num">{fmtPx(row.last)}</bdi></>}</p>
+                      <p className="text-xs text-mute">{t(mode === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(TF_LABEL[row.opp?.tf ?? tf])}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1"><SignalBadge s={row.signal} /><RegimeChip r={row.regime} small /></div>
@@ -380,5 +358,150 @@ export function HomeBoard() {
         </div>
       )}
     </section>
+  );
+}
+
+/** The study's markets, in the order the strip shows them. */
+const HERO_MARKETS = ["XAUUSD", "EURUSD", "XAGUSD", "GBPUSD", "USDJPY", "USOIL", "US500", "NAS100", "US30", "BTCUSD", "ETHUSD"];
+
+/** A live market in the strip under the chart: price, change since the previous close and its last hour. */
+function StripCell({ id, on, onPick }: { id: string; on: boolean; onPick: () => void }) {
+  const { t } = useI18n();
+  const { tickers } = useMarket();
+  const m = liveOf(id)!;
+  const tk = tickers[m.pair];
+  const ch = changePct(tk);
+  const closes = (allCandles.get(m.pair) ?? []).slice(-60).map((c) => c.c);
+  return (
+    <button type="button" onClick={onPick} aria-pressed={on} className={`relative min-w-[150px] flex-1 px-4 py-3 text-start transition-colors ${on ? "bg-aq/15" : "hover:bg-white/5"}`}>
+      <span className="flex items-baseline justify-between gap-2">
+        <bdi dir="ltr" className="text-xs font-bold">{m.label}</bdi>
+        <span className="truncate text-[11px] text-mute">{t(marketName(id))}</span>
+      </span>
+      <span className="mt-1 flex items-baseline justify-between gap-2" dir="ltr">
+        <span className="num text-base font-bold">{tk ? fmtPrice(tk.p, m.digits) : "–"}</span>
+        <Change v={ch} className="text-xs" />
+      </span>
+      <Spark v={closes} />
+      {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-aq-light" />}
+    </button>
+  );
+}
+
+/** What the board says about the chosen market, in both styles, right next to its live price. */
+function Verdict({ day, swing, id }: { day: Board | null; swing: Board | null; id: string }) {
+  const { t } = useI18n();
+  const rows = [[l("Day", "يومي"), day?.rows.find((r) => r.id === id)], [l("Longer", "ممتد"), swing?.rows.find((r) => r.id === id)]] as const;
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ink-line pt-3">
+      {rows.map(([name, r]) => (
+        <a key={name.en} href="#board" className="rounded-xl bg-ink/60 px-3 py-2 hover:bg-white/5">
+          <span className="mb-1 block text-[11px] text-mute">{t(name)}</span>
+          {r ? (
+            <span className="flex flex-wrap items-center gap-1.5"><SignalBadge s={r.signal} /><RegimeChip r={r.regime} small /></span>
+          ) : (
+            <span className="block h-6 w-24 animate-pulse rounded bg-ink-3" />
+          )}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
+  const { t } = useI18n();
+  const { status, tickers } = useMarket();
+  const m = liveOf(active)!;
+  const tk = tickers[m.pair];
+  const ch = changePct(tk);
+  const st = STATUS[status];
+  // the chart reads the candles every frame, straight from the live store
+  const candles = useMemo(() => ({ get current(): Candle[] { return allCandles.get(m.pair) ?? []; } }), [m.pair]);
+  const closed = day.data?.rows.find((r) => r.id === active)?.dataStatus === "closed";
+  return (
+    <section className="relative overflow-hidden pt-7 sm:pt-14">
+      <div className="grid-bg pointer-events-none absolute inset-0" />
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-[460px] w-[860px] -translate-x-1/2 rounded-full bg-aq/15 blur-[120px]" />
+
+      <div className="wrap relative z-10 grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end">
+        <div>
+          <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-5">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("Live prices · 11 markets", "أسعار مباشرة · 11 سوق"))}
+          </motion.span>
+          <h1 className="h-display mb-3 max-w-3xl sm:mb-4">
+            <Words load delay={80} text={t(l("Understand the market.", "افهم الحالة."))} />{" "}
+            <span className="text-aq-light"><Words load delay={380} text={t(l("Then judge the trade.", "بعدين قيّم الفرصة."))} /></span>
+          </h1>
+          <GlowText as="p" className="lead mb-5 max-w-xl sm:mb-6" delay={0.9} text={t(l(
+            "The chart is live. Pick a market, see its state and what the test says, then trade with our partner Orbex when you're ready.",
+            "الشارت مباشر. اختار سوق، شوف حالته وشو بيقول الاختبار عنه، وتداول مع شريكنا Orbex لما تكون جاهز.",
+          ))} />
+          {/* on a phone the header has the search */}
+          <div className="rise mb-5 hidden max-w-xl sm:block" style={{ "--i": 5 } as CSSProperties}><SearchBar /></div>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Magnetic>
+              <a href="#board" className="btn-primary px-4 py-3 text-sm sm:px-6 sm:py-3.5 sm:text-base"><RollText text={t(l("See the opportunity board", "شوف لوحة الفرص"))} /> <ArrowDown size={17} /></a>
+            </Magnetic>
+            <a {...orbexLink("trading", "/home-hero")} className="btn-ghost px-4 py-3 text-sm sm:px-6 sm:py-3.5 sm:text-base"><RollText text={t(l("Open your Orbex account", "افتح حسابك على Orbex"))} /></a>
+            <Link to="/academy" className="inline-flex items-center gap-1.5 px-2 text-sm font-semibold text-aq-light"><BookOpen size={15} /> {t(l("New to trading? Start here", "جديد بالتداول؟ ابدأ من هون"))}</Link>
+          </motion.div>
+        </div>
+
+        {/* the chosen market, live, and what the board says about it */}
+        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="flex lg:justify-end">
+          <div data-tour="trade-price-panel" className="w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2 text-xs text-mute" dir="ltr">
+              <span className="font-semibold">{m.label} <span className="font-normal">· {t(marketName(active))}</span></span>
+              <span className="inline-flex items-center gap-1.5 font-semibold" aria-live="polite">
+                <span className={`h-1.5 w-1.5 rounded-full ${closed ? "bg-amber-400" : st.dot}`} />
+                {closed ? t(l("MARKET CLOSED", "السوق مسكّر")) : t(st.text)}
+              </span>
+            </div>
+            <div className="mt-1 h-[52px]" dir="ltr">
+              <AnimatePresence mode="wait">
+                {tk ? (
+                  <motion.div key={m.pair} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                    <TickingPrice value={tk.p} digits={m.digits} />
+                  </motion.div>
+                ) : (
+                  <div className="mt-2 h-10 w-48 animate-pulse rounded-lg bg-ink-3" />
+                )}
+              </AnimatePresence>
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-sm font-semibold" dir="ltr">
+              {ch === null ? null : ch >= 0 ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-rose-400" />}
+              {ch !== null && <Change v={ch} />}
+              {tk?.h != null && tk.l != null && <span className="num ms-auto text-xs font-normal text-mute">L {fmtPrice(tk.l, m.digits)} · H {fmtPrice(tk.h, m.digits)}</span>}
+            </div>
+            <Verdict day={day.data} swing={swing.data} id={active} />
+          </div>
+        </motion.div>
+      </div>
+
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 1.2 }} className="relative mt-2 h-[190px] sm:mt-4 sm:h-[320px]" dir="ltr">
+        <ChartCanvas candles={candles} digits={m.digits} />
+        <ChartEmptyNote pair={m.pair} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-ink to-transparent" />
+      </motion.div>
+
+      <div className="wrap relative z-10">
+        <div className="flex overflow-x-auto rounded-[14px] border border-ink-line bg-ink-2/90 backdrop-blur [&>*:not(:last-child)]:border-e [&>*]:border-ink-line" role="group" aria-label={t(l("Markets", "الأسواق"))}>
+          {HERO_MARKETS.map((id) => <StripCell key={id} id={id} on={id === active} onPick={() => setActive(id)} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The trading home's top: the live hero and the opportunity board, looking at the same market. */
+export function TradingHome() {
+  const day = useApi<Board>("/api/board?mode=day", 120_000);
+  const swing = useApi<Board>("/api/board?mode=swing", 120_000);
+  const [active, setActive] = useState("XAUUSD");
+  return (
+    <>
+      <Hero day={day} swing={swing} active={active} setActive={setActive} />
+      <OpportunityBoard day={day} swing={swing} active={active} setActive={setActive} />
+    </>
   );
 }

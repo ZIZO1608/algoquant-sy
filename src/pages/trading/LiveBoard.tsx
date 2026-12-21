@@ -67,12 +67,12 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
           <div className="flex flex-wrap gap-2 text-xs" dir="ltr">
             {best && (
               <button type="button" onClick={() => onPick(best.m)} className="chip min-h-[40px] hover:border-emerald-400/50">
-                <span className="text-mute">{t(l("Top gainer", "الأكثر صعوداً"))}</span> <b className="text-white">{best.m.id}</b> <Change v={best.ch} />
+                <span className="text-mute">{t(l("Top gainer", "الأكثر صعوداً"))}</span> <b className="text-white">{best.m.label}</b> <Change v={best.ch} />
               </button>
             )}
             {worst && (
               <button type="button" onClick={() => onPick(worst.m)} className="chip min-h-[40px] hover:border-rose-400/50">
-                <span className="text-mute">{t(l("Top loser", "الأكثر هبوطاً"))}</span> <b className="text-white">{worst.m.id}</b> <Change v={worst.ch} />
+                <span className="text-mute">{t(l("Top loser", "الأكثر هبوطاً"))}</span> <b className="text-white">{worst.m.label}</b> <Change v={worst.ch} />
               </button>
             )}
           </div>
@@ -103,7 +103,7 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
                 >
                   <td className="px-4 py-3 sm:px-5">
                     <button type="button" className="min-h-[40px] text-start" aria-pressed={on} onClick={(e) => (e.stopPropagation(), onPick(m))}>
-                      <span className="block font-semibold text-white">{m.id}/USD</span>
+                      <span className="block font-semibold text-white">{m.label}</span>
                       <span className="block text-xs text-mute">{m.name}</span>
                     </button>
                   </td>
@@ -128,8 +128,8 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
       <p className="border-t border-ink-line px-4 py-3 text-xs leading-relaxed text-mute sm:px-5">
         {t(
           l(
-            "Crypto from Binance, updated every second. Spot gold and silver from gold-api.com, checked every 15 seconds; their 24h figures appear once a full day has been recorded.",
-            "الكريبتو من Binance، بيتحدّث كل ثانية. الذهب والفضة الفوري من gold-api.com، كل 15 ثانية؛ أرقام الـ24 ساعة إلهم بتظهر بعد ما يتسجّل يوم كامل.",
+            "Crypto from Binance, updated every second. Spot gold and silver from gold-api.com, checked every 15 seconds; their 24h figures appear once a full day has been recorded. Forex and indices from Yahoo Finance every 15 seconds, change since the previous close; oil is the front-month future, about 10 minutes behind.",
+            "الكريبتو من Binance، بيتحدّث كل ثانية. الذهب والفضة الفوري من gold-api.com، كل 15 ثانية؛ أرقام الـ24 ساعة إلهم بتظهر بعد ما يتسجّل يوم كامل. العملات والمؤشرات من Yahoo Finance كل 15 ثانية، والتغيّر من إغلاق امبارح؛ النفط عقد آجل ومتأخر شي 10 دقايق.",
           ),
         )}
       </p>

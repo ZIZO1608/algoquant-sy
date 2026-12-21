@@ -1,22 +1,12 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { RollText } from "../../components/RollText";
-import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { Magnetic } from "../../components/motion";
-import { SearchBar } from "../../components/Search";
-import { Words } from "../../components/ui";
+import { useEffect, useRef, useState } from "react";
 import { l, useI18n, type L } from "../../lib/i18n";
-import { GlowText } from "../../components/GlowText";
-import { orbexLink } from "../../lib/track";
-import { candles as allCandles, changePct, fmtCompact, fmtPrice, MARKETS, useMarket, type Candle, type Market, type Status } from "../../lib/market";
-
+import { candles as allCandles, fmtPrice, useMarket, type Candle, type Status } from "../../lib/market";
 const UP = "#34d399";
 const DOWN = "#fb7185";
 const fmt = fmtPrice;
 
 /** Full-width candlestick chart drawn on canvas, with smooth rescaling and a crosshair under the cursor. */
-function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digits: number }) {
+export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digits: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -250,7 +240,7 @@ function ChartCanvas({ candles, digits }: { candles: { current: Candle[] }; digi
 }
 
 /** Big price that flashes green or red on every tick. */
-function TickingPrice({ value, digits }: { value: number; digits: number }) {
+export function TickingPrice({ value, digits }: { value: number; digits: number }) {
   const prev = useRef(value);
   const [flash, setFlash] = useState<"up" | "down" | null>(null);
   useEffect(() => {
@@ -286,78 +276,8 @@ export function Change({ v, className = "" }: { v: number | null; className?: st
   );
 }
 
-/** Selected market in big numbers with its real 24h figures, and the board to switch markets. */
-function PricePanel({ sym, setSym }: { sym: Market; setSym: (s: Market) => void }) {
-  const { t } = useI18n();
-  const { status, tickers } = useMarket();
-  const tk = tickers[sym.pair];
-  const ch = changePct(tk);
-  const st = STATUS[status];
-  const stats: [string, string][] = [
-    [t(l("24h high", "أعلى 24س")), tk?.h != null ? fmtPrice(tk.h, sym.digits) : "–"],
-    [t(l("24h low", "أدنى 24س")), tk?.l != null ? fmtPrice(tk.l, sym.digits) : "–"],
-    [t(l("24h volume", "حجم 24س")), tk?.qv != null ? `$${fmtCompact(tk.qv)}` : "–"],
-  ];
-  return (
-    <div data-tour="trade-price-panel" className="pointer-events-auto w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl" dir="ltr">
-      <div className="flex items-center justify-between text-xs text-mute">
-        <span className="font-semibold">
-          {sym.id} / USD <span className="font-normal text-mute">· {sym.name}</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5 font-semibold" aria-live="polite">
-          <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
-          {t(st.text)}
-        </span>
-      </div>
-      <div className="mt-1 h-[52px]">
-        <AnimatePresence mode="wait">
-          {tk ? (
-            <motion.div key={sym.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-              <TickingPrice value={tk.p} digits={sym.digits} />
-            </motion.div>
-          ) : (
-            <div className="mt-2 h-10 w-48 animate-pulse rounded-lg bg-ink-3" />
-          )}
-        </AnimatePresence>
-      </div>
-      <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
-        {ch === null ? null : ch >= 0 ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-rose-400" />}
-        <Change v={ch} /> <span className="font-normal text-mute">24h</span>
-      </div>
-      <dl className="mt-3 grid grid-cols-3 gap-2 border-y border-ink-line py-3 text-xs">
-        {stats.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-mute">{k}</dt>
-            <dd className="num mt-0.5 text-white">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <ul className="-mx-1 mt-2 flex gap-1 overflow-x-auto pb-1 sm:grid sm:overflow-visible sm:pb-0" aria-label={t(l("Markets", "الأسواق"))}>
-        {MARKETS.map((m) => {
-          const x = tickers[m.pair];
-          const on = m.pair === sym.pair;
-          return (
-            <li key={m.pair} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => setSym(m)}
-                aria-pressed={on}
-                className={`flex min-h-[40px] w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-xs sm:min-h-0 transition-colors duration-150 ${on ? "bg-aq/15 text-white ring-1 ring-aq/40" : "text-[#c4d4ea] hover:bg-white/5"}`}
-              >
-                <span className="w-10 text-start font-semibold">{m.id}</span>
-                <span className="num hidden flex-1 text-end sm:block">{x ? fmtPrice(x.p, m.digits) : "–"}</span>
-                <Change v={changePct(x)} className="w-16 text-end" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 /** Gold and silver charts are recorded by our server; right after launch, or while the market is shut, there is little to draw. */
-function ChartEmptyNote({ pair }: { pair: string }) {
+export function ChartEmptyNote({ pair }: { pair: string }) {
   const { t } = useI18n();
   useMarket(); // re-check as candles arrive
   if ((allCandles.get(pair)?.length ?? 0) >= 2) return null;
@@ -370,55 +290,5 @@ function ChartEmptyNote({ pair }: { pair: string }) {
         ),
       )}
     </p>
-  );
-}
-
-export function MarketHero({ badge }: { badge?: ReactNode }) {
-  const { t } = useI18n();
-  const [sym, setSym] = useState<Market>(MARKETS.find((m) => m.id === "BTC")!);
-  // the chart reads the candles every frame, straight from the live store
-  const candles = useMemo(() => ({ get current(): Candle[] { return allCandles.get(sym.pair) ?? []; } }), [sym]);
-
-  return (
-    <section className="relative flex min-h-[100svh] flex-col overflow-hidden pt-28">
-      <div className="grid-bg pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-aq/20 blur-[120px]" />
-
-      <div className="wrap relative z-10 grid grid-cols-[minmax(0,1fr)] gap-8 pb-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
-        <div>
-          <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip mb-6">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("Live prices", "أسعار مباشرة"))}
-          </motion.span>
-          <h1 className="h-display mb-5 max-w-3xl"><Words load delay={80} text={t(l("Watch live prices. Trade when you're ready.", "تابع الأسعار مباشرة. وتداول لما تكون جاهز."))} /></h1>
-          <GlowText as="p" className="lead mb-7 max-w-xl" delay={0.9} text={t(
-              l(
-                "That chart is live. Hover it, switch markets, then trade with our partner Orbex when you're ready.",
-                "هالشارت مباشر. مرّق عليه، بدّل السوق، وتداول مع شريكنا Orbex لما تكون جاهز.",
-              ),
-            )} />
-          <div className="rise pointer-events-auto mb-5 max-w-xl" style={{ "--i": 5 } as CSSProperties}><SearchBar /></div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} className="flex flex-wrap gap-3">
-            <Magnetic>
-              <Link to="/markets" className="btn-primary px-6 py-3.5">
-                <RollText text={t(l("Explore the markets", "تصفّح الأسواق"))} /> <ArrowRight size={17} className="rtl:rotate-180" />
-              </Link>
-            </Magnetic>
-            <a {...orbexLink("trading", "/home-hero")} className="btn-ghost px-6 py-3.5">
-              <RollText text={t(l("Open your Orbex account", "افتح حسابك على Orbex"))} />
-            </a>
-          </motion.div>
-          {badge && <div className="mt-6">{badge}</div>}
-        </div>
-        <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="flex lg:justify-end">
-          <PricePanel sym={sym} setSym={setSym} />
-        </motion.div>
-      </div>
-
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 1.2 }} className="relative min-h-[300px] flex-1" dir="ltr">
-        <ChartCanvas candles={candles} digits={sym.digits} />
-        <ChartEmptyNote pair={sym.pair} />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-ink to-transparent" />
-      </motion.div>
-    </section>
   );
 }

@@ -8,6 +8,8 @@
 //   on the first request and stops 5 minutes after the last page closes.
 // - Spot gold and silver: gold-api.com, checked every 15 seconds, all the time. No free source has their history,
 //   so the server builds 1-minute candles itself and keeps 7 days of them in the database (table metal_candles).
+// - Forex, oil and the US indices: Yahoo Finance, all seven in one request every 15 seconds, while someone is
+//   watching (same as crypto). Forex and indices are current; oil is the front-month future, about 10 minutes behind.
 
 import { db } from "./db.mjs";
 
@@ -21,6 +23,10 @@ const METAL_POLL_MS = 15_000;
 const REST = ["https://data-api.binance.vision", "https://api.binance.com"];
 const WS = ["wss://data-stream.binance.vision/stream", "wss://stream.binance.com:9443/stream"];
 const IDLE_MS = 5 * 60_000;
+/** Our symbol -> Yahoo's. */
+export const QUOTES = { EURUSD: "EURUSD=X", GBPUSD: "GBPUSD=X", USDJPY: "JPY=X", USOIL: "CL=F", US500: "^GSPC", NAS100: "^NDX", US30: "^DJI" };
+const QUOTE_POLL_MS = 15_000;
+const YAHOO_UA = { "User-Agent": "Mozilla/5.0 (compatible; AlgoQuant/1.0)" };
 const MAX_CLIENTS = 400;
 
 /** @typedef {[number, number, number, number, number]} Raw  [t, o, h, l, c] */
@@ -42,6 +48,9 @@ let lastWanted = 0;
 let pushTimer = 0;
 let idleTimer = 0;
 let restTimer = 0;
+let quoteTimer = 0;
+/** @type {Promise<void> | null} */
+let quotesStarting = null;
 const clients = new Set();
 const dirty = { k: new Set(), t: new Set() };
 
@@ -114,6 +123,81 @@ export function startMetals() {
   const prune = () => db.prepare("DELETE FROM metal_candles WHERE t < ?").run(Date.now() - METAL_KEEP_MS);
   prune();
   setInterval(prune, 3600_000).unref();
+}
+
+// ---------- forex, oil and indices (Yahoo) ----------
+
+/** @type {Map<string, Raw[]>} */
+const quoteCandles = new Map();
+/** @type {Map<string, Ticker & {at: number}>} */
+const quoteTickers = new Map();
+const minute = (ms) => Math.floor(ms / 60_000) * 60_000;
+
+/** Today's real 1-minute candles of one market, to start the chart from. */
+async function loadQuoteHistory(id) {
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(QUOTES[id])}?interval=1m&range=1d`, { headers: YAHOO_UA, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`yahoo ${r.status}`);
+  const res = (await r.json())?.chart?.result?.[0];
+  const q = res?.indicators?.quote?.[0];
+  if (!res?.timestamp || !q) return;
+  const rows = [];
+  res.timestamp.forEach((s, i) => {
+    const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i];
+    if ([o, h, l, c].every((v) => Number.isFinite(v) && v > 0)) rows.push([minute(s * 1000), ...[o, h, l, c].map((v) => Number(v.toPrecision(8)))]);
+  });
+  quoteCandles.set(id, rows.slice(-CANDLES));
+}
+
+/** The latest price of every market in one request; the minute that is forming is updated as the price moves. */
+async function pollQuotes() {
+  const symbols = Object.values(QUOTES).map(encodeURIComponent).join(",");
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/spark?symbols=${symbols}&range=1d&interval=1m`, { headers: YAHOO_UA, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`yahoo ${r.status}`);
+  const j = await r.json();
+  for (const [id, y] of Object.entries(QUOTES)) {
+    const v = j?.[y];
+    if (!v?.timestamp?.length) continue;
+    const pts = v.timestamp.map((s, i) => [minute(s * 1000), v.close[i]]).filter(([, c]) => Number.isFinite(c) && c > 0);
+    if (!pts.length) continue;
+    const arr = quoteCandles.get(id) ?? [];
+    let changed = false;
+    for (const [t, c] of pts.slice(-3)) {
+      const tail = arr.at(-1);
+      if (tail && tail[0] === t) {
+        if (tail[4] !== c) (arr[arr.length - 1] = [t, tail[1], Math.max(tail[2], c), Math.min(tail[3], c), c]), (changed = true);
+      } else if (!tail || t > tail[0]) {
+        const o = tail ? tail[4] : c;
+        arr.push([t, o, Math.max(o, c), Math.min(o, c), c]);
+        if (arr.length > CANDLES) arr.shift();
+        changed = true;
+      }
+    }
+    quoteCandles.set(id, arr);
+    const closes = pts.map(([, c]) => c);
+    const p = closes.at(-1);
+    const prev = Number(v.previousClose ?? v.chartPreviousClose);
+    const before = quoteTickers.get(id);
+    quoteTickers.set(id, { p, o: prev > 0 ? prev : null, h: Math.max(...closes), l: Math.min(...closes), qv: null, at: Date.now() });
+    if (changed) dirty.k.add(id);
+    if (!before || before.p !== p) dirty.t.add(id);
+  }
+}
+
+let quoteGen = 0;
+async function startQuotes() {
+  const gen = ++quoteGen;
+  await Promise.all(Object.keys(QUOTES).map((id) => loadQuoteHistory(id).catch(() => {})));
+  await pollQuotes().catch((e) => console.error("[market] yahoo quotes:", e?.message || e));
+  // stopped while starting (nobody watching any more): don't leave a timer behind
+  if (gen !== quoteGen) return;
+  quoteTimer = setInterval(() => pollQuotes().catch(() => {}), QUOTE_POLL_MS);
+  quoteTimer.unref?.();
+}
+
+/** The live price of a forex, oil or index market if it was updated in the last 2 minutes, or null. */
+export function quotePrice(id) {
+  const q = quoteTickers.get(id);
+  return q && Date.now() - q.at < 120_000 ? q.p : null;
 }
 
 // ---------- crypto (Binance) ----------
@@ -204,8 +288,14 @@ function connect() {
 // ---------- to the pages ----------
 
 const isMetal = (s) => METALS.includes(s);
-const tickerOf = (s) => (isMetal(s) ? metalTicker(s) : tickers.get(s) || null);
-const lastCandle = (s) => (isMetal(s) ? metalCandles.get(s).at(-1) : candles.get(s)?.at(-1));
+const isQuote = (s) => s in QUOTES;
+const quoteTicker = (s) => {
+  const q = quoteTickers.get(s);
+  return q ? { p: q.p, o: q.o, h: q.h, l: q.l, qv: null } : null;
+};
+const tickerOf = (s) => (isMetal(s) ? metalTicker(s) : isQuote(s) ? quoteTicker(s) : tickers.get(s) || null);
+const candlesOf = (s) => (isMetal(s) ? metalCandles.get(s).slice(-CANDLES) : isQuote(s) ? quoteCandles.get(s) || [] : candles.get(s) || []);
+const lastCandle = (s) => candlesOf(s).at(-1);
 
 /** Sends what changed since the last push to every open page, at most once a second. */
 function push() {
@@ -227,8 +317,15 @@ function stop() {
   sock?.close();
   clearInterval(pushTimer);
   clearInterval(restTimer);
+  clearInterval(quoteTimer);
+  pushTimer = 0;
+  quoteTimer = 0;
+  quoteGen++;
+  quotesStarting = null;
   candles.clear();
   tickers.clear();
+  quoteCandles.clear();
+  quoteTickers.clear();
 }
 
 function scheduleIdleStop() {
@@ -241,30 +338,40 @@ function scheduleIdleStop() {
 }
 
 /** Starts the crypto feed if it isn't running and waits for its first data (history and 24h figures). */
+/** Starts forex, oil and indices and the pushes to pages, once; neither depends on Binance. */
+function ensureQuotes() {
+  if (!pushTimer) {
+    pushTimer = setInterval(push, 1000);
+    pushTimer.unref?.();
+  }
+  quotesStarting ??= startQuotes();
+  return quotesStarting;
+}
+
 async function ensure() {
   lastWanted = Date.now();
   scheduleIdleStop();
-  if (running) return;
-  if (starting) return starting;
+  const quotes = ensureQuotes();
+  if (running) return quotes;
+  if (starting) return Promise.all([quotes, starting]);
   starting = (async () => {
     await Promise.all([loadHistory(), loadTickers()]);
     running = true;
     connect();
-    pushTimer = setInterval(push, 1000);
     // the 24h figures also arrive on the stream; this catches up if it has been down
     restTimer = setInterval(() => !wsOpen && loadTickers().catch(() => {}), 15_000);
-    for (const t of [pushTimer, restTimer]) t.unref?.();
+    restTimer.unref?.();
   })().finally(() => {
     starting = null;
   });
-  return starting;
+  return Promise.all([quotes, starting]);
 }
 
 function snapshot() {
-  const all = [...PAIRS, ...METALS];
+  const all = [...PAIRS, ...METALS, ...Object.keys(QUOTES)];
   return {
     live: wsOpen,
-    candles: Object.fromEntries(all.map((s) => [s, isMetal(s) ? metalCandles.get(s).slice(-CANDLES) : candles.get(s) || []])),
+    candles: Object.fromEntries(all.map((s) => [s, candlesOf(s)])),
     tickers: Object.fromEntries(all.map((s) => [s, tickerOf(s)])),
   };
 }
@@ -290,7 +397,7 @@ export function addMarketRoutes(app, tooMany) {
   app.get("/api/market/stream", async (c) => {
     if (clients.size >= MAX_CLIENTS) return c.json({ error: "busy" }, 503);
     await ensure().catch(() => {});
-    if (!running) return c.json({ error: "market data unavailable" }, 503);
+    if (!running && !quoteTickers.size) return c.json({ error: "market data unavailable" }, 503);
     const enc = new TextEncoder();
     let send;
     let beat;
