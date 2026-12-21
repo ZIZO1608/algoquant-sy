@@ -10,7 +10,7 @@ import { Shell, type NavItem } from "../../components/Shell";
 import { TradingView } from "../../components/TradingView";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
 import { OrbexLogoLink, PageHero, Reveal, SectionHead } from "../../components/ui";
-import { MarketHero } from "./MarketHero";
+import { HomeBoard } from "./HomeBoard";
 import { LiveBoard } from "./LiveBoard";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
@@ -278,11 +278,12 @@ function Home() {
   const { t } = useI18n();
   return (
     <>
-      <MarketHero badge={<OrbexLogoLink site="trading" from="/hero-logo" className="h-6" />} />
-      <div className="border-y border-ink-line bg-ink-2/40">
+      {/* the moving price strip first, then the opportunity board straight under it (the owner's layout) */}
+      <div className="border-b border-ink-line bg-ink-2/40">
         {/* no fixed height: TradingView draws one row on wide screens and a taller layout on phones */}
         <TradingView widget="ticker-tape" config={TICKERS} className="min-h-[46px]" />
       </div>
+      <HomeBoard />
 
       <RightNow />
       <TwoSections />

@@ -11,7 +11,7 @@ export type Checks = { fresh?: boolean; enough?: boolean; trades?: number; outOf
 export type Signal = "BUY" | "SELL" | "WAIT" | "DATA";
 export type BoardRow = {
   id: string; asOf: string | null; lastBar: number | null; last: number | null;
-  dataStatus: "ready" | "stale" | "closed" | "unavailable"; signal: Signal; why: string | null; cost: number;
+  dataStatus: "ready" | "stale" | "closed" | "unavailable"; chg: number | null; spark: number[]; signal: Signal; why: string | null; cost: number;
   regime: Regime | null; tfs: { tf: Tf; regime: Regime | null; good: number; buys: number; sells: number }[];
   held: { side: 1 | -1; why: string; tf: Tf; checks: Checks }[]; opp: Opportunity | null;
 };
@@ -81,7 +81,9 @@ export function CheckList({ c }: { c: Checks }) {
 }
 
 const SAVED = "aq_size";
-function saved(): { capital: number; risk: number; leverage: number } {
+export type SizeSettings = { capital: number; risk: number; leverage: number };
+/** The calculator's last values, shared by the home board and every size dialog. */
+export function savedSize(): SizeSettings {
   try {
     const v = JSON.parse(localStorage.getItem(SAVED) || "null");
     if (v && [v.capital, v.risk, v.leverage].every((x) => typeof x === "number" && Number.isFinite(x))) return v;
@@ -90,20 +92,23 @@ function saved(): { capital: number; risk: number; leverage: number } {
   }
   return { capital: 1000, risk: 1, leverage: 100 };
 }
+export function storeSize(v: SizeSettings) {
+  try {
+    localStorage.setItem(SAVED, JSON.stringify(v));
+  } catch {
+    /* not saved, still works */
+  }
+}
 const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
 
 /** How big a trade would be, so hitting the stop loses only the share of the account the visitor chose. */
 export function SizeDialog({ o, cost, onClose }: { o: Opportunity; cost?: number; onClose: () => void }) {
   const { t } = useI18n();
-  const [v, setV] = useState(saved);
+  const [v, setV] = useState(savedSize);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const next = { ...v, [k]: Number(e.target.value) };
     setV(next);
-    try {
-      localStorage.setItem(SAVED, JSON.stringify(next));
-    } catch {
-      /* not saved, still works */
-    }
+    storeSize(next);
   };
   const s = positionSize(o.symbol, o.entry, o.stop, v.capital, v.risk, v.leverage, cost ?? o.checks?.cost ?? 0);
   const spec = SPECS[o.symbol];

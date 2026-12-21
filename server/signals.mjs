@@ -156,6 +156,14 @@ function facts(h1, d1, votes) {
   };
 }
 
+/** How many of the last bars of each timeframe the home page chart gets. */
+const CHART_BARS = 60;
+const sig = (v) => Number(v.toPrecision(7));
+const tail = (b, n) => b.t.slice(-n).map((t, i, all) => {
+  const k = b.t.length - all.length + i;
+  return [t, sig(b.o[k]), sig(b.h[k]), sig(b.l[k]), sig(b.c[k])];
+});
+
 /** Fetches one market, stores where every setting stands and returns the bars and what just changed. */
 async function refreshOne(inst) {
   const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "6mo", HOUR), yahoo(inst.y, "1d", "2y", DAY)]);
@@ -163,7 +171,11 @@ async function refreshOne(inst) {
   const study = summaryOf(inst.id);
   // a market that is closed (weekend, holiday) keeps its state but opens nothing new
   const open = Date.now() - h1.t.at(-1) < 3 * HOUR;
-  const out = { at: now(), last: Number(h1.c.at(-1).toPrecision(7)), lastBar: h1.t.at(-1), open, tf: {}, view: {}, facts: null };
+  const out = { at: now(), last: Number(h1.c.at(-1).toPrecision(7)), lastBar: h1.t.at(-1), open, tf: {}, view: {}, facts: null, candles: {}, chg: null };
+  // what the home page draws: the last bars of each timeframe, and the move over the last 24 hours
+  for (const tf of TFS) out.candles[tf] = tail(bars[tf], CHART_BARS);
+  const dayAgo = h1.t.findLastIndex((t) => t <= h1.t.at(-1) - DAY);
+  if (dayAgo >= 0) out.chg = Math.round((h1.c.at(-1) / h1.c[dayAgo] - 1) * 1e4) / 100;
   const found = [];
   const votes = [];
   for (const tf of TFS) {
@@ -426,6 +438,8 @@ export function boardView(mode) {
         lastBar: s?.lastBar ?? null,
         last: s?.last ?? null,
         dataStatus,
+        chg: s?.chg ?? null,
+        spark: (s?.candles?.H1 || []).slice(-24).map((x) => x[4]),
         signal,
         why,
         cost: Math.round(cost * 1e5) / 1e3,
@@ -456,6 +470,14 @@ export function addSignalRoutes(app, { tooMany }) {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     c.header("Cache-Control", "no-store");
     return c.json(opportunitiesView());
+  });
+  app.get("/api/board/candles/:symbol", (c) => {
+    if (tooMany(c)) return c.json({ error: "slow down" }, 429);
+    const tf = TFS.includes(c.req.query("tf")) ? c.req.query("tf") : "H1";
+    const s = state.get(c.req.param("symbol"));
+    if (!s) return c.json({ error: "unknown market" }, 404);
+    c.header("Cache-Control", "no-store");
+    return c.json({ symbol: c.req.param("symbol"), tf, candles: s.candles?.[tf] || [] });
   });
   app.get("/api/board", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
