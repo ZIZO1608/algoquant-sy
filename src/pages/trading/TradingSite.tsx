@@ -29,6 +29,8 @@ const ConnectPage = lazy(() => import("./Connect"));
 const SubmitPage = lazy(() => import("./Submit"));
 const PortalPage = lazy(() => import("./Portal"));
 const LegalPage = lazy(() => import("./Legal"));
+const AcademyPage = lazy(() => import("./Academy"));
+const RegimesPage = lazy(() => import("./Regimes"));
 
 /** The menu, without the sections the admin has switched off. */
 function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean }): NavItem[] {
@@ -41,6 +43,7 @@ function navItems(f: { opportunities: boolean; insights: boolean; submissions: b
       children: [
         { to: "/markets", label: l("Live markets", "الأسواق المباشرة"), desc: l("Charts, heatmap and calendar", "شارتات، خريطة العملات والتقويم") },
         { to: "/indicators", label: l("Indicator Lab", "مختبر المؤشرات"), desc: l("The best tested settings", "أفضل الإعدادات المختبرة") },
+        { to: "/regimes", label: l("Market states", "حالات السوق"), desc: l("Trend, range or volatility, and what works in each", "اتجاه، نطاق أو تقلّب، وشو بينفع بكل حالة") },
       ],
     },
     {
@@ -52,6 +55,7 @@ function navItems(f: { opportunities: boolean; insights: boolean; submissions: b
         ...(f.mt5 ? [{ to: "/connect", label: l("Connect MetaTrader 5", "اربط MetaTrader 5"), desc: l("Accepted opportunities open on your account", "الفرص اللي بتقبلها بتنفتح بحسابك") }] : []),
       ],
     },
+    { to: "/academy", label: l("Academy", "الأكاديمية") },
     { to: "/orbex", label: l("Orbex", "Orbex") },
     { to: "/risk", label: l("FAQ", "الأسئلة") },
   ];
@@ -684,6 +688,8 @@ export default function TradingSite() {
         <Route path="/terms" element={<LegalPage key="terms" doc="terms" />} />
         <Route path="/privacy" element={<LegalPage key="privacy" doc="privacy" />} />
         <Route path="/indicators" element={<IndicatorsPage />} />
+        <Route path="/academy" element={<AcademyPage />} />
+        <Route path="/regimes" element={<RegimesPage />} />
         <Route path="/markets" element={<Markets />} />
         <Route path="/bots" element={<Bots />} />
         <Route path="/orbex" element={<OrbexPage />} />

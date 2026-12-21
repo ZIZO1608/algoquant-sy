@@ -132,6 +132,32 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       ),
       crumb: l("Market view", "فهم السوق"),
     },
+    "/academy": {
+      title: TITLES.trading["/academy"],
+      desc: l(
+        "24 short lessons in Arabic and English: pips, lots, leverage, margin, pending orders, candles, indicators and risk, with quizzes and simulators.",
+        "24 درس قصير بالعربي والإنكليزي: النقاط واللوت والرافعة والهامش والأوامر المعلقة والشموع والمؤشرات والمخاطرة، مع أسئلة ومحاكاة.",
+      ),
+      h1: l("Understand the market before you risk money", "افهم السوق، قبل ما تخاطر"),
+      lead: l(
+        "Clear basics of currencies, margin and orders. 24 short lessons, each with a quick quiz and a hands-on simulator. Free, no account needed.",
+        "أساس واضح بالعملات والهامش والأوامر. 24 درس قصير، كل واحد مع سؤال سريع ومحاكاة بتجرّبها بإيدك. ببلاش، وبدون حساب.",
+      ),
+      crumb: l("Academy", "الأكاديمية"),
+    },
+    "/regimes": {
+      title: TITLES.trading["/regimes"],
+      desc: l(
+        "Is gold, EUR/USD, oil or Bitcoin trending, ranging or unusually volatile right now? Worked out every hour from real prices, with what worked in each state.",
+        "الذهب واليورو والنفط والبيتكوين: باتجاه، عرضي، ولا تقلّب عالي هلق؟ محسوبة كل ساعة من أسعار حقيقية، مع شو نجح بكل حالة.",
+      ),
+      h1: l("Read the state before the signal", "افهم الحالة قبل الإشارة"),
+      lead: l(
+        "The same indicator wins in one kind of market and loses in another. Every hour we sort each market into one of five states and only pass on signals that worked in the state we're in.",
+        "نفس المؤشر بيربح بنوع سوق وبيخسر بنوع تاني. كل ساعة منصنّف كل سوق بوحدة من خمس حالات، وما منمرّق إلا الإشارات اللي نجحت بالحالة اللي نحن فيها.",
+      ),
+      crumb: l("Market states", "حالات السوق"),
+    },
     "/markets": {
       title: TITLES.trading["/markets"],
       desc: l(

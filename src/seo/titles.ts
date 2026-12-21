@@ -22,6 +22,8 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
     "/bots": l("Bot Vault: MetaTrader bots for MT4 & MT5 · AlgoQuant", "Bot Vault: بوتات MetaTrader لـ MT4 و MT5 · AlgoQuant"),
     "/orbex": l("Open an Orbex trading account in 4 steps · AlgoQuant", "افتح حساب تداول على Orbex بـ 4 خطوات · AlgoQuant"),
     "/risk": l("Trading risks & FAQ · AlgoQuant", "مخاطر التداول والأسئلة الشائعة · AlgoQuant"),
+    "/academy": l("Free trading course: forex, margin & orders · AlgoQuant Academy", "دورة تداول مجانية: الفوركس والهامش والأوامر · أكاديمية AlgoQuant"),
+    "/regimes": l("Market states today: trend, range or volatility · AlgoQuant", "حالات السوق اليوم: اتجاه، نطاق أو تقلّب · AlgoQuant"),
   },
 };
 

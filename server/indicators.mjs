@@ -11,6 +11,7 @@
 // switching period or timeframe never waits for the server.
 
 import { db } from "./db.mjs";
+import { regimes, regimeNow, REGIMES } from "./regime.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS indicator_study (
@@ -348,7 +349,10 @@ function stats(trades) {
 /** Runs every setting on one timeframe of one market, pausing between indicators so other requests get through. */
 async function study(b, cost) {
   const end = b.t.at(-1);
-  const summary = { from: b.t[0], to: end, bars: b.t.length, last: sig6(b.c.at(-1)), hold: {}, ind: {} };
+  const reg = regimes(b);
+  const at = new Map(b.t.map((t, i) => [t, i]));
+  const summary = { from: b.t[0], to: end, bars: b.t.length, last: sig6(b.c.at(-1)), hold: {}, ind: {}, regime: regimeNow(b, reg) };
+  const yearCovered = b.t[0] <= end - WINDOWS["1Y"] + DAY;
   const kept = {};
   for (const [w, ms] of Object.entries(WINDOWS)) {
     // buy and hold over the same period, to compare with
@@ -367,7 +371,21 @@ async function study(b, cost) {
         if (b.t[0] > end - ms + DAY) continue;
         w[k] = stats(trades.filter((x) => x[0] >= end - ms));
       }
-      summary.ind[ind].push({ p, now: open, w });
+      // out of sample: the 9 months before the last 3 (the last 3 are w["3M"])
+      const year = trades.filter((x) => x[0] >= end - WINDOWS["1Y"]);
+      const old = yearCovered ? stats(year.filter((x) => x[0] < end - WINDOWS["3M"])) : null;
+      // the last year's trades by the regime of the bar that gave the signal (the one before the entry)
+      const byReg = {};
+      for (const x of year) {
+        const id = reg.id[(at.get(x[0]) ?? 0) - 1];
+        if (!id) continue;
+        const v = (byReg[id] ||= [0, 0, 0]);
+        v[0]++;
+        if (x[5] > 0) v[1]++;
+        v[2] += x[5];
+      }
+      for (const v of Object.values(byReg)) v[2] = r4(v[2]);
+      summary.ind[ind].push({ p, now: open, w, old, reg: byReg });
       kept[ind].push(trades.slice(-KEEP_TRADES).map((x) => [x[0], x[1], x[2], sig6(x[3]), sig6(x[4]), r4(x[5])]));
     }
   }
@@ -426,9 +444,13 @@ const lastUpdate = () => db.prepare("SELECT max(updated_at) AS at FROM indicator
  */
 export function startIndicatorStudy() {
   if (process.env.INDICATOR_STUDY === "off") return;
+  let redone = false;
   const due = () => {
     const last = lastUpdate();
     if (!last) return true;
+    // results saved before regimes were added: redo them now, the hourly checks need them
+    // (once per start, so a market that can't be fetched doesn't make it run again and again)
+    if (!redone && db.prepare(`SELECT 1 FROM indicator_study WHERE summary NOT LIKE '%"regime":%' LIMIT 1`).get()) return (redone = true);
     const lastMs = new Date(last).getTime();
     if (Date.now() - lastMs > DAY + HOUR) return true;
     const today22 = new Date();
@@ -505,3 +527,4 @@ export function addIndicatorRoutes(app, tooMany) {
 }
 
 export const _test = { signals, backtest, stats, study, toH4, sma, ema, rsi };
+export { REGIMES };

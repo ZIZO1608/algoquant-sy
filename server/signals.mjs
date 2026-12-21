@@ -13,6 +13,7 @@ import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4, yahoo }
 import { metalPrice } from "./market.mjs";
 import { deliver } from "./autopush.mjs";
 import { notifyAdmin } from "./push.mjs";
+import { regimeNow } from "./regime.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS signal_state (
@@ -45,6 +46,9 @@ CREATE INDEX IF NOT EXISTS opportunities_status ON opportunities (status, id);
 -- one live opportunity per market, timeframe and side
 CREATE UNIQUE INDEX IF NOT EXISTS opportunities_live ON opportunities (symbol, tf, side) WHERE status IN ('draft', 'open');
 `);
+// the checks each opportunity passed (see gate()); older rows have none
+if (!db.prepare("SELECT 1 FROM pragma_table_info('opportunities') WHERE name = 'checks'").get())
+  db.exec("ALTER TABLE opportunities ADD COLUMN checks TEXT NOT NULL DEFAULT '{}'");
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -96,6 +100,36 @@ function qualified(w) {
   return Boolean(q && h && y && y[0] >= 12 && q[2] > 0 && h[2] > 0 && y[2] > 0 && (y[3] === null || y[3] >= 1.15));
 }
 
+/** Out of sample: it also made money in the 9 months before the last 3, on enough trades (the last 3 are in qualified). */
+const outOfSample = (g) => Boolean(g.old && g.old[0] >= 6 && g.old[2] > 0);
+/** It made money in this regime over the last year, on at least 5 trades. */
+const fitsRegime = (g, id) => {
+  const v = id && g.reg?.[id];
+  return Boolean(v && v[0] >= 5 && v[2] > 0);
+};
+
+/**
+ * The checks a signal must pass before it is shown with levels. Returns the settings that passed all of them,
+ * the checks for the page, and why it was held back (null when it passed).
+ */
+export function gate(fresh, regime, cost, marketOpen) {
+  const studied = fresh.filter((g) => g.old !== undefined && g.reg !== undefined);
+  const oos = studied.filter(outOfSample);
+  const fit = oos.filter((g) => fitsRegime(g, regime?.id));
+  const checks = {
+    fresh: marketOpen,
+    enough: fresh.length > 0 && fresh.every((g) => g.y[0] >= 12),
+    trades: fresh.length ? Math.min(...fresh.map((g) => g.y[0])) : 0,
+    outOfSample: oos.length > 0,
+    costs: true,
+    cost: Math.round(cost * 1e5) / 1e3,
+    suitable: fit.length > 0,
+    regime: regime?.id ?? null,
+  };
+  const why = !marketOpen ? "closed" : !studied.length ? "study" : !checks.enough ? "enough" : !oos.length ? "oos" : !fit.length ? "regime" : null;
+  return { pass: fit, checks, why };
+}
+
 const pctFrom = (b, ms) => {
   const end = b.t.at(-1);
   const i = b.t.findIndex((t) => t >= end - ms);
@@ -127,7 +161,9 @@ async function refreshOne(inst) {
   const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "6mo", HOUR), yahoo(inst.y, "1d", "2y", DAY)]);
   const bars = { H1: h1, H4: toH4(h1), D1: d1 };
   const study = summaryOf(inst.id);
-  const out = { at: now(), last: Number(h1.c.at(-1).toPrecision(7)), tf: {}, facts: null };
+  // a market that is closed (weekend, holiday) keeps its state but opens nothing new
+  const open = Date.now() - h1.t.at(-1) < 3 * HOUR;
+  const out = { at: now(), last: Number(h1.c.at(-1).toPrecision(7)), lastBar: h1.t.at(-1), open, tf: {}, view: {}, facts: null };
   const found = [];
   const votes = [];
   for (const tf of TFS) {
@@ -137,12 +173,23 @@ async function refreshOne(inst) {
     for (const [ind, list] of Object.entries(SETTINGS)) {
       out.tf[tf][ind] = list.map((p, k) => {
         const f = lastFlip(signals(ind, p, b), b);
-        const w = study?.tf?.[tf]?.ind?.[ind]?.[k]?.w;
-        if (f && w && qualified(w)) good.push({ ind, k, p, f, y: w["1Y"] });
+        const st = study?.tf?.[tf]?.ind?.[ind]?.[k];
+        const w = st?.w;
+        if (f && w && qualified(w)) good.push({ ind, k, p, f, y: w["1Y"], old: st.old, reg: st.reg });
         return f ? [f.side, f.t, f.p] : null;
       });
     }
     votes.push(...good.map((g) => g.f.side));
+    const regime = regimeNow(b);
+    // what the board shows for this timeframe: the regime, how the tested settings lean, and any signal held back
+    const view = (out.view[tf] = {
+      regime,
+      studied: Boolean(study?.tf?.[tf]),
+      good: good.length,
+      buys: good.filter((g) => g.f.side === 1).length,
+      sells: good.filter((g) => g.f.side === -1).length,
+      held: [],
+    });
     for (const side of [1, -1]) {
       const same = good.filter((g) => g.f.side === side);
       const fresh = same.filter((g) => g.f.age < FRESH[tf]);
@@ -151,23 +198,26 @@ async function refreshOne(inst) {
       const a = atr(b);
       const entry = b.c.at(-1);
       if (!(a > 0) || a * 3 >= entry) continue;
-      const reasons = fresh
+      const g = gate(fresh, regime, inst.cost, open);
+      if (g.why) {
+        view.held.push({ side, why: g.why, checks: g.checks });
+        continue;
+      }
+      const reasons = g.pass
         .sort((x, y) => y.y[2] - x.y[2])
         .slice(0, 4)
         .map((g) => ({ ind: g.ind, k: g.k, label: settingLabel(g.ind, g.p), trades: g.y[0], wins: g.y[1], net: g.y[2], pf: g.y[3] }));
-      found.push({ symbol: inst.id, tf, side, entry, stop: entry - side * 1.5 * a, target: entry + side * 3 * a, reasons, agree: same.length, total: good.length });
+      found.push({ symbol: inst.id, tf, side, entry, stop: entry - side * 1.5 * a, target: entry + side * 3 * a, reasons, agree: same.length, total: good.length, checks: g.checks });
     }
   }
   out.facts = facts(h1, d1, votes);
-  // a market that is closed (weekend, holiday) keeps its state but opens nothing new
-  const open = Date.now() - h1.t.at(-1) < 3 * HOUR;
   return { out, found: open ? found : [], h1 };
 }
 
 const saveState = db.prepare("INSERT INTO signal_state (symbol, state, updated_at) VALUES (?, ?, ?) ON CONFLICT (symbol) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at");
 const insertOpp = db.prepare(
-  `INSERT OR IGNORE INTO opportunities (source, symbol, tf, side, entry, stop, target, reasons, agree, total, note_en, note_ar, status, opened_at, expires_at)
-   VALUES (@source, @symbol, @tf, @side, @entry, @stop, @target, @reasons, @agree, @total, @note_en, @note_ar, @status, @opened_at, @expires_at)`,
+  `INSERT OR IGNORE INTO opportunities (source, symbol, tf, side, entry, stop, target, reasons, agree, total, note_en, note_ar, status, opened_at, expires_at, checks)
+   VALUES (@source, @symbol, @tf, @side, @entry, @stop, @target, @reasons, @agree, @total, @note_en, @note_ar, @status, @opened_at, @expires_at, @checks)`,
 );
 const closeOpp = db.prepare("UPDATE opportunities SET status = ?, closed_at = ?, close_price = ?, result_pct = ? WHERE id = ? AND status IN ('open', 'draft')");
 const sig7 = (v) => Number(v.toPrecision(7));
@@ -194,7 +244,7 @@ export function createOpportunity(o, { source = "auto", status = "open" } = {}) 
   const r = insertOpp.run({
     source, status, symbol: o.symbol, tf: o.tf, side: o.side, entry: sig7(o.entry), stop: sig7(o.stop), target: sig7(o.target),
     reasons: JSON.stringify(o.reasons || []), agree: o.agree || 0, total: o.total || 0, note_en: o.note_en || "", note_ar: o.note_ar || "",
-    opened_at: now(), expires_at: new Date(Date.now() + LIFE[o.tf]).toISOString(),
+    opened_at: now(), expires_at: new Date(Date.now() + LIFE[o.tf]).toISOString(), checks: JSON.stringify(o.checks || {}),
   });
   return r.changes ? { ...o, id: Number(r.lastInsertRowid) } : null;
 }
@@ -335,8 +385,58 @@ const publicOpp = (o) => ({
   id: o.id, source: o.source, symbol: o.symbol, tf: o.tf, side: o.side, entry: o.entry, stop: o.stop, target: o.target, reasons: JSON.parse(o.reasons),
   agree: o.agree, total: o.total, note_en: o.note_en, note_ar: o.note_ar, status: o.status, openedAt: o.opened_at, expiresAt: o.expires_at,
   closedAt: o.closed_at, closePrice: o.close_price, result: o.status === "open" ? null : o.result_pct,
-  last: state.get(o.symbol)?.last ?? null,
+  last: state.get(o.symbol)?.last ?? null, checks: JSON.parse(o.checks || "{}"),
 });
+
+/** Day trading reads the hourly chart; longer trades read the 4-hour and daily ones (the daily gives the regime). */
+export const MODES = { day: ["H1"], swing: ["H4", "D1"] };
+const STALE_MS = 3 * HOUR;
+
+/**
+ * One row per market for a trading style: BUY or SELL with levels when an opportunity is open, WAIT with the reason
+ * when there is nothing to act on or a signal was held back, DATA when the data or the study isn't there.
+ */
+export function boardView(mode) {
+  const tfs = MODES[mode];
+  const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC").all().map(publicOpp);
+  return {
+    mode,
+    tfs,
+    updatedAt: signalsUpdatedAt(),
+    rows: INSTRUMENTS.map(({ id, cost }) => {
+      const s = state.get(id);
+      const opp = open.find((o) => o.symbol === id && tfs.includes(o.tf)) || null;
+      const views = tfs.map((tf) => ({ tf, ...(s?.view?.[tf] || {}) }));
+      const main = views.at(-1);
+      // "unavailable": we couldn't fetch it lately; "closed": fetched fine, but the market isn't trading
+      const dataStatus = !s ? "unavailable" : Date.now() - Date.parse(s.at) > STALE_MS ? "stale" : s.open === false ? "closed" : "ready";
+      const good = views.reduce((n, v) => n + (v.good || 0), 0);
+      const held = views.flatMap((v) => (v.held || []).map((h) => ({ ...h, tf: v.tf })));
+      let signal = "WAIT";
+      let why = "quiet";
+      if (opp) (signal = opp.side === 1 ? "BUY" : "SELL"), (why = null);
+      else if (dataStatus === "unavailable" || dataStatus === "stale") (signal = "DATA"), (why = dataStatus);
+      else if (!views.some((v) => v.studied)) (signal = "DATA"), (why = "study");
+      else if (!good) (signal = "DATA"), (why = "nothing");
+      else if (held.length) why = held[0].why;
+      else if (dataStatus === "closed") why = "closed";
+      return {
+        id,
+        asOf: s?.at ?? null,
+        lastBar: s?.lastBar ?? null,
+        last: s?.last ?? null,
+        dataStatus,
+        signal,
+        why,
+        cost: Math.round(cost * 1e5) / 1e3,
+        regime: main?.regime ?? null,
+        tfs: views.map((v) => ({ tf: v.tf, regime: v.regime ?? null, good: v.good ?? 0, buys: v.buys ?? 0, sells: v.sells ?? 0 })),
+        held,
+        opp,
+      };
+    }),
+  };
+}
 
 export function opportunitiesView() {
   const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC LIMIT 60").all().map(publicOpp);
@@ -356,6 +456,12 @@ export function addSignalRoutes(app, { tooMany }) {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     c.header("Cache-Control", "no-store");
     return c.json(opportunitiesView());
+  });
+  app.get("/api/board", (c) => {
+    if (tooMany(c)) return c.json({ error: "slow down" }, 429);
+    const mode = c.req.query("mode") === "swing" ? "swing" : "day";
+    c.header("Cache-Control", "no-store");
+    return c.json(boardView(mode));
   });
 }
 

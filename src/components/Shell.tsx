@@ -247,6 +247,9 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
             {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.email}</span></a></li>}
             {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">WhatsApp {cfg.whatsapp}</span></a></li>}
             {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.instagram}</span></a></li>}
+            {site === "trading" && cfg.instagram.replace("@", "") !== "algoquant_academy" && (
+              <li><a href="https://www.instagram.com/algoquant_academy" target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">@algoquant_academy</span></a></li>
+            )}
           </ul>
         </div>
       </div>

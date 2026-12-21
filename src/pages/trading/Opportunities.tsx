@@ -1,6 +1,6 @@
 import { ArrowRight, Bell, Check, ChevronDown, Clock, Zap } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Fav } from "../../components/Fav";
 import { PageHero, SectionHead } from "../../components/ui";
 import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
@@ -9,12 +9,14 @@ import { l, useI18n, type L } from "../../lib/i18n";
 import { play } from "../../lib/sound";
 import { orbexLink, track } from "../../lib/track";
 import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, Side, tone, useApi } from "./bits";
+import { CheckList, MarketBoard, MODE_NAME, MODE_TFS, SizeButton, type Checks, type Mode } from "./Board";
 
 type Reason = { ind: string; k: number; label: string; trades: number; wins: number; net: number; pf: number | null };
 export type Opportunity = {
   id: number; source: "auto" | "admin"; symbol: string; tf: Tf; side: 1 | -1; entry: number; stop: number; target: number;
   reasons: Reason[]; agree: number; total: number; note_en: string; note_ar: string;
   status: "open" | "target" | "stop" | "expired" | "closed"; openedAt: string; expiresAt: string; closedAt: string | null; closePrice: number | null; result: number | null; last: number | null;
+  checks?: Checks;
 };
 export type Opportunities = { open: Opportunity[]; past: Opportunity[]; record: { n: number; target: number; stop: number; wins: number; net: number }; updatedAt: string | null };
 
@@ -113,6 +115,7 @@ export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean })
           )}
         </div>
       )}
+      <CheckList c={o.checks ?? {}} />
       <div className="mt-auto flex gap-2 pt-4">
         {features.mt5 ? (
           <button type="button" onClick={() => setAsk("accept")} className="btn-primary min-w-0 flex-1 px-3"><Zap size={16} /> {t(l("Accept", "اقبل الفرصة"))}</button>
@@ -120,6 +123,7 @@ export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean })
           <a {...orbexLink("trading", `/opportunities/${o.symbol}`)} className="btn-primary min-w-0 flex-1 px-3">{t(l("Trade on Orbex", "تداول على Orbex"))}</a>
         )}
         <button type="button" onClick={() => setAsk("alert")} className="btn-ghost px-3"><Bell size={16} /> {t(l("Alert", "نبّهني"))}</button>
+        <SizeButton o={o} />
       </div>
       {ask === "alert" && <AlertDialog symbol={o.symbol} last={o.last} onClose={() => setAsk("")} />}
       {ask === "accept" && <Accept o={o} onClose={() => setAsk("")} />}
@@ -181,14 +185,18 @@ export default function OpportunitiesPage() {
   const { data, failed } = useApi<Opportunities>("/api/opportunities", 60_000);
   const [group, setGroup] = useState("all");
   const [alert, setAlert] = useState(false);
-  const { hash } = useLocation();
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const q = new URLSearchParams(search).get("mode");
+  const mode: Mode = q === "day" || q === "swing" ? q : "both";
+  const setMode = (m: Mode) => navigate({ search: m === "both" ? "" : `?mode=${m}`, hash: "" }, { replace: true });
   // a notification opens /opportunities#o12: the cards arrive after the page, so scroll once they are there
   const ready = Boolean(data);
   useEffect(() => {
     if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
   }, [ready, hash]);
   const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()].filter((g) => data?.open.some((o) => INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === g.en));
-  const open = data?.open.filter((o) => group === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === group) ?? [];
+  const open = data?.open.filter((o) => (group === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === group) && (mode === "both" || MODE_TFS[mode].includes(o.tf))) ?? [];
   const r = data?.record;
   return (
     <>
@@ -202,6 +210,20 @@ export default function OpportunitiesPage() {
         <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me about new ones", "خبرني بالجديد"))}</button>
       </PageHero>
       <section className="wrap">
+        <div role="tablist" aria-label={t(l("Trading style", "نمط التداول"))} className="mb-4 inline-flex flex-wrap gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
+          {(["both", "day", "swing"] as Mode[]).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`min-h-[40px] rounded-lg px-4 text-sm font-bold transition ${mode === m ? "bg-aq text-white" : "text-mute hover:text-white"}`}>
+              {t(MODE_NAME[m])}
+            </button>
+          ))}
+        </div>
+        <p className="mb-5 text-xs leading-relaxed text-mute">
+          {t(mode === "day"
+            ? l("Day trading reads the 1-hour chart: shorter trades, followed for up to 2 days. Costs weigh more on small moves.", "التداول اليومي بيقرا شارت الساعة: صفقات أقصر، منتابعها لحد يومين. التكاليف بتأثر أكتر على الحركات الصغيرة.")
+            : mode === "swing"
+              ? l("Longer trades read the 4-hour and daily charts, followed for up to 7 and 30 days.", "الصفقات الممتدة بتقرا شارت 4 ساعات واليومي، منتابعها لحد 7 و30 يوم.")
+              : l("Both styles are tested separately, each on its own timeframes. Pick one to see only its opportunities.", "كل نمط مختبر لحاله، كل واحد على إطاراته. اختار واحد لتشوف فرصه بس."))}
+        </p>
         {groups.length > 1 && (
           <div className="mb-5 flex flex-wrap gap-2">
             {[{ en: "all", ar: "الكل" }, ...groups].map((g) => (
@@ -222,6 +244,20 @@ export default function OpportunitiesPage() {
           </Empty>
         )}
         {data?.updatedAt && <p className="mt-4 text-xs text-mute">{t(l("Last check:", "آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
+      </section>
+
+      <section className="wrap mt-16" id="board">
+        <SectionHead
+          title={l("Every market, right now", "كل الأسواق، هلق")}
+          lead={l(
+            "Buy or sell only shows when a signal passed all five checks. Otherwise it says wait, and why. Waiting is a decision too.",
+            "الشراء أو البيع بيبين بس لما الإشارة تنجح بالفحوصات الخمسة. غير هيك بتقول انتظار، وليش. الانتظار كمان قرار.",
+          )}
+        />
+        <MarketBoard mode={mode} />
+        <p className="mt-3 text-xs text-mute">
+          <Link to="/regimes" className="inline-flex items-center gap-1 font-semibold text-aq-light">{t(l("What the market states mean", "شو يعني كل حالة سوق"))} <ArrowRight size={14} className="rtl:rotate-180" /></Link>
+        </p>
       </section>
 
       {r && r.n > 0 && (
