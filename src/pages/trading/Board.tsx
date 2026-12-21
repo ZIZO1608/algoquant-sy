@@ -120,7 +120,7 @@ export function SizeDialog({ o, cost, onClose }: { o: Opportunity; cost?: number
           <select dir="ltr" value={v.leverage} onChange={set("leverage")} className={input}>{[10, 30, 50, 100, 200, 500].map((x) => <option key={x} value={x}>1:{x}</option>)}</select>
         </label>
       </div>
-      {v.risk > 5 && <p className="mt-2 text-xs text-amber-300">{t(l("More than 2% a trade is a lot: a few losses in a row hurt badly.", "أكتر من 2% بالصفقة كتير: كم خسارة ورا بعض بيوجعوا كتير."))}</p>}
+      {v.risk > 2 && <p className="mt-2 text-xs text-amber-300">{t(l("More than 2% a trade is a lot: a few losses in a row hurt badly.", "أكتر من 2% بالصفقة كتير: كم خسارة ورا بعض بيوجعوا كتير."))}</p>}
       {!s ? (
         <p className="mt-4 text-sm text-rose-300">{t(l("Enter an account size above 0 and a risk between 0.1% and 100%.", "حط رأس مال أكبر من 0 ومخاطرة بين 0.1% و100%."))}</p>
       ) : (
