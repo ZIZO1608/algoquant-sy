@@ -12,6 +12,7 @@ import { REGIME, WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { candles as allCandles, changePct, fmtPrice, liveOf, useMarket, type Candle } from "../../lib/market";
 import { orbexLink } from "../../lib/track";
+import { hasLevels, LockedLevels, TrialBar } from "./Access";
 import { LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
 import { CheckList, MODE_TFS, RegimeChip, SignalBadge, SizeButton, savedSize, storeSize, type Board, type BoardRow, type Signal } from "./Board";
 import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./MarketHero";
@@ -130,17 +131,20 @@ function Detail({ r, mode, tf, compact }: { r: BoardRow; mode: Mode; tf: Tf; com
   const g = REGIME[r.regime?.id ?? "unclear"];
   const o = r.opp;
   const checks = o?.checks ?? r.held[0]?.checks;
-  const rr = o ? Math.abs(o.target - o.entry) / Math.abs(o.entry - o.stop) : null;
+  const lv = o && hasLevels(o) ? o : null;
+  const rr = lv ? Math.abs(lv.target - lv.entry) / Math.abs(lv.entry - lv.stop) : null;
   return (
     <>
       <div className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${g.chip}`}>
         <span className="flex items-center gap-2 text-sm font-bold"><TrendingUp size={16} /> {t(g.name)}</span>
         <span className="text-xs opacity-90">{t(g.short)}{r.regime?.adx != null && <> · <bdi dir="ltr">ADX {Math.round(r.regime.adx)}</bdi></>}</span>
       </div>
-      <div className="mt-3"><CandleChart id={r.id} tf={o?.tf ?? tf} levels={o} /></div>
-      {o ? (
+      <div className="mt-3"><CandleChart id={r.id} tf={o?.tf ?? tf} levels={lv} /></div>
+      {o && !lv ? (
+        <div className="mt-3"><LockedLevels compact={compact} /></div>
+      ) : lv ? (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {([[l("Entry", "الدخول"), fmtPx(o.entry), "text-aq-light"], [l("Stop", "الوقف"), fmtPx(o.stop), "text-rose-300"], [l("Target", "الهدف"), fmtPx(o.target), "text-emerald-300"], [l("Reward / risk", "العائد / المخاطرة"), rr ? `${rr.toFixed(1)}R` : "–", ""]] as const).map(([k, v, c]) => (
+          {([[l("Entry", "الدخول"), fmtPx(lv.entry), "text-aq-light"], [l("Stop", "الوقف"), fmtPx(lv.stop), "text-rose-300"], [l("Target", "الهدف"), fmtPx(lv.target), "text-emerald-300"], [l("Reward / risk", "العائد / المخاطرة"), rr ? `${rr.toFixed(1)}R` : "–", ""]] as const).map(([k, v, c]) => (
             <div key={k.en} className="rounded-xl border border-ink-line bg-ink/60 px-3 py-2">
               <p className="text-[11px] text-mute">{t(k)}</p>
               <p dir="ltr" className={`num font-bold rtl:text-right ${c}`}>{v}</p>
@@ -236,6 +240,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
 
   return (
     <section id="board" className="wrap scroll-mt-20 pt-8 sm:pt-16">
+      <TrialBar className="mt-8 -mb-2" />
       {/* the board heading and the trading style */}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

@@ -7,7 +7,7 @@
 // connector sends. Off until the admin turns it on (feature_mt5).
 import { createHash, randomBytes } from "node:crypto";
 import { db, getSettings } from "./db.mjs";
-import { notifyProfile, profileOf } from "./profile.mjs";
+import { accessOf, notifyProfile, profileOf } from "./profile.mjs";
 import { studyPrice } from "./signals.mjs";
 
 db.exec(`
@@ -106,6 +106,7 @@ export function addMt5Routes(app, { limited, ipOf, clean }) {
     const p = profileOf(c);
     const l = p && linkOf(p.id);
     if (!l) return c.json({ error: "no_link" }, 400);
+    if (!accessOf(c).full) return c.json({ error: "locked" }, 403);
     if (!l.seen_at || Date.now() - Date.parse(l.seen_at) > ONLINE_MS) return c.json({ error: "offline" }, 409);
     const o = db.prepare("SELECT * FROM opportunities WHERE id = ? AND status = 'open'").get(Number((await json(c)).opportunityId));
     if (!o) return c.json({ error: "over" }, 409);

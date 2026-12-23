@@ -5,6 +5,7 @@ import { CHECKS, REGIME, WHY, WHY_SHORT, type Regime } from "../../content/regim
 import { l, useI18n, type L } from "../../lib/i18n";
 import { positionSize, SPECS } from "../../lib/sizing";
 import { Dialog, fmtPx, Loading, LOAD_FAILED, marketName, useApi } from "./bits";
+import { hasLevels, type WithLevels } from "./Access";
 import type { Opportunity } from "./Opportunities";
 
 export type Checks = { fresh?: boolean; enough?: boolean; trades?: number; outOfSample?: boolean; costs?: boolean; cost?: number; suitable?: boolean; regime?: Regime["id"] | null };
@@ -102,7 +103,7 @@ export function storeSize(v: SizeSettings) {
 const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
 
 /** How big a trade would be, so hitting the stop loses only the share of the account the visitor chose. */
-export function SizeDialog({ o, cost, onClose }: { o: Opportunity; cost?: number; onClose: () => void }) {
+export function SizeDialog({ o, cost, onClose }: { o: WithLevels; cost?: number; onClose: () => void }) {
   const { t } = useI18n();
   const [v, setV] = useState(savedSize);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -156,11 +157,12 @@ export function SizeDialog({ o, cost, onClose }: { o: Opportunity; cost?: number
 export function SizeButton({ o }: { o: Opportunity }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  if (!SPECS[o.symbol]) return null;
+  const lv = hasLevels(o) ? o : null;
+  if (!SPECS[o.symbol] || !lv) return null;
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label={t(l("Trade size", "حجم الصفقة"))} title={t(l("Trade size", "حجم الصفقة"))} className="btn-ghost px-3"><Calculator size={16} /></button>
-      {open && <SizeDialog o={o} onClose={() => setOpen(false)} />}
+      {open && <SizeDialog o={lv} onClose={() => setOpen(false)} />}
     </>
   );
 }

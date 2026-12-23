@@ -4,7 +4,7 @@
 // only its SHA-256, so a copied backup can't be used to open anyone's desk.
 import { createHash, randomBytes } from "node:crypto";
 import { getCookie, setCookie } from "hono/cookie";
-import { db } from "./db.mjs";
+import { db, getSettings } from "./db.mjs";
 import { sendToRows } from "./push.mjs";
 import { INSTRUMENTS, SETTINGS, TFS } from "./indicators.mjs";
 import { flipOf, livePrices, settingLabel } from "./signals.mjs";
@@ -52,6 +52,28 @@ if (!db.prepare("PRAGMA table_info(push_subs)").all().some((c) => c.name === "pr
   db.exec("ALTER TABLE push_subs ADD COLUMN profile_id INTEGER REFERENCES profiles (id) ON DELETE SET NULL");
 db.exec("CREATE INDEX IF NOT EXISTS push_subs_profile ON push_subs (profile_id)");
 
+// The free trial: every visitor gets the whole site for a few days (5 by default). After that the opportunities still
+// show the market, the direction and the reasons, but not the entry, stop and target, until the team gives the visitor
+// an access code (for example once they open an Orbex account). Visitors who were here before the trial existed start
+// their days now, not from their first visit.
+const cols = db.prepare("PRAGMA table_info(profiles)").all().map((c) => c.name);
+if (!cols.includes("trial_from")) {
+  db.exec("ALTER TABLE profiles ADD COLUMN trial_from TEXT");
+  db.prepare("UPDATE profiles SET trial_from = ?").run(new Date().toISOString());
+}
+if (!cols.includes("unlocked_at")) db.exec("ALTER TABLE profiles ADD COLUMN unlocked_at TEXT");
+db.exec(`
+CREATE TABLE IF NOT EXISTS access_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code_hash TEXT NOT NULL UNIQUE,
+  hint TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  used_by INTEGER REFERENCES profiles (id) ON DELETE SET NULL,
+  used_at TEXT
+);
+`);
+
 const now = () => new Date().toISOString();
 const hash = (t) => createHash("sha256").update(t).digest("hex");
 const MAX_FAVORITES = 200;
@@ -63,7 +85,7 @@ const known = (s) => INSTRUMENTS.some((i) => i.id === s);
 export function profileOf(c, { create = false, lang } = {}) {
   const token = getCookie(c, "aq_p");
   if (token && /^[\w-]{40,60}$/.test(token)) {
-    const row = db.prepare("SELECT id, lang, seen_at FROM profiles WHERE token_hash = ?").get(hash(token));
+    const row = db.prepare("SELECT id, lang, seen_at, created_at, trial_from, unlocked_at FROM profiles WHERE token_hash = ?").get(hash(token));
     if (row) {
       if (row.seen_at.slice(0, 10) !== now().slice(0, 10)) db.prepare("UPDATE profiles SET seen_at = ? WHERE id = ?").run(now(), row.id);
       if (lang && lang !== row.lang) db.prepare("UPDATE profiles SET lang = ? WHERE id = ?").run(lang, row.id);
@@ -72,10 +94,65 @@ export function profileOf(c, { create = false, lang } = {}) {
   }
   if (!create) return null;
   const fresh = randomBytes(32).toString("base64url");
-  const id = db.prepare("INSERT INTO profiles (token_hash, lang, created_at, seen_at) VALUES (?, ?, ?, ?)").run(hash(fresh), lang === "en" ? "en" : "ar", now(), now()).lastInsertRowid;
+  const at = now();
+  const id = db.prepare("INSERT INTO profiles (token_hash, lang, created_at, seen_at, trial_from) VALUES (?, ?, ?, ?, ?)").run(hash(fresh), lang === "en" ? "en" : "ar", at, at, at).lastInsertRowid;
   const secure = new URL(c.req.url).protocol === "https:" || (c.req.header("x-forwarded-proto") || "").startsWith("https");
   setCookie(c, "aq_p", fresh, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: 400 * 24 * 3600 });
-  return { id: Number(id), lang: lang === "en" ? "en" : "ar" };
+  return { id: Number(id), lang: lang === "en" ? "en" : "ar", created_at: at, trial_from: at, unlocked_at: null };
+}
+
+const DAY_MS = 24 * 3600 * 1000;
+export const trialDays = (s = getSettings()) => {
+  const n = Number(s.trial_days);
+  return Number.isInteger(n) && n >= 0 && n <= 365 ? n : 5;
+};
+
+/**
+ * What this visitor may see. full: the entry, stop and target too. Makes the visitor's profile on the first visit, so
+ * the trial counts from then. With the trial switched off in Settings, everyone sees everything.
+ */
+export function accessOf(c) {
+  const s = getSettings();
+  if (s.feature_trial === "0") return { full: true, trial: false, unlocked: false, endsAt: null, daysLeft: null };
+  const p = profileOf(c, { create: true });
+  if (p.unlocked_at) return { full: true, trial: true, unlocked: true, endsAt: null, daysLeft: null };
+  const ends = Date.parse(p.trial_from || p.created_at) + trialDays(s) * DAY_MS;
+  const left = ends - Date.now();
+  return { full: left > 0, trial: true, unlocked: false, endsAt: new Date(ends).toISOString(), daysLeft: Math.max(0, Math.ceil(left / DAY_MS)) };
+}
+
+/** Access codes look like AQ-7K3M-Q9TD: no 0/O or 1/I, so they read well over the phone. */
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const normCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^AQ/, "");
+function newCode() {
+  const b = randomBytes(8);
+  const raw = Array.from(b, (x) => CODE_CHARS[x % CODE_CHARS.length]).join("");
+  return `AQ-${raw.slice(0, 4)}-${raw.slice(4)}`;
+}
+
+export function addAccessAdminRoutes(admin, { audit, clean }) {
+  admin.get("/access", (c) => {
+    const s = getSettings();
+    const since = new Date(Date.now() - trialDays(s) * DAY_MS).toISOString();
+    return c.json({
+      trial: s.feature_trial !== "0",
+      days: trialDays(s),
+      visitors: db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(unlocked_at IS NOT NULL), 0) AS unlocked, COALESCE(SUM(unlocked_at IS NULL AND COALESCE(trial_from, created_at) > ?), 0) AS trying FROM profiles").get(since),
+      codes: db.prepare("SELECT id, hint, note, created_at, used_at FROM access_codes ORDER BY id DESC LIMIT 200").all(),
+    });
+  });
+  admin.post("/access/codes", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const code = newCode();
+    db.prepare("INSERT INTO access_codes (code_hash, hint, note, created_at) VALUES (?, ?, ?, ?)").run(hash(normCode(code)), code.slice(-4), clean(b.note, 200), now());
+    audit(c, "access.code", clean(b.note, 200));
+    return c.json({ code });
+  });
+  admin.delete("/access/codes/:id", (c) => {
+    const n = db.prepare("DELETE FROM access_codes WHERE id = ? AND used_at IS NULL").run(Number(c.req.param("id"))).changes;
+    if (n) audit(c, "access.code.delete", c.req.param("id"));
+    return c.json({ ok: true });
+  });
 }
 
 /** Puts a message in one visitor's inbox and pushes it to the devices they turned notifications on with. */
@@ -125,6 +202,22 @@ export function addProfileRoutes(app, { tooMany }) {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     c.header("Cache-Control", "no-store");
     await next();
+  });
+
+  app.get("/api/my/access", (c) => c.json(accessOf(c)));
+  // One code opens one browser for good. Wrong codes count towards the rate limit above.
+  app.post("/api/my/unlock", async (c) => {
+    const b = await body(c);
+    const code = normCode(b.code);
+    if (code.length !== 8) return c.json({ error: "bad code" }, 400);
+    const row = db.prepare("SELECT id FROM access_codes WHERE code_hash = ? AND used_at IS NULL").get(hash(code));
+    if (!row) return c.json({ error: "bad code" }, 400);
+    const p = profileOf(c, { create: true });
+    db.transaction(() => {
+      db.prepare("UPDATE access_codes SET used_by = ?, used_at = ? WHERE id = ?").run(p.id, now(), row.id);
+      db.prepare("UPDATE profiles SET unlocked_at = ? WHERE id = ?").run(now(), p.id);
+    })();
+    return c.json(accessOf(c));
   });
 
   app.get("/api/my/desk", (c) => {
@@ -235,8 +328,8 @@ export function checkSignalAlerts(newOpps) {
       notifyProfile(a.profile_id, {
         title_en: `New ${buy ? "buy" : "sell"} setup on ${o.symbol}`,
         title_ar: `فرصة ${buy ? "شراء" : "بيع"} جديدة على ${o.symbol}`,
-        body_en: `${o.tf} chart, around ${fmt(o.entry)}. Not investment advice.`,
-        body_ar: `فريم ${o.tf}، حوالي ${fmt(o.entry)}. هاد مو نصيحة استثمارية.`,
+        body_en: `${o.tf} chart. Open the site for the details. Not investment advice.`,
+        body_ar: `فريم ${o.tf}. افتح الموقع لتشوف التفاصيل. هاد مو نصيحة استثمارية.`,
         url: `/opportunities#o${o.id}`,
         tag: `aq-opp-${o.id}`,
       });

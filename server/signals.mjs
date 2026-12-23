@@ -465,11 +465,19 @@ export function opportunitiesView() {
   return { open, past, record, updatedAt: signalsUpdatedAt() };
 }
 
-export function addSignalRoutes(app, { tooMany }) {
+/**
+ * An open opportunity for a visitor whose free trial is over: the market, the direction and the reasons stay, the
+ * levels go. Closed ones keep theirs: the record is what earns the trust.
+ */
+const lockOpp = (o) => ({ ...o, entry: null, stop: null, target: null, locked: true });
+
+export function addSignalRoutes(app, { tooMany, accessOf = () => ({ full: true }) }) {
   app.get("/api/opportunities", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     c.header("Cache-Control", "no-store");
-    return c.json(opportunitiesView());
+    const v = opportunitiesView();
+    const access = accessOf(c);
+    return c.json(access.full ? { ...v, access } : { ...v, open: v.open.map(lockOpp), access });
   });
   app.get("/api/board/candles/:symbol", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
@@ -483,7 +491,9 @@ export function addSignalRoutes(app, { tooMany }) {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     const mode = c.req.query("mode") === "swing" ? "swing" : "day";
     c.header("Cache-Control", "no-store");
-    return c.json(boardView(mode));
+    const v = boardView(mode);
+    const access = accessOf(c);
+    return c.json(access.full ? { ...v, access } : { ...v, rows: v.rows.map((r) => (r.opp ? { ...r, opp: lockOpp(r.opp) } : r)), access });
   });
 }
 

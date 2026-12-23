@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Maximize2, Minimize2, ShoppingBag } from "lucide-react";
+import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Lock, Maximize2, Minimize2, ShoppingBag } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
@@ -210,7 +210,7 @@ function RightNow() {
                   <Link to={`/opportunities#o${o.id}`} className="flex min-h-[52px] items-center gap-3 text-sm hover:text-aq-light">
                     <b className="min-w-0 flex-1 truncate">{t(marketName(o.symbol))}</b>
                     <Side side={o.side} />
-                    <span dir="ltr" className="num w-24 text-end text-mute">{fmtPx(o.entry)}</span>
+                    <span dir="ltr" className="num w-24 text-end text-mute">{o.entry != null ? fmtPx(o.entry) : <Lock size={14} className="ms-auto text-aq-light" aria-label={t(l("Locked", "مقفول"))} />}</span>
                   </Link>
                 </li>
               ))}

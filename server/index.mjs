@@ -25,7 +25,7 @@ import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } f
 import { addMarketRoutes, startMetals } from "./market.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
 import { addSignalAdminRoutes, addSignalRoutes, onSignals, startSignals } from "./signals.mjs";
-import { addProfileRoutes, checkSignalAlerts, startAlerts } from "./profile.mjs";
+import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, startAlerts } from "./profile.mjs";
 import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
 import { addSubmissionAdminRoutes, addSubmissionRoutes } from "./submissions.mjs";
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
@@ -207,7 +207,7 @@ addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000));
 // the visitor's saved desk, opportunities, market view, developer submissions and the MetaTrader link
 const roomy = (name, n) => (c) => limited(`${name}:${ipOf(c)}`, n, 60_000);
 addProfileRoutes(app, { tooMany: roomy("my", 120) });
-addSignalRoutes(app, { tooMany: roomy("opps", 60) });
+addSignalRoutes(app, { tooMany: roomy("opps", 60), accessOf });
 addBriefRoutes(app, { tooMany: roomy("insights", 60) });
 addSubmissionRoutes(app, { limited, ipOf, clean });
 addMt5Routes(app, { limited, ipOf, clean });
@@ -665,6 +665,7 @@ addAiAdminRoutes(admin, { audit, model: aiModel });
 addInstagram(app, admin, { audit, model: aiModel, limited, ipOf });
 addSignalAdminRoutes(admin, { audit, clean });
 addBriefAdminRoutes(admin, { audit, clean });
+addAccessAdminRoutes(admin, { audit, clean });
 addMt5AdminRoutes(admin);
 addCatalogAdminRoutes(admin, { audit, clean, isHttpsUrl, isSitePath });
 addSubmissionAdminRoutes(admin, {
@@ -727,7 +728,7 @@ const SETTING_KEYS = [
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
   "ai_daily_cap", "ai_questions_per_bot", "ai_questions_scope",
   "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "mt5_download_url",
-  "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission",
+  "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission", "feature_trial", "trial_days",
 ];
 admin.get("/settings", (c) => {
   const s = getSettings();
@@ -749,6 +750,7 @@ admin.put("/settings", async (c) => {
   if ("ai_daily_cap" in b && !/^\d{1,6}$/.test(String(b.ai_daily_cap).trim())) return c.json({ error: "The daily AI limit must be a whole number (0 turns the AI off)." }, 400);
   if ("ai_questions_per_bot" in b && String(b.ai_questions_per_bot).trim() !== "" && !/^\d{1,3}$/.test(String(b.ai_questions_per_bot).trim()))
     return c.json({ error: "Questions per bot must be a whole number (0 means no limit)." }, 400);
+  if ("trial_days" in b && String(b.trial_days).trim() !== "" && !/^\d{1,3}$/.test(String(b.trial_days).trim())) return c.json({ error: "Free days must be a whole number." }, 400);
   if ("ai_questions_scope" in b && !["all", "mobile", ""].includes(String(b.ai_questions_scope))) return c.json({ error: "Unknown setting for who gets the question limit." }, 400);
   const changed = [];
   const s = getSettings();

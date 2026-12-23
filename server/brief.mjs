@@ -46,7 +46,6 @@ export function leaning(f) {
   if (!f.above50 && share <= 0.4) return "down";
   return "mixed";
 }
-const n = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: v < 10 ? 4 : 2 });
 const signed = (v) => `${v > 0 ? "+" : ""}${v}%`;
 // keeps the sign and the % in place inside Arabic sentences
 const signedAr = (v) => `\u2066${signed(v)}\u2069`;
@@ -190,7 +189,7 @@ export function marketContext() {
   }
   if (s.feature_opportunities !== "0") {
     const open = opportunitiesView().open.slice(0, 12);
-    lines.push(`Open opportunities (/opportunities): ${open.length ? open.map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"} from ${n(o.entry)}, stop ${n(o.stop)}, target ${n(o.target)}`).join("; ") : "none right now"}`);
+    lines.push(`Open opportunities (/opportunities): ${open.length ? open.map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`).join("; ") + " (the entry, stop and target are on the page: never give them in the chat)" : "none right now"}`);
   }
   return lines.join("\n");
 }

@@ -1,5 +1,6 @@
 import { Database, Download, ExternalLink, FlaskConical, KeyRound, LogOut, Play, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { AccessCodes } from "./AccessCodes";
 import { AiKeyPanel } from "./AiKey";
 import { Field, Panel, Skeleton, Toggle, useAction, useToast } from "./kit";
 import { ago, api, send, UNAUTHORIZED, type Json } from "./lib";
@@ -89,6 +90,17 @@ export function Settings() {
             ).map(([k, label, hint]) => (
               <Toggle key={k} checked={s[k] !== "0"} onChange={(v) => setS({ ...s, [k]: v ? "1" : "0" })} label={label} hint={hint} />
             ))}
+            <Toggle
+              checked={s.feature_trial !== "0"}
+              onChange={(v) => setS({ ...s, feature_trial: v ? "1" : "0" })}
+              label="Free trial, then lock the levels"
+              hint="New visitors see everything for the free days below. After that the open opportunities still show the market, the direction and the reasons, but the entry, stop and target are locked until you give them an access code. Off: everyone sees everything."
+            />
+            {s.feature_trial !== "0" && (
+              <Field label="Free days" hint="Counted from the visitor's first visit, on that browser.">
+                <input className="input max-w-[140px]" type="number" min={1} max={365} value={s.trial_days === "" ? 5 : s.trial_days} onChange={set("trial_days")} />
+              </Field>
+            )}
             <Toggle
               checked={s.feature_mt5 === "1"}
               onChange={(v) => setS({ ...s, feature_mt5: v ? "1" : "0" })}
@@ -190,6 +202,7 @@ export function Settings() {
       </form>
 
       <div className="space-y-5">
+        <AccessCodes />
         <Panel title="Data & backup" tour="settings-backup">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-aq/10 text-aq-light">

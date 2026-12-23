@@ -9,11 +9,12 @@ import { l, useI18n, type L } from "../../lib/i18n";
 import { play } from "../../lib/sound";
 import { orbexLink, track } from "../../lib/track";
 import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, Side, tone, useApi } from "./bits";
+import { hasLevels, LockedLevels, TrialBar, type WithLevels } from "./Access";
 import { CheckList, MarketBoard, MODE_NAME, MODE_TFS, SizeButton, type Checks, type Mode } from "./Board";
 
 type Reason = { ind: string; k: number; label: string; trades: number; wins: number; net: number; pf: number | null };
 export type Opportunity = {
-  id: number; source: "auto" | "admin"; symbol: string; tf: Tf; side: 1 | -1; entry: number; stop: number; target: number;
+  id: number; source: "auto" | "admin"; symbol: string; tf: Tf; side: 1 | -1; entry: number | null; stop: number | null; target: number | null; locked?: boolean;
   reasons: Reason[]; agree: number; total: number; note_en: string; note_ar: string;
   status: "open" | "target" | "stop" | "expired" | "closed"; openedAt: string; expiresAt: string; closedAt: string | null; closePrice: number | null; result: number | null; last: number | null;
   checks?: Checks;
@@ -33,10 +34,11 @@ const ACCEPT_ERROR: Record<string, L> = {
   moved: l("The price has moved too far from the entry. We didn't send it.", "السعر ابتعد كتير عن سعر الدخول. ما بعتناها."),
   already: l("You already accepted this one.", "إنت قبلت هالفرصة من قبل."),
   no_price: l("We can't read the live price right now, so nothing was sent.", "ما عم نقدر نقرا السعر المباشر هلق، فما انبعت شي."),
+  locked: l("Your free days are over: enter your access code first.", "خلصت أيامك المجانية: دخّل كود التفعيل أول."),
 };
 
 /** Stop on the left, target on the right, and where the price is between them. */
-function Levels({ o }: { o: Opportunity }) {
+function Levels({ o }: { o: WithLevels }) {
   const { t } = useI18n();
   const at = (v: number) => Math.min(100, Math.max(0, ((v - o.stop) / (o.target - o.stop)) * 100));
   const entry = at(o.entry);
@@ -86,12 +88,12 @@ export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean })
         </div>
         <Fav kind="opportunity" id={o.id} name={`${name} ${o.side === 1 ? t(l("buy", "شراء")) : t(l("sell", "بيع"))}`} className="-me-2 -mt-2" />
       </div>
-      <Levels o={o} />
+      {hasLevels(o) ? <Levels o={o} /> : <LockedLevels />}
       {o.last != null && (
         <p className="mt-3 text-sm text-mute">
           {t(l("Last price", "آخر سعر"))}{" "}
           <bdi dir="ltr" className="num text-white">{fmtPx(o.last)}</bdi>{" "}
-          <bdi dir="ltr" className={`num ${tone(o.side * (o.last / o.entry - 1))}`}>({pct(o.side * (o.last / o.entry - 1) * 100)})</bdi>
+          {o.entry != null && <bdi dir="ltr" className={`num ${tone(o.side * (o.last / o.entry - 1))}`}>({pct(o.side * (o.last / o.entry - 1) * 100)})</bdi>}
         </p>
       )}
       {note && <p className="mt-3 text-sm leading-relaxed text-[#c4d4ea]">{note}</p>}
@@ -169,7 +171,7 @@ function Accept({ o, onClose }: { o: Opportunity; onClose: () => void }) {
           <dl>
             {row(t(l("Account", "الحساب")), `${link.account}${link.demo ? " · Demo" : link.demo === false ? " · Real" : ""}`, link.demo === false ? "text-amber-300" : "")}
             {row(t(l("At risk if it hits the stop", "المخاطرة إذا ضرب الوقف")), `${link.riskPct}%${link.balance ? ` ≈ ${fmtPx((link.balance * link.riskPct) / 100)} ${link.currency}` : ""}`)}
-            {row(t(l("Stop / Target", "الوقف / الهدف")), `${fmtPx(o.stop)} / ${fmtPx(o.target)}`)}
+            {hasLevels(o) && row(t(l("Stop / Target", "الوقف / الهدف")), `${fmtPx(o.stop)} / ${fmtPx(o.target)}`)}
           </dl>
           <p className="mt-3 text-xs leading-relaxed text-mute">{t(l("This opens a trade at the market price. The decision and the result are yours.", "هالشي بيفتح صفقة بسعر السوق. القرار والنتيجة عليك."))}</p>
           {state && state !== "busy" && <p role="alert" className="mt-3 text-sm text-rose-300">{t(ACCEPT_ERROR[state] ?? LOAD_FAILED)}</p>}
@@ -210,6 +212,7 @@ export default function OpportunitiesPage() {
         <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me about new ones", "خبرني بالجديد"))}</button>
       </PageHero>
       <section className="wrap">
+        <TrialBar />
         <div role="tablist" aria-label={t(l("Trading style", "نمط التداول"))} className="mb-4 inline-flex flex-wrap gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
           {(["both", "day", "swing"] as Mode[]).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`min-h-[40px] rounded-lg px-4 text-sm font-bold transition ${mode === m ? "bg-aq text-white" : "text-mute hover:text-white"}`}>
