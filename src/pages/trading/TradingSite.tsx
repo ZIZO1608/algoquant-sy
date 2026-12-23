@@ -279,7 +279,8 @@ function Home() {
   return (
     <>
       {/* the moving price strip first, then the opportunity board straight under it (the owner's layout) */}
-      <div className="border-b border-ink-line bg-ink-2/40">
+      {/* the header is fixed (65px tall): the strip starts under it */}
+      <div className="mt-[65px] border-b border-ink-line bg-ink-2/40">
         {/* no fixed height: TradingView draws one row on wide screens and a taller layout on phones */}
         <TradingView widget="ticker-tape" config={TICKERS} className="min-h-[46px]" />
       </div>
