@@ -4,7 +4,8 @@
 // backups don't carry it in plain text, and the admin only ever sees its last 4 characters. Without one, the
 // OPENROUTER_API_KEY environment variable is used. Changing SESSION_SECRET makes a stored key unreadable: enter it again.
 //
-// Questions: each visitor gets N questions per bot (setting ai_questions_per_bot, default 3; 0 = no limit) in a
+// Questions: each visitor gets N questions per bot (setting ai_questions_per_bot, default 3; 0 = no limit; Algo has
+// its own number in ai_questions_algo, empty = same as the others) in a
 // rolling 24 hours. Visitors are told apart by a random cookie (aq_v). Because a cookie can be cleared and many
 // phones in Syria share one IP address, there is also a much looser cap per IP address (25 times N).
 
@@ -94,8 +95,10 @@ const bump = (k, by) => {
 export function quotaSettings() {
   const s = getSettings();
   const n = /^\d{1,3}$/.test(String(s.ai_questions_per_bot ?? "")) ? Number(s.ai_questions_per_bot) : 3;
-  return { perBot: n, scope: s.ai_questions_scope === "mobile" ? "mobile" : "all" };
+  const algo = /^\d{1,3}$/.test(String(s.ai_questions_algo ?? "")) ? Number(s.ai_questions_algo) : n;
+  return { perBot: n, algo, scope: s.ai_questions_scope === "mobile" ? "mobile" : "all" };
 }
+const limitOf = (q, bot) => (bot === "algo" ? q.algo : q.perBot);
 const isPhone = (c) => /Mobi|Android|iPhone|iPad|iPod/i.test(c.req.header("user-agent") || "");
 
 /** The visitor's cookie id, set on first use. */
@@ -111,10 +114,13 @@ function visitorId(c) {
 /**
  * Checks and counts one question to `bot` for this visitor.
  * Returns { ok, left, refund } — left is null when there is no limit; call refund() if the AI call then failed.
+ * `free`: this visitor has no limit (they entered an access code).
  */
-export function takeQuestion(c, bot, ip) {
-  const { perBot, scope } = quotaSettings();
-  if (!perBot || (scope === "mobile" && !isPhone(c))) return { ok: true, left: null, refund: () => {} };
+export function takeQuestion(c, bot, ip, free = false) {
+  const q = quotaSettings();
+  const { scope } = q;
+  const perBot = limitOf(q, bot);
+  if (free || !perBot || (scope === "mobile" && !isPhone(c))) return { ok: true, left: null, refund: () => {} };
   const kv = `v:${bot}:${visitorId(c)}`;
   const ki = `ip:${bot}:${ip}`;
   if (used(kv) >= perBot || used(ki) >= perBot * IP_FACTOR) return { ok: false, left: 0, refund: () => {} };
@@ -125,15 +131,26 @@ export function takeQuestion(c, bot, ip) {
 
 /** How many questions this visitor has left per bot (null = no limit). */
 export function questionsLeft(c, bots, ip) {
-  const { perBot, scope } = quotaSettings();
-  if (!perBot || (scope === "mobile" && !isPhone(c))) return Object.fromEntries(bots.map((b) => [b, null]));
+  const q = quotaSettings();
+  if (q.scope === "mobile" && !isPhone(c)) return Object.fromEntries(bots.map((b) => [b, null]));
   const vid = visitorId(c);
-  return Object.fromEntries(bots.map((b) => [b, Math.max(0, Math.min(perBot - used(`v:${b}:${vid}`), perBot * IP_FACTOR - used(`ip:${b}:${ip}`)))]));
+  return Object.fromEntries(
+    bots.map((b) => {
+      const n = limitOf(q, b);
+      return [b, n ? Math.max(0, Math.min(n - used(`v:${b}:${vid}`), n * IP_FACTOR - used(`ip:${b}:${ip}`))) : null];
+    }),
+  );
 }
 
 export const LIMIT_TEXT = {
   en: () => "You have used your free questions with this agent for today. Want one like it answering your own customers? We will set it up for you.",
   ar: () => "خلصت أسئلتك المجانية مع هالوكيل لليوم. بدك واحد متله يرد على زباينك؟ منجهزلك ياه.",
+};
+
+/** Algo on the trading site: the way on is an Orbex account. The AI site never mentions Orbex. */
+export const TRADING_LIMIT_TEXT = {
+  en: () => "Open your account with Orbex and keep using all our services for free.",
+  ar: () => "افتح حسابك مع Orbex وتابع استخدام خدماتنا كلها مجاناً.",
 };
 
 // ---------- admin ----------

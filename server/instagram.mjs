@@ -115,11 +115,11 @@ function firstAlert(key, every) {
 function callPerson(ct, reason, body = "") {
   q.attention.run(reason.slice(0, 300), ct.id);
   if (!firstAlert(`person:${ct.id}`, 30 * MIN)) return;
-  notifyAdmin({ type: "instagram", title: `Instagram: ${who(ct)} needs you`, body: [reason, body].filter(Boolean).join(" · ").slice(0, 200), link: linkTo(ct.id) });
+  notifyAdmin({ type: "instagram", site: "ai", title: `Instagram: ${who(ct)} needs you`, body: [reason, body].filter(Boolean).join(" · ").slice(0, 200), link: linkTo(ct.id) });
 }
 /** Trouble that hits every chat (key, credit, daily limit). */
 function alertProblem(key, title, body) {
-  if (firstAlert(key, HOUR)) notifyAdmin({ type: "instagram", title, body: body.slice(0, 200), link: "/admin?tab=instagram" });
+  if (firstAlert(key, HOUR)) notifyAdmin({ type: "instagram", site: "ai", title, body: body.slice(0, 200), link: "/admin?tab=instagram" });
 }
 
 /** AI calls today (UTC), kept in settings so a restart doesn't reset them. */
@@ -195,11 +195,12 @@ function saveLead(ct, lead) {
   const name = lead.name || who(ct);
   const contact = [phone.startsWith("0") ? phone : `+${phone}`, ct.username && `@${ct.username}`].filter(Boolean).join(" · ");
   const details = ct.username ? [{ q: "Instagram", a: `@${ct.username}` }] : [];
+  const site = leadSite(lead.service);
   const r = db
     .prepare("INSERT INTO leads (site, name, contact, service, message, lang, details, created_at) VALUES (?, ?, ?, ?, ?, 'ar', ?, ?)")
-    .run(leadSite(lead.service), name, contact, service, lead.need || "", JSON.stringify(details), at);
+    .run(site, name, contact, service, lead.need || "", JSON.stringify(details), at);
   db.prepare("UPDATE ig_contacts SET lead_id = ? WHERE id = ?").run(r.lastInsertRowid, ct.id);
-  notifyAdmin({ type: "lead", title: `New lead: ${name}`, body: `${service} · ${contact}`, link: `/admin?tab=leads&lead=${r.lastInsertRowid}` });
+  notifyAdmin({ type: "lead", site, title: `New lead: ${name}`, body: `${service} · ${contact}`, link: `/admin?tab=leads&lead=${r.lastInsertRowid}` });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -307,7 +308,7 @@ async function reply(job, defaultModel) {
   else q.attention.run("", id);
   if (!auto) {
     q.touch.run(Date.now(), id);
-    if (!answer.handoff && firstAlert(`draft:${id}`, 10 * MIN)) notifyAdmin({ type: "instagram", title: `Instagram: reply to ${who(ct)} is ready`, body: answer.reply.slice(0, 200), link: linkTo(id) });
+    if (!answer.handoff && firstAlert(`draft:${id}`, 10 * MIN)) notifyAdmin({ type: "instagram", site: "ai", title: `Instagram: reply to ${who(ct)} is ready`, body: answer.reply.slice(0, 200), link: linkTo(id) });
     return;
   }
   try {

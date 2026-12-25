@@ -366,7 +366,7 @@ export default function AcademyPage() {
         </div>
         <p className="mt-2 text-xs text-mute">{t(l("Progress is saved on this device only.", "التقدّم محفوظ على هالجهاز بس."))}</p>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <div data-tour="aca-units" className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
           {UNITS.map((x, i) => {
             const Icon = UNIT_ICON[i];
             const ls = LESSONS.filter((y) => y.module === x.id);
@@ -402,7 +402,7 @@ export default function AcademyPage() {
             </div>
           </div>
 
-          <div className={`${box} p-5 sm:p-7`}>
+          <div data-tour="aca-try" className={`${box} p-5 sm:p-7`}>
             <p className="kicker mb-4">{t(l("Try it", "جرّب بإيدك"))} · {t(WORKSHOP[lesson.workshop])}</p>
             {lesson.workshop === "margin" ? <MarginLab /> : lesson.workshop === "pips" ? <PipsLab /> : lesson.workshop === "candles" ? <CandleLab /> : <OrdersLab lessonId={lesson.id} />}
           </div>
@@ -426,7 +426,7 @@ export default function AcademyPage() {
           </div>
         </article>
 
-        <aside className={`${box} p-4 lg:sticky lg:top-24`}>
+        <aside data-tour="aca-lessons" className={`${box} p-4 lg:sticky lg:top-24`}>
           <p className="mb-3 font-bold">{t(l("All lessons", "كل الدروس"))}</p>
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-mute" />

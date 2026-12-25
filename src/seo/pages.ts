@@ -109,28 +109,15 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     "/opportunities": {
       title: TITLES.trading["/opportunities"],
       desc: l(
-        "Buy and sell setups on gold, forex, oil, indices and crypto, checked every hour, with the reasons, stop, target and past results.",
-        "فرص شراء وبيع على الذهب والعملات والنفط والمؤشرات والكريبتو، منفحصها كل ساعة، مع الأسباب والوقف والهدف والنتائج السابقة.",
+        "Buy and sell setups on gold, forex, oil, indices and crypto, checked every hour, with reasons, stop and target, and where each market leans today.",
+        "فرص شراء وبيع على الذهب والعملات والنفط والمؤشرات والكريبتو، منفحصها كل ساعة، مع الأسباب والوقف والهدف، ووين مايل كل سوق اليوم.",
       ),
       h1: l("Opportunities right now", "الفرص الموجودة هلق"),
       lead: l(
-        "Every hour we check 11 markets. When several indicators that made money over the last year give the same signal, it shows here with its reasons, its stop and its target.",
-        "كل ساعة منفحص 11 سوق. لما كذا مؤشر ربحان خلال آخر سنة يعطوا نفس الإشارة، بتنزل الفرصة هون مع أسبابها ووقفها وهدفها.",
+        "Every hour we check 11 markets. When several indicators that made money over the last year give the same signal, it shows here with its reasons, its stop and its target. Below it, today's market in plain words.",
+        "كل ساعة منفحص 11 سوق. لما كذا مؤشر ربحان خلال آخر سنة يعطوا نفس الإشارة، بتنزل الفرصة هون مع أسبابها ووقفها وهدفها. وتحتها السوق اليوم بكلام بسيط.",
       ),
-      crumb: l("Opportunities", "قائمة الفرص"),
-    },
-    "/insights": {
-      title: TITLES.trading["/insights"],
-      desc: l(
-        "Where gold, EUR/USD, oil, indices and Bitcoin are leaning today, in plain words, from real prices and tested indicators.",
-        "وين مايل الذهب واليورو والنفط والمؤشرات والبيتكوين اليوم، بكلام بسيط، من أسعار حقيقية ومؤشرات مختبرة.",
-      ),
-      h1: l("Understand the market today", "افهم السوق اليوم"),
-      lead: l(
-        "Forex, metals, oil, indices and crypto in plain words, updated twice a day. The numbers come from real prices and tested indicators.",
-        "العملات والمعادن والنفط والمؤشرات والكريبتو بكلام بسيط، مرتين باليوم. الأرقام من أسعار حقيقية ومؤشرات مختبرة.",
-      ),
-      crumb: l("Market view", "فهم السوق"),
+      crumb: l("Opportunities & market", "الفرص والسوق"),
     },
     "/academy": {
       title: TITLES.trading["/academy"],
@@ -196,7 +183,7 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     },
     "/terms": {
       title: TITLES.trading["/terms"],
-      desc: l("The terms for using the AlgoQuant trading site: risk, bots, developer submissions, electronic signatures and our responsibility.", "شروط استخدام موقع AlgoQuant للتداول: المخاطر، البوتات، بوتات المطوّرين، التوقيع الإلكتروني، ومسؤوليتنا."),
+      desc: l("The terms for using the AlgoQuant trading site: risk, accounts, bots, developer submissions, electronic signatures and our responsibility.", "شروط استخدام موقع AlgoQuant للتداول: المخاطر، الحسابات، البوتات، بوتات المطوّرين، التوقيع الإلكتروني، ومسؤوليتنا."),
       h1: l("Terms and conditions", "الشروط والأحكام"),
       lead: l("The agreement between you and AlgoQuant when you use the trading site.", "الاتفاق بينك وبين AlgoQuant عند استخدام موقع التداول."),
       crumb: l("Terms", "الشروط"),
@@ -205,7 +192,7 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       title: TITLES.trading["/privacy"],
       desc: l("What the AlgoQuant trading site stores about you, why, for how long, who else handles it, and how to have it deleted.", "ماذا يخزّن موقع AlgoQuant للتداول عنك، ولماذا، ولأي مدة، ومن يعالجه غيرنا، وكيف تطلب حذفه."),
       h1: l("Privacy policy", "سياسة الخصوصية"),
-      lead: l("You can use the site without an account. We don't sell your data and never ask for trading passwords.", "يمكنك استخدام الموقع دون حساب. لا نبيع بياناتك ولا نطلب كلمات مرور التداول أبداً."),
+      lead: l("You can look around without an account. We don't sell your data and never ask for trading passwords.", "يمكنك تصفح الموقع دون حساب. لا نبيع بياناتك ولا نطلب كلمات مرور التداول أبداً."),
       crumb: l("Privacy", "الخصوصية"),
     },
     "/orbex": {

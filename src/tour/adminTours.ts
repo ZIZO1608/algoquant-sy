@@ -19,14 +19,14 @@ export const adminTours: TourDefinition[] = [
     description: "Where everything is, and what to check each day",
     steps: [
       {
-        title: "One admin for both sites",
-        text: "Leads, content and notifications for the AI site and the trading site all live here.",
+        title: "Everything about your site is here",
+        text: "Leads, content and notifications. The owner sees both sites; each site can also have an admin of its own.",
       },
       {
         target: '[data-tour="admin-nav"]',
         ...inSidebar,
         title: "Every job has its page",
-        text: "Sales holds leads and Algo chats. Content holds bots, services and prices. Engage is email and notifications. System is settings.",
+        text: "Sales holds leads and Algo chats. Each site has its own group for its content. Engage is email and notifications. System is settings.",
       },
       {
         target: '[data-tour="overview-stats"]',
@@ -99,7 +99,13 @@ export const adminTours: TourDefinition[] = [
       {
         target: '[data-tour="bots-add"]',
         title: "Add a bot to the Bot Vault",
-        text: "Name, platform, market, download link and picture; results are optional. Bots added in the last 30 days show as New.",
+        text: "Fill in the name, platform and market and save. Then upload its file or its whole folder, and lock it to Orbex if you want.",
+      },
+      {
+        path: tab("customers"),
+        target: '[data-tour="customers-search"]',
+        title: "Who has an account",
+        text: "Open a person to give them a paid bot, take one back, or make a link for a new password.",
       },
       {
         path: tab("services"),
@@ -201,6 +207,13 @@ export const adminTours: TourDefinition[] = [
         target: '[data-tour="settings-save"]',
         title: "Nothing changes until you save",
         text: "This bar tells you when there are unsaved changes. Press Save settings when you're done.",
+      },
+      {
+        target: '[data-tour="settings-admins"]',
+        roles: ["owner"],
+        optional: true,
+        title: "One admin for each site",
+        text: "Set a password for the trading admin and another for the AI admin. Each sees only their own site.",
       },
       {
         target: '[data-tour="settings-backup"]',

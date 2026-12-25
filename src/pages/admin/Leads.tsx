@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Empty, Field, Modal, Panel, Segmented, Skeleton, useAction, useToast } from "./kit";
 import { downloadExcel } from "./excel";
 import { ago, api, contactLinks, emailOf, fmt, LEAD_STATUSES, send, statusOf, type Json } from "./lib";
-import type { Go } from "./nav";
+import { useRole, type Go } from "./nav";
 
 function parseDetails(raw?: string): { q: string; a: string }[] {
   try {
@@ -133,6 +133,7 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
   const [q, setQ] = useState("");
   // ?status=new comes from the "leads waiting" reminder
   const [status, setStatus] = useState<string>(() => (initialStatus && LEAD_STATUSES.some((s) => s.id === initialStatus) ? initialStatus : "all"));
+  const role = useRole();
   const [site, setSite] = useState<string>("all");
   const [open, setOpen] = useState<number | null>(openId ? Number(openId) : null);
   const { run } = useAction();
@@ -228,15 +229,17 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
           <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
           <input className="input ps-10" placeholder="Search name, contact, service, notes…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <Segmented
-          value={site}
-          onChange={setSite}
-          options={[
-            { id: "all", label: "All sites" },
-            { id: "ai", label: "AI" },
-            { id: "trading", label: "Trading" },
-          ]}
-        />
+        {role === "owner" && (
+          <Segmented
+            value={site}
+            onChange={setSite}
+            options={[
+              { id: "all", label: "All sites" },
+              { id: "ai", label: "AI" },
+              { id: "trading", label: "Trading" },
+            ]}
+          />
+        )}
         <button data-tour="leads-export" className="btn-ghost px-4 py-2.5 text-xs" onClick={exportExcel} disabled={!filtered.length}>
           <Download size={15} /> Export Excel
         </button>

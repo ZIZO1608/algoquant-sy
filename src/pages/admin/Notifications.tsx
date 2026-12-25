@@ -8,11 +8,13 @@ import { TOPICS, topicLabel } from "../../lib/topics";
 import { Empty, Field, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { blankMsg, PushComposer, useAudience, type PushMsg } from "./push";
 import { ago, api, fmt, num, send, type Json } from "./lib";
+import { SITE_NAME, useRole } from "./nav";
 
 const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare, stale: Clock, instagram: AtSign };
 
 // ---------------- this device ----------------
 function DeviceAlerts() {
+  const role = useRole();
   const [state, setState] = useState<PushState | null>(null);
   const [status, setStatus] = useState<Json | null>(null);
   const [prefs, setPrefs] = useState<Json | null>(null);
@@ -112,7 +114,8 @@ function DeviceAlerts() {
           )}
           {state === "denied" && <p className="text-xs text-mute">Open the site settings in your browser (the icon next to the address bar), allow Notifications, then reload this page.</p>}
 
-          {prefs && (
+          {/* these switches count for every admin's devices, so they stay with the owner */}
+          {prefs && role === "owner" && (
             <div className="space-y-4 border-t border-ink-line/70 pt-5">
               <Toggle checked={prefs.notify_lead} onChange={(v) => setPref("notify_lead", v)} label="New leads" hint="Quote requests and contact form messages." />
               <Toggle checked={prefs.notify_submission} onChange={(v) => setPref("notify_submission", v)} label="Developers and bot ideas" hint="A new bot or idea, a developer's message, and a signed agreement." />
@@ -151,7 +154,10 @@ function DeviceAlerts() {
 
 // ---------------- broadcast to visitors ----------------
 function Broadcast({ history, status, reload }: { history: Json[] | null; status: Json | null; reload: () => void }) {
-  const [m, setM] = useState<PushMsg>(blankMsg);
+  const role = useRole();
+  const sites = role === "owner" ? (Object.keys(TOPICS) as (keyof typeof TOPICS)[]) : [role];
+  const blank = role === "owner" ? blankMsg : { ...blankMsg, site: role };
+  const [m, setM] = useState<PushMsg>(blank);
   const { run, busy } = useAction();
   const aud = useAudience(m);
   const audience = aud?.n ?? 0;
@@ -161,7 +167,7 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
     if (!confirm(`Send this notification to ${num(audience)} subscriber${audience === 1 ? "" : "s"}?`)) return;
     run(async () => {
       const r = await api<Json>("/broadcasts", send("POST", m));
-      setM(blankMsg);
+      setM(blank);
       reload();
       return r;
     }).then((r) => r && alert(`Sent to ${r.sent} device${r.sent === 1 ? "" : "s"}${r.failed ? ` · ${r.failed} could not be reached (removed if expired)` : ""}.`));
@@ -180,11 +186,10 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
         }
       >
         <div className="space-y-5">
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className={`grid gap-2 text-center ${role === "owner" ? "grid-cols-3" : "grid-cols-1"}`}>
             {[
-              ["All subscribers", status?.visitors.total],
-              ["AI site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "ai")?.n ?? 0],
-              ["Trading site", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === "trading")?.n ?? 0],
+              ...(role === "owner" ? [["All subscribers", status?.visitors.total]] : []),
+              ...sites.map((site) => [role === "owner" ? SITE_NAME[site] : "Subscribers", (status?.visitors.bySite as Json[] | undefined)?.find((r) => r.site === site)?.n ?? 0]),
             ].map(([k, v]) => (
               <div key={k as string} className="rounded-xl border border-ink-line bg-ink/60 px-1 py-3 sm:p-3">
                 <p className="text-xl font-extrabold tabular-nums">{status ? num(v) : "…"}</p>
@@ -194,7 +199,7 @@ function Broadcast({ history, status, reload }: { history: Json[] | null; status
           </div>
           {status && (
             <div className="flex flex-wrap gap-2 text-xs">
-              {(Object.keys(TOPICS) as (keyof typeof TOPICS)[]).flatMap((site) =>
+              {sites.flatMap((site) =>
                 TOPICS[site].map((t) => (
                   <span key={t.id} className="rounded-lg border border-ink-line bg-white/[0.03] px-2.5 py-1 text-mute">
                     {t.admin} <b className="ms-1 tabular-nums text-white">{num(byTopic[site]?.[t.id])}</b>
@@ -468,6 +473,7 @@ function InboxPanel({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange:
 
 export function Notifications({ onOpen, onChange }: { onOpen: (n: Json) => void; onChange: () => void }) {
   const [status, setStatus] = useState<Json | null>(null);
+  const role = useRole();
   const [history, setHistory] = useState<Json[] | null>(null);
   const { run } = useAction();
   const load = useCallback(() => run(() => Promise.all([api<Json>("/push/status").then(setStatus), api<Json[]>("/broadcasts").then(setHistory)])), [run]);
@@ -480,7 +486,7 @@ export function Notifications({ onOpen, onChange }: { onOpen: (n: Json) => void;
         <DeviceAlerts />
         <InboxPanel onOpen={onOpen} onChange={onChange} />
       </div>
-      <MarketAlerts onSent={load} />
+      {role !== "ai" && <MarketAlerts onSent={load} />}
       <Broadcast history={history} status={status} reload={load} />
     </div>
   );

@@ -1,10 +1,12 @@
-import { ChevronDown, Compass, Globe, Menu, Search, Star, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, Compass, Globe, Menu, Search, Star, UserRound, Volume2, VolumeX, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
 import type { Site } from "../lib/site";
-import { useUnread } from "../lib/my";
+import { useAccount } from "../lib/account";
+import { SIGN_IN, useUnread } from "../lib/my";
 import { setSound, useSound } from "../lib/sound";
 import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
@@ -18,7 +20,7 @@ export type NavItem = { to: string; label: L; children?: { to: string; label: L;
 // the tour engine and its text load after the page, in their own chunk
 const PublicTour = lazy(() => import("../tour/PublicTour"));
 
-const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-150";
+const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-2 text-sm font-medium transition-colors duration-150";
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
@@ -62,6 +64,7 @@ const iconBtn = "relative grid h-11 w-11 shrink-0 place-items-center rounded-[10
 function DeskTools() {
   const { t } = useI18n();
   const unread = useUnread();
+  const me = useAccount();
   return (
     <>
       <button type="button" data-tour="search-icon" onClick={openSearch} className={iconBtn} aria-label={t(l("Search (Ctrl K)", "بحث (Ctrl K)"))}>
@@ -70,6 +73,9 @@ function DeskTools() {
       <Link to="/my" data-tour="desk" className={`${iconBtn} max-sm:hidden`} aria-label={unread ? t(l(`My desk, ${unread} new`, `مساحتي، ${unread} جديد`)) : t(l("My desk", "مساحتي"))}>
         <Star size={19} />
         {unread > 0 && <span className="absolute end-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-ink bg-aq" />}
+      </Link>
+      <Link to={me?.signedIn ? "/account" : "/account?in=1"} data-tour="account" className={`${iconBtn} max-sm:hidden`} aria-label={me?.signedIn ? t(l("My account", "حسابي")) : t(l("Sign in", "تسجيل دخول"))}>
+        {me?.signedIn ? <span className="grid h-7 w-7 place-items-center rounded-full bg-aq text-sm font-bold uppercase text-white">{me.name?.slice(0, 1)}</span> : <UserRound size={19} />}
       </Link>
     </>
   );
@@ -127,18 +133,18 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-ink-line bg-ink">
-      <div className="wrap flex h-16 items-center gap-4">
+      <div className="wrap flex h-16 items-center gap-3">
         <Link to="/" className="logo-link inline-flex min-h-[44px] min-w-10 shrink-0 items-center" aria-label="AlgoQuant home">
           <Logo size={30} />
         </Link>
         {site === "trading" && (
           // "AlgoQuant | Powered by Orbex", the usual partner lockup; on phones it moves into the menu
-          <div className="hidden items-center gap-3 sm:flex lg:max-xl:hidden">
+          <div className="hidden shrink-0 items-center gap-3 sm:flex lg:max-xl:hidden">
             <span aria-hidden className="h-6 w-px bg-ink-line" />
             <OrbexLogoLink site={site} from="/header-logo" className="h-4" />
           </div>
         )}
-        <nav className="ms-1 hidden flex-1 items-center lg:flex">
+        <nav className="hidden flex-1 items-center lg:flex">
           {nav.map((n) =>
             n.children ? (
               <Dropdown key={n.label.en} item={n} />
@@ -175,6 +181,11 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
             {site === "trading" && (
               <NavLink to="/my" className={({ isActive }) => `flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3 font-medium hover:bg-white/5 ${isActive ? "text-aq" : "text-white"}`}>
                 <Star size={18} className="text-mute" aria-hidden /> {t(l("My desk", "مساحتي"))}
+              </NavLink>
+            )}
+            {site === "trading" && (
+              <NavLink to="/account" className={({ isActive }) => `flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3 font-medium hover:bg-white/5 ${isActive ? "text-aq" : "text-white"}`}>
+                <UserRound size={18} className="text-mute" aria-hidden /> {t(l("My account and bots", "حسابي وبوتاتي"))}
               </NavLink>
             )}
             <TourButton inMenu onStart={() => setMobile(false)} />
@@ -331,6 +342,51 @@ export function ConsentBar({ site }: { site: Site }) {
   );
 }
 
+/** Saving a favourite or an alert without an account asks for one, and comes back here after. */
+function SignInGate() {
+  const { t } = useI18n();
+  const loc = useLocation();
+  const [open, setOpen] = useState(false);
+  const go = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(SIGN_IN, show);
+    return () => window.removeEventListener(SIGN_IN, show);
+  }, []);
+  useEffect(() => setOpen(false), [loc.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const back = document.activeElement as HTMLElement | null;
+    go.current?.focus();
+    // capture: a window under this one must not close as well
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      back?.focus?.();
+    };
+  }, [open]);
+  if (!open) return null;
+  const next = encodeURIComponent(loc.pathname + loc.search);
+  return createPortal(
+    <div className="animate-fade-in fixed inset-0 z-[90] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div role="dialog" aria-modal="true" aria-label={t(l("Free account needed", "بدها حساب مجاني"))} className="animate-pop-in w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2 p-6 text-center shadow-2xl">
+        <Star size={30} className="mx-auto mb-3 text-amber-300" aria-hidden />
+        <h2 className="text-lg font-bold">{t(l("Save it to your account", "احفظها بحسابك"))}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-mute">{t(l("Favourites and alerts need a free account, so you find them on every device.", "المفضلة والتنبيهات بدها حساب مجاني، لتلاقيها على كل أجهزتك."))}</p>
+        <Link ref={go} to={`/account?next=${next}`} onClick={() => setOpen(false)} className="btn-primary mt-5 w-full">{t(l("Make a free account", "اعمل حساب مجاني"))}</Link>
+        <Link to={`/account?in=1&next=${next}`} onClick={() => setOpen(false)} className="btn-ghost mt-2 w-full">{t(l("I have one: sign in", "عندي حساب: دخول"))}</Link>
+        <button type="button" onClick={() => setOpen(false)} className="mt-1 min-h-[44px] w-full text-sm text-mute hover:text-white">{t(l("Not now", "مو هلق"))}</button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /** Tracks page views, scrolls to top and sets the tab title on route change. */
 function RouteEffects({ site }: { site: Site }) {
   const loc = useLocation();
@@ -360,6 +416,7 @@ export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]
       <ConsentBar site={site} />
       <AlgoChat site={site} />
       {site === "trading" && <SearchDialog />}
+      {site === "trading" && <SignInGate />}
       <Suspense fallback={null}>
         <PublicTour />
       </Suspense>

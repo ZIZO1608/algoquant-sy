@@ -1,5 +1,6 @@
-import { Bot, Download, ImageOff, Pencil, Plus, Save, Trash2, TrendingUp } from "lucide-react";
+import { Bot, Download, FileCode2, ImageOff, Lock, Pencil, Plus, Save, Trash2, TrendingUp, Users } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { BotFiles } from "./BotFiles";
 import { Empty, Field, Modal, Skeleton, Toggle, useAction } from "./kit";
 import { api, send, type Json } from "./lib";
 import { PushPrompt, type PushDraft } from "./push";
@@ -16,6 +17,8 @@ export function Bots() {
   const [bots, setBots] = useState<Json[] | null>(null);
   const [edit, setEdit] = useState<Json | null>(null);
   const [prompt, setPrompt] = useState<PushDraft | null>(null);
+  /** The notification of a bot just added, kept until its window closes. */
+  const [later, setLater] = useState<PushDraft | null>(null);
   const { run, busy } = useAction();
   const load = useCallback(() => run(() => api<Json[]>("/bots").then(setBots)), [run]);
   useEffect(() => {
@@ -26,12 +29,22 @@ export function Bots() {
     e.preventDefault();
     if (!edit) return;
     const res = await run(() => (edit.id ? api<Json>(`/bots/${edit.id}`, send("PUT", edit)) : api<Json>("/bots", send("POST", edit))), "Bot saved");
-    if (res) {
+    if (!res) return;
+    load();
+    if (edit.id) {
       setEdit(null);
-      load();
       if (res.push) setPrompt(res.push);
+    } else {
+      // a new bot: stay here for its files, and offer the notification once those are done
+      setEdit({ ...edit, id: res.id });
+      setLater(res.push ?? null);
     }
   };
+  const close = useCallback(() => {
+    setEdit(null);
+    setLater(null);
+    if (later) setPrompt(later);
+  }, [later]);
   const del = (b: Json) => {
     if (!confirm(`Delete “${b.name}”? This cannot be undone.`)) return;
     run(() => api(`/bots/${b.id}`, send("DELETE")), "Bot deleted").then(load);
@@ -88,6 +101,11 @@ export function Bots() {
                 <p className="font-bold">{b.name}</p>
                 <p className="text-xs text-mute">{b.market || "Any market"} · order {b.sort}</p>
                 <p className="mt-2 line-clamp-2 text-sm text-[#c9d7ea]">{b.desc_en || b.desc_ar || "No description yet."}</p>
+                <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-mute">
+                  <span className={`inline-flex items-center gap-1 ${b.files ? "" : "text-amber-300"}`}><FileCode2 size={13} /> {b.files ? `${b.files} file${b.files === 1 ? "" : "s"}` : "No files yet"}</span>
+                  <span className="inline-flex items-center gap-1"><Users size={13} /> {b.customers} customer{b.customers === 1 ? "" : "s"}</span>
+                  {!!b.locked && <span className={`inline-flex items-center gap-1 ${b.lock_seen_at ? "text-emerald-300" : "text-amber-300"}`}><Lock size={13} /> {b.lock_seen_at ? "Locked" : "Lock not seen working yet"}</span>}
+                </p>
                 {b.profit_pct != null && (
                   <p className="mt-2 inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-mute">
                     <TrendingUp size={13} className={b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"} />
@@ -118,8 +136,10 @@ export function Bots() {
         </div>
       )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `Edit ${edit.name}` : "Add bot"} wide>
+      <Modal open={!!edit} onClose={close} title={edit?.id ? `Edit ${edit.name}` : "Add bot"} wide>
         {edit && (
+          <div className="space-y-4">
+          {edit.id && <BotFiles key={edit.id} bot={edit} onChange={load} />}
           <form onSubmit={save} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Name">
@@ -144,13 +164,13 @@ export function Bots() {
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Price" hint="Empty or “Free”: people download it. With a price, the card shows an Order button and the download link stays private.">
+              <Field label="Price" hint="Empty or “Free”: anyone with an account gets it. With a price, the card shows an Order button and you give the bot under Customers.">
                 <input className="input" maxLength={60} value={edit.price ?? ""} onChange={set("price")} placeholder="$99" />
               </Field>
               <Field label="Developer" hint="Shown as “By …”. Empty for your own bots.">
                 <input className="input" maxLength={120} value={edit.developer ?? ""} onChange={set("developer")} />
               </Field>
-              <Field label="Download link" hint=".ex4 / .ex5 file or a page. Empty hides the download button.">
+              <Field label="Download link (optional)" hint="Only for a bot kept somewhere else. Uploaded files are used first, and they need an account.">
                 <input className="input" dir="ltr" value={edit.file_url} onChange={set("file_url")} placeholder="https://…" />
               </Field>
               <Field label="Image link" hint="Backtest screenshot shown on the card.">
@@ -183,14 +203,15 @@ export function Bots() {
               </Field>
             </div>
             <div className="flex justify-end gap-2 border-t border-ink-line pt-4">
-              <button type="button" className="btn-ghost px-4 py-2.5" onClick={() => setEdit(null)}>
-                Cancel
+              <button type="button" className="btn-ghost px-4 py-2.5" onClick={close}>
+                {edit.id ? "Close" : "Cancel"}
               </button>
               <button className="btn-primary px-4 py-2.5" disabled={busy}>
-                <Save size={16} /> Save bot
+                <Save size={16} /> {edit.id ? "Save bot" : "Save and add its files"}
               </button>
             </div>
           </form>
+          </div>
         )}
       </Modal>
       <PushPrompt draft={prompt} onClose={() => setPrompt(null)} />

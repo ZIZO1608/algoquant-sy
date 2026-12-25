@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDown, ArrowLeft, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { GlowText } from "../../components/GlowText";
@@ -11,9 +11,10 @@ import { TF_LABEL, type Tf } from "../../content/indicators";
 import { REGIME, WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { candles as allCandles, changePct, fmtPrice, liveOf, useMarket, type Candle } from "../../lib/market";
+import { favFirst, toggleFavorite, useDesk } from "../../lib/my";
 import { orbexLink } from "../../lib/track";
 import { hasLevels, LockedLevels, TrialBar } from "./Access";
-import { LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
+import { AlertForm, AlertSaved, LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
 import { CheckList, MODE_TFS, RegimeChip, SignalBadge, SizeButton, savedSize, storeSize, type Board, type BoardRow, type Signal } from "./Board";
 import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./MarketHero";
 
@@ -36,17 +37,6 @@ const MODE_NOTE: Record<Mode | "compare", L> = {
   swing: l("Longer trades: the 4-hour and daily charts. Trades last days to weeks; mind gaps and overnight costs.", "الممتد: شارت 4 ساعات واليومي. الصفقة من أيام لأسابيع، وانتبه للفجوات وتكلفة التبييت."),
   compare: l("Both styles side by side, each tested on its own. A different answer isn't a mistake: they look at different time spans.", "النمطين جنب بعض، وكل واحد مختبر لحاله. إذا اختلفوا مو غلط: كل واحد عم يشوف مدة مختلفة."),
 };
-const FAVS = "aq_favorites";
-
-function loadFavs(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(FAVS) || "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 /** A small line of the last 24 hourly closes. */
 function Spark({ v }: { v: number[] }) {
   if (v.length < 2) return <span className="block h-7" />;
@@ -197,7 +187,8 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   const [tf, setTf] = useState<Tf>("H1");
   const [filter, setFilter] = useState<"ALL" | Signal>("ALL");
   const [query, setQuery] = useState("");
-  const [favs, setFavs] = useState(loadFavs);
+  const { favorites } = useDesk();
+  const favs = useMemo(() => favorites.filter((f) => f.startsWith("market:")).map((f) => f.slice(7)), [favorites]);
   const [onlyFavs, setOnlyFavs] = useState(false);
   const [size, setSize] = useState(savedSize);
   const detail = useRef<HTMLElement>(null);
@@ -212,22 +203,14 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   const rows = useMemo(() => {
     if (!board) return [];
     const q = query.trim().toLowerCase();
-    return board.rows.filter((r) => (filter === "ALL" || r.signal === filter) && (!onlyFavs || favs.includes(r.id)) && (!q || `${r.id} ${marketName(r.id).en} ${marketName(r.id).ar}`.toLowerCase().includes(q)));
+    const found = board.rows.filter((r) => (filter === "ALL" || r.signal === filter) && (!onlyFavs || favs.includes(r.id)) && (!q || `${r.id} ${marketName(r.id).en} ${marketName(r.id).ar}`.toLowerCase().includes(q)));
+    return favFirst(found, (r) => favs.includes(r.id));
   }, [board, filter, onlyFavs, favs, query]);
 
   const pickMode = (m: Mode) => {
     setMode(m);
     setCompare(false);
     setTf(MODE_TFS[m].at(-1)!);
-  };
-  const fav = (id: string) => {
-    const next = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
-    setFavs(next);
-    try {
-      localStorage.setItem(FAVS, JSON.stringify(next));
-    } catch {
-      /* not saved, still works */
-    }
   };
   const setNum = (k: "capital" | "risk") => (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = { ...size, [k]: Number(e.target.value) };
@@ -241,17 +224,11 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   return (
     <section id="board" className="wrap scroll-mt-20 pt-8 sm:pt-16">
       <TrialBar className="mt-8 -mb-2" />
-      {/* the board heading and the trading style */}
+      {/* the board heading */}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs text-mute">{t(l("Your decision space", "مساحة قرارك"))}</p>
           <h2 className="text-2xl font-extrabold">{t(l("Opportunity board", "لوحة الفرص"))}</h2>
-        </div>
-        <div role="group" aria-label={t(l("Trading style", "نمط التداول"))} className="flex rounded-xl border border-ink-line bg-ink-2 p-1 text-sm">
-          {([["day", Clock3, l("Day trading", "تداول يومي")], ["swing", TrendingUp, l("Longer trades", "صفقات ممتدة")]] as const).map(([m, Icon, name]) => (
-            <button key={m} type="button" aria-pressed={mode === m && !compare} onClick={() => pickMode(m)} className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold ${mode === m && !compare ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}><Icon size={15} /> {t(name)}</button>
-          ))}
-          <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold ${compare ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare", "مقارنة"))}</button>
         </div>
       </div>
 
@@ -278,6 +255,13 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
           <p dir="ltr" className="num text-2xl font-extrabold text-emerald-300 rtl:text-right">{budget == null ? "–" : `$${budget.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}</p>
           <p className="text-[11px] text-mute">{budget == null ? t(l("Enter an account above 0 and a risk up to 100%.", "حط رأس مال أكبر من 0 ومخاطرة لحد 100%.")) : size.risk > 2 ? <span className="text-amber-300">{t(l("More than 2% a trade is a lot.", "أكتر من 2% بالصفقة كتير."))}</span> : t(l("Before costs. The size is on each opportunity.", "قبل التكاليف. الحجم على كل فرصة."))}</p>
         </div>
+      </div>
+      {/* the trading style, right above the markets it changes */}
+      <div role="group" aria-label={t(l("Trading style", "نمط التداول"))} className="mt-4 flex w-fit max-w-full flex-wrap rounded-xl border border-ink-line bg-ink-2 p-1 text-sm">
+        {([["day", Clock3, l("Day trading", "تداول يومي")], ["swing", TrendingUp, l("Longer trades", "صفقات ممتدة")]] as const).map(([m, Icon, name]) => (
+          <button key={m} type="button" aria-pressed={mode === m && !compare} onClick={() => pickMode(m)} className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold ${mode === m && !compare ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}><Icon size={15} /> {t(name)}</button>
+        ))}
+        <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold ${compare ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare", "مقارنة"))}</button>
       </div>
       <p className="mt-2 flex items-start gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" /> {t(MODE_NOTE[compare ? "compare" : mode])}</p>
 
@@ -322,7 +306,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
               {rows.length === 0 && <li className="py-6 text-center text-sm text-mute">{t(l("Nothing matches.", "ما في شي مطابق."))}</li>}
               {rows.map((r) => (
                 <li key={r.id} className={`flex items-center gap-2 py-2 ${r.id === active ? "rounded-xl bg-aq/10" : ""}`}>
-                  <button type="button" onClick={() => fav(r.id)} aria-pressed={favs.includes(r.id)} aria-label={t(l(`Favourite ${r.id}`, `مفضلة ${t(marketName(r.id))}`))} className={`grid h-9 w-8 shrink-0 place-items-center ${favs.includes(r.id) ? "text-amber-300" : "text-mute hover:text-white"}`}><Star size={14} fill={favs.includes(r.id) ? "currentColor" : "none"} /></button>
+                  <button type="button" onClick={() => void toggleFavorite("market", r.id)} aria-pressed={favs.includes(r.id)} aria-label={t(l(`Favourite ${r.id}`, `مفضلة ${t(marketName(r.id))}`))} className={`grid h-9 w-8 shrink-0 place-items-center ${favs.includes(r.id) ? "text-amber-300" : "text-mute hover:text-white"}`}><Star size={14} fill={favs.includes(r.id) ? "currentColor" : "none"} /></button>
                   <button type="button" onClick={() => pickFromList(r.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
                     <Avatar r={r} id={r.id} />
                     <span className="min-w-0 flex-1">
@@ -363,6 +347,28 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
         </div>
       )}
     </section>
+  );
+}
+
+/** Alerts straight from the first screen: the chosen market's indicators, opportunities or price. */
+function HeroAlert({ id, last }: { id: string; last: number | null }) {
+  const { t } = useI18n();
+  const [saved, setSaved] = useState(false);
+  return (
+    <div data-tour="hero-alert" className="mt-3 w-full max-w-sm rounded-2xl border border-aq/40 bg-ink-2/80 p-4 backdrop-blur-xl">
+      <p className="mb-3 flex items-center gap-2 text-sm font-bold"><BellRing size={16} className="text-aq-light" /> {t(l(`Alert me on ${marketName(id).en}`, `نبّهني على ${marketName(id).ar}`))}</p>
+      {saved ? (
+        <>
+          <AlertSaved />
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="btn-primary flex-1 px-3 text-sm" onClick={() => setSaved(false)}>{t(l("Add another", "ضيف كمان"))}</button>
+            <Link to="/my" className="btn-ghost flex-1 px-3 text-sm">{t(l("My alerts", "تنبيهاتي"))}</Link>
+          </div>
+        </>
+      ) : (
+        <AlertForm symbol={id} last={last} kind="signal" fixed onSaved={() => setSaved(true)} />
+      )}
+    </div>
   );
 }
 
@@ -453,7 +459,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
         </div>
 
         {/* the chosen market, live, and what the board says about it */}
-        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="flex lg:justify-end">
+        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col lg:items-end">
           <div data-tour="trade-price-panel" className="w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl">
             <div className="flex items-center justify-between gap-2 text-xs text-mute" dir="ltr">
               <span className="font-semibold">{m.label} <span className="font-normal">· {t(marketName(active))}</span></span>
@@ -480,6 +486,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
             </div>
             <Verdict day={day.data} swing={swing.data} id={active} />
           </div>
+          <HeroAlert id={active} last={tk?.p ?? null} />
         </motion.div>
       </div>
 

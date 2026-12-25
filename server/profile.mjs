@@ -7,7 +7,8 @@ import { getCookie, setCookie } from "hono/cookie";
 import { db, getSettings } from "./db.mjs";
 import { sendToRows } from "./push.mjs";
 import { INSTRUMENTS, SETTINGS, TFS } from "./indicators.mjs";
-import { flipOf, livePrices, settingLabel } from "./signals.mjs";
+import { SOURCES, validParams } from "./optimizer.mjs";
+import { flipOf, flipOfOwn, livePrices, settingLabel } from "./signals.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS profiles (
@@ -81,11 +82,17 @@ const MAX_ALERTS = 30;
 const KINDS = ["market", "indicator", "bot", "opportunity"];
 const known = (s) => INSTRUMENTS.some((i) => i.id === s);
 
+let accountProfile = () => null;
+/** server/accounts.mjs: fn(c) gives the profile id of the signed-in account, or null. */
+export const onAccountProfile = (fn) => (accountProfile = fn);
+const PROFILE = "SELECT id, lang, seen_at, created_at, trial_from, unlocked_at FROM profiles WHERE";
+
 /** The visitor's profile row, or null. With `create`, makes one and sets the cookie. */
 export function profileOf(c, { create = false, lang } = {}) {
   const token = getCookie(c, "aq_p");
-  if (token && /^[\w-]{40,60}$/.test(token)) {
-    const row = db.prepare("SELECT id, lang, seen_at, created_at, trial_from, unlocked_at FROM profiles WHERE token_hash = ?").get(hash(token));
+  const mine = accountProfile(c);
+  if (mine || (token && /^[\w-]{40,60}$/.test(token))) {
+    const row = mine ? db.prepare(`${PROFILE} id = ?`).get(mine) : db.prepare(`${PROFILE} token_hash = ?`).get(hash(token));
     if (row) {
       if (row.seen_at.slice(0, 10) !== now().slice(0, 10)) db.prepare("UPDATE profiles SET seen_at = ? WHERE id = ?").run(now(), row.id);
       if (lang && lang !== row.lang) db.prepare("UPDATE profiles SET lang = ? WHERE id = ?").run(lang, row.id);
@@ -178,6 +185,14 @@ function deskOf(id) {
 }
 const EMPTY = { favorites: [], alerts: [], inbox: [], push: false };
 
+/** Which way the visitor wants to hear about: "buy" (it turned up), "sell" (it turned down) or "any". */
+const sideOf = (b) => (["buy", "sell"].includes(b.side) ? b.side : "any");
+const flipFor = (symbol, s) => (s.p ? flipOfOwn(symbol, s.tf, s.ind, s.p, s.src) : flipOf(symbol, s.tf, s.ind, s.k));
+/** Marks an alert made before the first refresh: the next check only notes where the signal stands. */
+const LATER = "later";
+/** What makes two signal alerts the same one: everything but the side, so choosing another side changes the alert. */
+const sameSignal = (a, b) => ["tf", "ind", "k", "src"].every((k) => a[k] === b[k]) && String(a.p) === String(b.p);
+
 /** { spec } for a valid alert request, or { error }. */
 function alertSpec(b) {
   if (!known(b.symbol)) return { error: "unknown market" };
@@ -187,10 +202,16 @@ function alertSpec(b) {
     if (!(price > 0) || price > 1e9 || !["above", "below"].includes(b.dir)) return { error: "price and direction are required" };
     return { spec: { price, dir: b.dir } };
   }
+  // the visitor's own numbers, or the ones the optimizer found
+  if (b.kind === "signal" && Array.isArray(b.p)) {
+    const p = b.p.map(Number);
+    if (!TFS.includes(b.tf) || !validParams(b.ind, p)) return { error: "unknown indicator setting" };
+    return { spec: { tf: b.tf, ind: b.ind, p, src: SOURCES.includes(b.src) ? b.src : "close", side: sideOf(b), label: settingLabel(b.ind, p) } };
+  }
   if (b.kind === "signal") {
     const k = Number(b.k);
     if (!TFS.includes(b.tf) || !Object.hasOwn(SETTINGS, b.ind) || !Number.isInteger(k) || !SETTINGS[b.ind][k]) return { error: "unknown indicator setting" };
-    return { spec: { tf: b.tf, ind: b.ind, k, side: ["buy", "sell"].includes(b.side) ? b.side : "any", label: settingLabel(b.ind, SETTINGS[b.ind][k]) } };
+    return { spec: { tf: b.tf, ind: b.ind, k, side: sideOf(b), label: settingLabel(b.ind, SETTINGS[b.ind][k]) } };
   }
   return { error: "unknown alert" };
 }
@@ -229,7 +250,9 @@ export function addProfileRoutes(app, { tooMany }) {
     const b = await body(c);
     const ref = typeof b.ref === "string" ? b.ref.slice(0, 60) : "";
     if (!KINDS.includes(b.kind) || !/^[\w:.-]{1,60}$/.test(ref)) return c.json({ error: "bad request" }, 400);
-    const p = profileOf(c, { create: b.on === true, lang: langOf(b) });
+    // saving something needs an account; what a browser saved before that rule stays, and can still be removed
+    if (b.on === true && !accountProfile(c)) return c.json({ error: "sign_in" }, 401);
+    const p = profileOf(c, { lang: langOf(b) });
     if (!p) return c.json({ ok: true });
     if (b.on === true) {
       if (db.prepare("SELECT COUNT(*) AS n FROM favorites WHERE profile_id = ?").get(p.id).n >= MAX_FAVORITES) return c.json({ error: "too many favourites" }, 400);
@@ -242,13 +265,17 @@ export function addProfileRoutes(app, { tooMany }) {
     const b = await body(c);
     const { spec, error } = alertSpec(b);
     if (error) return c.json({ error }, 400);
-    const p = profileOf(c, { create: true, lang: langOf(b) });
+    if (!accountProfile(c)) return c.json({ error: "sign_in" }, 401);
+    const p = profileOf(c, { lang: langOf(b) });
     if (db.prepare("SELECT COUNT(*) AS n FROM alerts WHERE profile_id = ? AND active = 1").get(p.id).n >= MAX_ALERTS) return c.json({ error: "too many alerts" }, 400);
     const text = JSON.stringify(spec);
-    const same = db.prepare("SELECT id FROM alerts WHERE profile_id = ? AND kind = ? AND symbol = ? AND spec = ?").get(p.id, b.kind, b.symbol, text);
+    const same = db
+      .prepare("SELECT id, spec FROM alerts WHERE profile_id = ? AND kind = ? AND symbol = ?")
+      .all(p.id, b.kind, b.symbol)
+      .find((a) => (b.kind === "signal" ? sameSignal(JSON.parse(a.spec), spec) : a.spec === text));
     // remember the signal as it stands, so only the next change fires
-    const key = b.kind === "signal" ? String(flipOf(b.symbol, spec.tf, spec.ind, spec.k)?.t ?? "") : "";
-    if (same) db.prepare("UPDATE alerts SET active = 1, last_key = ? WHERE id = ?").run(key, same.id);
+    const key = b.kind === "signal" ? String(flipFor(b.symbol, spec)?.t ?? LATER) : "";
+    if (same) db.prepare("UPDATE alerts SET active = 1, last_key = ?, spec = ? WHERE id = ?").run(key, text, same.id);
     else db.prepare("INSERT INTO alerts (profile_id, kind, symbol, spec, last_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(p.id, b.kind, b.symbol, text, key, now());
     return c.json(deskOf(p.id));
   });
@@ -276,6 +303,11 @@ export function addProfileRoutes(app, { tooMany }) {
   // "Delete my data": the profile, and everything that hangs on it.
   app.delete("/api/my/desk", (c) => {
     const p = profileOf(c);
+    if (p && accountProfile(c)) {
+      // the account stays, with its access code and its bots; only what is on the desk goes
+      for (const t of ["favorites", "alerts", "profile_inbox", "mt5_links"]) db.prepare(`DELETE FROM ${t} WHERE profile_id = ?`).run(p.id);
+      return c.json(deskOf(p.id));
+    }
     if (p) db.prepare("DELETE FROM profiles WHERE id = ?").run(p.id);
     setCookie(c, "aq_p", "", { path: "/", maxAge: 0 });
     return c.json(EMPTY);
@@ -336,15 +368,19 @@ export function checkSignalAlerts(newOpps) {
       continue;
     }
     const s = JSON.parse(a.spec);
-    const f = flipOf(a.symbol, s.tf, s.ind, s.k);
+    const f = flipFor(a.symbol, s);
     if (!f || String(f.t) === a.last_key) continue;
+    if (a.last_key === LATER) {
+      fired.run(a.fired_at, 1, String(f.t), a.id);
+      continue;
+    }
     const wanted = s.side === "any" || (s.side === "buy") === (f.side === 1);
     fired.run(wanted ? now() : a.fired_at, 1, String(f.t), a.id);
     if (!wanted) continue;
     const buy = f.side === 1;
     notifyProfile(a.profile_id, {
-      title_en: `${s.label} on ${a.symbol}: ${buy ? "buy" : "sell"} signal`,
-      title_ar: `${s.label} على ${a.symbol}: إشارة ${buy ? "شراء" : "بيع"}`,
+      title_en: `${s.label} on ${a.symbol} turned ${buy ? "up: buy" : "down: sell"} signal`,
+      title_ar: `${s.label} على ${a.symbol} ${buy ? "طلع: إشارة شراء" : "نزل: إشارة بيع"}`,
       body_en: `${s.tf} chart, at ${fmt(f.p)}. Not investment advice.`,
       body_ar: `فريم ${s.tf}، على سعر ${fmt(f.p)}. هاد مو نصيحة استثمارية.`,
       url: `/indicators?s=${a.symbol}&tf=${s.tf}`,
@@ -356,8 +392,8 @@ export function checkSignalAlerts(newOpps) {
 export function startAlerts() {
   if (process.env.MARKET_ALERTS === "off") return;
   setInterval(checkPriceAlerts, 60_000).unref();
-  // desks nobody opened for 14 months (longer than the cookie lives)
-  const prune = () => db.prepare("DELETE FROM profiles WHERE seen_at < ?").run(new Date(Date.now() - 425 * 864e5).toISOString());
+  // desks without an account that nobody opened for 14 months (longer than the cookie lives)
+  const prune = () => db.prepare("DELETE FROM profiles WHERE seen_at < ? AND id NOT IN (SELECT profile_id FROM accounts WHERE profile_id IS NOT NULL)").run(new Date(Date.now() - 425 * 864e5).toISOString());
   prune();
   setInterval(prune, 24 * 3600_000).unref();
 }

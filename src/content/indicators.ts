@@ -81,12 +81,38 @@ export const INDICATORS: { id: IndicatorId; name: L; rule: L; label: (p: number[
   },
 ];
 
+type Var = { name: L; std: number };
+const N = l("Candles", "عدد الشموع");
+const LOW = l("Buy level", "مستوى الشراء");
+const HIGH = l("Sell level", "مستوى البيع");
+/** The formula of each indicator and the numbers in it, in the order the server takes them. `std` is the usual value. */
+export const FORMULA: Record<IndicatorId, { lines: string[]; vars: Var[] }> = {
+  sma: { lines: ["SMA = (P₁ + P₂ + … + Pₙ) / N"], vars: [{ name: N, std: 20 }] },
+  ema: { lines: ["EMA = P × k + EMA₋₁ × (1 − k)", "k = 2 / (N + 1)"], vars: [{ name: N, std: 20 }] },
+  cross: { lines: ["EMA(fast) − EMA(slow)", "> 0 → BUY    < 0 → SELL"], vars: [{ name: l("Fast", "السريع"), std: 10 }, { name: l("Slow", "البطيء"), std: 30 }] },
+  macd: { lines: ["MACD = EMA(fast) − EMA(slow)", "Signal = EMA(MACD, signal)"], vars: [{ name: l("Fast", "السريع"), std: 12 }, { name: l("Slow", "البطيء"), std: 26 }, { name: l("Signal", "خط الإشارة"), std: 9 }] },
+  rsi: { lines: ["RSI = 100 − 100 / (1 + RS)", "RS = avg. gain(N) / avg. loss(N)"], vars: [{ name: N, std: 14 }, { name: LOW, std: 30 }, { name: HIGH, std: 70 }] },
+  bb: { lines: ["Upper = SMA(N) + D × σ(N)", "Lower = SMA(N) − D × σ(N)"], vars: [{ name: N, std: 20 }, { name: l("Width (σ)", "العرض (σ)"), std: 2 }] },
+  stoch: {
+    lines: ["%K = 100 × (P − Low(N)) / (High(N) − Low(N))", "%D = SMA(%K, D)"],
+    vars: [{ name: N, std: 14 }, { name: l("Smoothing", "التنعيم"), std: 3 }, { name: l("%D line", "خط %D"), std: 3 }, { name: LOW, std: 20 }, { name: HIGH, std: 80 }],
+  },
+  fib: { lines: ["Level = High − R × (High − Low)", "High, Low = last N candles"], vars: [{ name: N, std: 50 }, { name: l("Ratio (R)", "النسبة (R)"), std: 0.618 }] },
+};
+
 export const TFS = ["H1", "H4", "D1"] as const;
 export type Tf = (typeof TFS)[number];
-export const TF_LABEL: Record<Tf, L> = { H1: l("1 hour", "ساعة"), H4: l("4 hours", "4 ساعات"), D1: l("Daily", "يومي") };
+/** The Indicator Lab also has two fast charts. They have 60 days of history, and no hourly signals or alerts. */
+export const FAST_TFS = ["M5", "M30"] as const;
+export const LAB_TFS = [...FAST_TFS, ...TFS] as const;
+export type LabTf = (typeof LAB_TFS)[number];
+export const isFast = (tf: LabTf): tf is (typeof FAST_TFS)[number] => (FAST_TFS as readonly string[]).includes(tf);
+export const TF_LABEL: Record<LabTf, L> = { M5: l("5 minutes", "5 دقايق"), M30: l("30 minutes", "30 دقيقة"), H1: l("1 hour", "ساعة"), H4: l("4 hours", "4 ساعات"), D1: l("Daily", "يومي") };
 
 export const PERIODS = ["1W", "1M", "3M", "6M", "1Y"] as const;
 export type Period = (typeof PERIODS)[number];
+/** The periods the fast charts' history covers. */
+export const FAST_PERIODS: readonly Period[] = ["1W", "1M"];
 export const PERIOD_LABEL: Record<Period, L> = {
   "1W": l("Week", "أسبوع"),
   "1M": l("Month", "شهر"),

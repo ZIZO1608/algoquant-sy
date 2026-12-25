@@ -1,14 +1,17 @@
-import { ArrowRight, MessageCircle, Send, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, Compass, KeyRound, MessageCircle, Send, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { l, useI18n } from "../lib/i18n";
 import { siteHref, type Site } from "../lib/site";
-import { getConsent, track } from "../lib/track";
+import { getConsent, orbexLink, track } from "../lib/track";
 import { useConfig } from "../lib/config";
 import { useQuota } from "../lib/quota";
 
+const UnlockDialog = lazy(() => import("../pages/trading/Access").then((m) => ({ default: m.UnlockDialog })));
+
 type Msg = { role: "user" | "assistant"; content: string };
 const STORE = "aq_chat";
+const TOUR = /\[\[tour:([a-z-]+)\|([^\]]+)\]\]/g;
 const TOKEN = /\[\[go:(ai|trading|hub):([^|\]]+)\|([^\]]+)\]\]/g;
 
 function loadMsgs(): Msg[] {
@@ -50,19 +53,31 @@ export function TypingDots() {
   );
 }
 
-/** Renders an assistant message, turning [[go:site:/path|Label]] tokens into buttons. */
-function Rich({ text, site, onGo }: { text: string; site: Site; onGo: (s: Site, p: string) => void }) {
+/** Renders an assistant message: [[go:site:/path|Label]] becomes a link button, [[tour:id|Label]] starts that guided tour. */
+function Rich({ text, site, onGo, onTour }: { text: string; site: Site; onGo: (s: Site, p: string) => void; onTour: (id: string) => void }) {
   const links: { s: Site; p: string; label: string }[] = [];
-  const body = text.replace(TOKEN, (_m, s, p, label) => {
+  const tours: { id: string; label: string }[] = [];
+  const plain = text.replace(TOUR, (_m, id, label) => {
+    // only tours of this site
+    if (id.startsWith(site === "trading" ? "trading-" : "ai-")) tours.push({ id, label: label.trim() });
+    return "";
+  });
+  const body = plain.replace(TOKEN, (_m, s, p, label) => {
     // the trading site keeps to itself: no buttons to the AI site
     if (!(site === "trading" && s !== "trading")) links.push({ s: s as Site, p: p.trim(), label: label.trim() });
     return "";
   });
   return (
     <>
-      <p className="whitespace-pre-wrap">{body.replace(/\n{3,}/g, "\n\n").trim()}</p>
-      {links.length > 0 && (
+      <p className="whitespace-pre-wrap">{body.replace(/\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim()}</p>
+      {links.length + tours.length > 0 && (
         <div className="mt-3 flex flex-col gap-1.5">
+          {tours.map((k) => (
+            <button key={k.id} onClick={() => onTour(k.id)} className="inline-flex min-h-[40px] items-center justify-between gap-2 rounded-[10px] bg-aq-strong px-3 py-2 text-start text-xs font-bold text-white transition-opacity duration-150 hover:opacity-90">
+              {k.label}
+              <Compass size={14} aria-hidden />
+            </button>
+          ))}
           {links.map((k, i) => (
             <button
               key={i}
@@ -88,8 +103,9 @@ export function AlgoChat({ site }: { site: Site }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const cfg = useConfig();
-  // free questions left with Algo; only asked once the chat is open
-  const quota = useQuota(open ? ["algo"] : []);
+  // the visitor's message limit (set in the admin); never shown as a count, only what to do once it is reached
+  const [unlock, setUnlock] = useState(false);
+  const quota = useQuota(open ? ["algo"] : [], site);
   const left = quota.left.algo ?? null;
   const used = left === 0;
   const scroller = useRef<HTMLDivElement>(null);
@@ -126,6 +142,12 @@ export function AlgoChat({ site }: { site: Site }) {
       nav(p);
       if (window.innerWidth < 640) setOpen(false);
     } else window.location.href = siteHref(s, p, site);
+  };
+
+  // the tour opens the page itself; the chat closes so it doesn't cover what is being shown
+  const startTour = (id: string) => {
+    track(site, "algo_tour", id);
+    if (window.SiteTour?.start(id)) setOpen(false);
   };
 
   async function send(text: string) {
@@ -237,7 +259,7 @@ export function AlgoChat({ site }: { site: Site }) {
                   <div className={m.role === "user" ? "max-w-[85%] rounded-[14px] rounded-se-sm bg-aq-strong px-4 py-2.5 text-white" : "max-w-[92%] rounded-[14px] rounded-ss-sm bg-ink-3 px-4 py-3"}>
                     {m.role === "assistant" ? (
                       m.content ? (
-                        <Rich text={m.content} site={site} onGo={go} />
+                        <Rich text={m.content} site={site} onGo={go} onTour={startTour} />
                       ) : (
                         <TypingDots />
                       )
@@ -249,7 +271,13 @@ export function AlgoChat({ site }: { site: Site }) {
               ))}
             </div>
 
-            {used ? (
+            {used && site === "trading" ? (
+              <div className="space-y-3 border-t border-ink-line p-4 text-center">
+                <p className="text-sm font-semibold leading-relaxed">{t(l("Open your account with Orbex and keep using all our services for free.", "افتح حسابك مع Orbex وتابع استخدام خدماتنا كلها مجاناً."))}</p>
+                <a {...orbexLink("trading", "/algo-limit")} className="btn-primary h-11 w-full px-4 text-sm">{t(l("Open an Orbex account", "افتح حساب Orbex"))}</a>
+                <button type="button" onClick={() => setUnlock(true)} className="btn-ghost h-10 w-full px-4 text-xs"><KeyRound size={15} /> {t(l("I have a code", "عندي كود"))}</button>
+              </div>
+            ) : used ? (
               <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ink-line p-3">
                 {cfg.whatsapp && (
                   <a
@@ -280,15 +308,15 @@ export function AlgoChat({ site }: { site: Site }) {
                 </button>
               </form>
             )}
-            {left !== null && !used && (
-              <p className="px-4 pb-2 text-center text-[12px] sm:text-[11px] text-mute" aria-live="polite">
-                {lang === "ar" ? (left === 1 ? "باقيلك سؤال واحد مجاني" : `باقيلك ${left} أسئلة مجانية`) : `${left} free question${left === 1 ? "" : "s"} left`}
-              </p>
-            )}
             {site === "trading" && (
               <p className="px-4 pb-3 text-[12px] sm:text-[10px] text-mute/80">{t(l("Algo gives information, not financial advice.", "Algo بيعطي معلومات، مو نصيحة مالية."))}</p>
             )}
           </section>
+      )}
+      {unlock && (
+        <Suspense fallback={null}>
+          <UnlockDialog onClose={() => setUnlock(false)} />
+        </Suspense>
       )}
     </>
   );

@@ -1,10 +1,10 @@
-import { Bell, BellRing, ChevronDown, ExternalLink, FlaskConical, Info, Trophy } from "lucide-react";
+import { ChevronDown, ExternalLink, FlaskConical, Info, Sparkles, Trophy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { Fav } from "../../components/Fav";
+import { IndicatorIcon } from "../../components/IndicatorIcon";
 import { SectionHead } from "../../components/ui";
 import { useConfig } from "../../lib/config";
-import { addAlert, removeAlert, useDesk } from "../../lib/my";
 import {
   INDICATORS,
   INSTRUMENTS,
@@ -13,12 +13,16 @@ import {
   PERIODS,
   studyNote,
   TF_LABEL,
-  TFS,
+  FAST_PERIODS,
+  isFast,
+  LAB_TFS,
   type IndicatorId,
   type Period,
-  type Tf,
+  type LabTf,
 } from "../../content/indicators";
 import { l, useI18n, type Lang } from "../../lib/i18n";
+import { SignalAlert } from "./bits";
+import { Optimizer } from "./Optimizer";
 
 // Results of the daily indicator study (server/indicators.mjs).
 
@@ -26,7 +30,7 @@ import { l, useI18n, type Lang } from "../../lib/i18n";
 type Stat = [number, number, number, number | null, number, number, number];
 type Setting = { p: number[]; now: { side: 1 | -1; t0: number; p0: number; r: number } | null; w: Partial<Record<Period, Stat>> };
 type TfSummary = { from: number; to: number; bars: number; last: number; hold: Partial<Record<Period, number | null>>; ind: Record<IndicatorId, Setting[]> };
-type Study = { symbol: string; updatedAt: string; tf: Partial<Record<Tf, TfSummary>> };
+type Study = { symbol: string; updatedAt: string; tf: Partial<Record<LabTf, TfSummary>> };
 type Trade = [number, number, 1 | -1, number, number, number];
 
 const pct = (v: number, digits = 2) => `${v > 0 ? "+" : ""}${v.toFixed(digits)}%`;
@@ -106,7 +110,7 @@ function SignalNow({ now, lang, withTime }: { now: Setting["now"]; lang: Lang; w
   );
 }
 
-function Trades({ symbol, tf, ind, k }: { symbol: string; tf: Tf; ind: IndicatorId; k: number }) {
+function Trades({ symbol, tf, ind, k }: { symbol: string; tf: LabTf; ind: IndicatorId; k: number }) {
   const { t, lang } = useI18n();
   const [rows, setRows] = useState<Trade[] | null>(null);
   const [err, setErr] = useState(false);
@@ -155,7 +159,7 @@ function Trades({ symbol, tf, ind, k }: { symbol: string; tf: Tf; ind: Indicator
 }
 
 /** Every setting of one indicator, like a sheet: the best is marked, picking a row shows its trades. */
-function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: string; tf: Tf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[]; bestK: number | null }) {
+function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: string; tf: LabTf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[]; bestK: number | null }) {
   const { t } = useI18n();
   const [k, setK] = useState<number>(bestK ?? 0);
   useEffect(() => setK(bestK ?? 0), [bestK]);
@@ -225,23 +229,6 @@ function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: strin
   );
 }
 
-/** Bell on an indicator: a message every time this setting changes its signal. */
-function SignalAlert({ symbol, tf, ind, k, label }: { symbol: string; tf: Tf; ind: IndicatorId; k: number; label: string }) {
-  const { t } = useI18n();
-  const on = useDesk().alerts.find((a) => a.kind === "signal" && a.active && a.symbol === symbol && a.spec.tf === tf && a.spec.ind === ind && a.spec.k === k);
-  const [bad, setBad] = useState(false);
-  const text = on ? t(l("Alert is on: press to turn it off", "التنبيه شغّال: اضغط لتطفيه")) : t(l(`Tell me when ${label} changes its signal`, `خبرني لما ${label} يغيّر إشارته`));
-  const flip = () => {
-    setBad(false);
-    (on ? removeAlert(on.id) : addAlert({ kind: "signal", symbol, tf, ind, k, side: "any" })).catch(() => setBad(true));
-  };
-  return (
-    <button type="button" aria-pressed={!!on} aria-label={text} title={text} onClick={flip} className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg transition-colors hover:bg-white/5 ${bad ? "text-rose-300" : on ? "text-aq-light" : "text-mute hover:text-white"}`}>
-      {on ? <BellRing size={18} /> : <Bell size={18} />}
-    </button>
-  );
-}
-
 /** Indicators the team adds from the admin (its own, or from Orbex). */
 function Catalog() {
   const { t } = useI18n();
@@ -271,9 +258,9 @@ function Catalog() {
   );
 }
 
-function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; symbol: string; tf: Tf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[] }) {
+function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; symbol: string; tf: LabTf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[] }) {
   const { t, lang } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"" | "find" | "all">("");
   const best = bestOf(list, period);
   const st = best?.st;
   const cons = best ? consistency(best.s) : null;
@@ -281,11 +268,12 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
     <article id={`ind-${ind.id}`} data-tour={rank === 1 ? "ind-top" : undefined} className={`card scroll-mt-24 overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
       <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_auto] lg:items-center">
         <div className="min-w-0">
-          <div className="mb-1 flex items-center gap-2">
+          <div className="mb-2 flex items-center gap-3">
+            <IndicatorIcon id={ind.id} />
             <span className="num text-xs font-bold text-mute">#{rank}</span>
             <h2 className="truncate text-lg font-bold">{t(ind.name)}</h2>
             <span className="ms-auto flex lg:ms-0">
-              {best && <SignalAlert symbol={symbol} tf={tf} ind={ind.id} k={best.k} label={ind.label(best.s.p)} />}
+              {best && !isFast(tf) && <SignalAlert symbol={symbol} tf={tf} ind={ind.id} k={best.k} label={ind.label(best.s.p)} />}
               <Fav kind="indicator" id={ind.id} name={t(ind.name)} />
             </span>
           </div>
@@ -299,7 +287,8 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
           ) : (
             <p className="text-sm text-mute">{t(l("No trades in this period", "ما في صفقات بهالفترة"))}</p>
           )}
-          {best && (
+          {/* the study runs once a day: on a fast chart its last signal is long over */}
+          {best && !isFast(tf) && (
             <div className="mt-2">
               <SignalNow now={best.s.now} lang={lang} withTime={tf !== "D1"} />
             </div>
@@ -347,12 +336,18 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
           <div />
         )}
 
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-ghost h-10 justify-center px-3 text-xs">
-          {open ? t(l("Hide settings", "إخفاء الإعدادات")) : t(l("All settings & trades", "كل الإعدادات والصفقات"))}
-          <ChevronDown size={15} className={`transition ${open ? "rotate-180" : ""}`} />
-        </button>
+        <div className="flex flex-wrap gap-2 lg:flex-col">
+          <button type="button" data-tour={rank === 1 ? "ind-find" : undefined} onClick={() => setOpen(open === "find" ? "" : "find")} aria-expanded={open === "find"} className="btn-primary h-10 min-h-10 flex-1 justify-center whitespace-nowrap px-3 text-xs">
+            <Sparkles size={15} /> {t(l("Best numbers", "أحسن أرقام"))}
+          </button>
+          <button type="button" onClick={() => setOpen(open === "all" ? "" : "all")} aria-expanded={open === "all"} className="btn-ghost h-10 min-h-10 flex-1 justify-center whitespace-nowrap px-3 text-xs">
+            {t(l("All settings & trades", "كل الإعدادات والصفقات"))}
+            <ChevronDown size={15} className={`transition ${open === "all" ? "rotate-180" : ""}`} />
+          </button>
+        </div>
       </div>
-      {open && <SettingsTable symbol={symbol} tf={tf} period={period} ind={ind} list={list} bestK={best?.k ?? null} />}
+      {open === "find" && <Optimizer symbol={symbol} tf={tf} ind={ind.id} />}
+      {open === "all" && <SettingsTable symbol={symbol} tf={tf} period={period} ind={ind} list={list} bestK={best?.k ?? null} />}
     </article>
   );
 }
@@ -361,8 +356,9 @@ export function IndicatorLab() {
   const { t, lang } = useI18n();
   const [params, setParams] = useSearchParams();
   const symbol = INSTRUMENTS.some((i) => i.id === params.get("s")) ? params.get("s")! : "XAUUSD";
-  const tf = (TFS as readonly string[]).includes(params.get("tf") || "") ? (params.get("tf") as Tf) : "H1";
-  const period = (PERIODS as readonly string[]).includes(params.get("p") || "") ? (params.get("p") as Period) : "1M";
+  const tf = (LAB_TFS as readonly string[]).includes(params.get("tf") || "") ? (params.get("tf") as LabTf) : "H1";
+  const periods = isFast(tf) ? FAST_PERIODS : PERIODS;
+  const period = (periods as readonly string[]).includes(params.get("p") || "") ? (params.get("p") as Period) : "1M";
   const set = (k: string, v: string) =>
     setParams(
       (prev) => {
@@ -439,11 +435,12 @@ export function IndicatorLab() {
       <div data-tour="ind-options" className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="text-sm font-semibold">{t(l("2. Your chart timeframe", "2. فريم الشارت تبعك"))}</p>
-          <Seg label={t(l("Timeframe", "الفريم"))} value={tf} onChange={(v) => set("tf", v)} options={TFS.map((x) => ({ id: x, text: t(TF_LABEL[x]) }))} />
+          <Seg label={t(l("Timeframe", "الفريم"))} value={tf} onChange={(v) => set("tf", v)} options={LAB_TFS.map((x) => ({ id: x, text: t(TF_LABEL[x]) }))} />
         </div>
         <div className="space-y-2">
           <p className="text-sm font-semibold">{t(l("3. Test period", "3. فترة الاختبار"))}</p>
-          <Seg label={t(l("Period", "الفترة"))} value={period} onChange={(v) => set("p", v)} options={PERIODS.map((x) => ({ id: x, text: t(PERIOD_LABEL[x]) }))} />
+          <Seg label={t(l("Period", "الفترة"))} value={period} onChange={(v) => set("p", v)} options={periods.map((x) => ({ id: x, text: t(PERIOD_LABEL[x]) }))} />
+          {isFast(tf) && <p className="text-xs text-mute">{t(l("Fast charts have 60 days of price history, so a week or a month.", "الفريمات السريعة إلها بيانات 60 يوم بس، فالاختبار أسبوع أو شهر."))}</p>}
         </div>
       </div>
 
@@ -467,6 +464,7 @@ export function IndicatorLab() {
             <p className={`num mt-1 text-base font-bold sm:text-lg ${hold != null ? tone(hold) : "text-mute"}`} dir="ltr">
               {hold != null ? pct(hold) : "–"}
             </p>
+            {hold != null && hold !== 0 && <p className="mt-1 text-[11px] leading-snug text-mute">{hold < 0 ? t(l("The price itself fell in this period.", "السعر نفسه نزل بهالفترة.")) : t(l("The price itself rose in this period.", "السعر نفسه طلع بهالفترة."))}</p>}
           </div>
         </div>
       )}

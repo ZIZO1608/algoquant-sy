@@ -4,8 +4,12 @@ import { AccessCodes } from "./AccessCodes";
 import { AiKeyPanel } from "./AiKey";
 import { Field, Panel, Skeleton, Toggle, useAction, useToast } from "./kit";
 import { ago, api, send, UNAUTHORIZED, type Json } from "./lib";
+import { useRole } from "./nav";
+import { SiteAdmins } from "./SiteAdmins";
 
 export function Settings() {
+  const role = useRole();
+  const owner = role === "owner";
   const [s, setS] = useState<Json | null>(null);
   const [saved, setSaved] = useState<Json | null>(null);
   const { run, busy } = useAction();
@@ -47,7 +51,7 @@ export function Settings() {
   return (
     <div className="grid max-w-5xl gap-5 xl:grid-cols-[1fr_320px]">
       <form onSubmit={save} className="space-y-5">
-        <Panel title="Orbex" tour="settings-orbex">
+        {role !== "ai" && <Panel title="Orbex" tour="settings-orbex">
           <Field label="Referral link" hint="Every Orbex button and Orbex logo on the site uses this link. Leave it empty to use AlgoQuant's link (ref_id 1001872). Clicks are counted in Overview.">
             <div className="flex gap-2">
               <input className="input" dir="ltr" value={s.orbex_referral_url} onChange={set("orbex_referral_url")} placeholder="https://www.orbex.com/en/open-real-account?ref_id=1001872" type="url" />
@@ -63,9 +67,14 @@ export function Settings() {
               <input className="input max-w-[140px]" type="number" min={1} max={50} value={s.practice_trades} onChange={set("practice_trades")} />
             </Field>
           </div>
-        </Panel>
+          <div className="mt-5">
+            <Field label="Brokers a locked bot runs at" hint="Part of the broker's name or of its MetaTrader server name, with commas between them. Empty: orbex. After a change, bots need the new lock code (Bots → edit → Lock).">
+              <input className="input" dir="ltr" maxLength={300} value={s.licence_brokers} onChange={set("licence_brokers")} placeholder="orbex" />
+            </Field>
+          </div>
+        </Panel>}
 
-        <Panel title="Contact details" tour="settings-contact">
+        {owner && <Panel title="Contact details" tour="settings-contact">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="WhatsApp number" hint="With country code, e.g. +963 9xx xxx xxx">
               <input className="input" dir="ltr" value={s.whatsapp} onChange={set("whatsapp")} />
@@ -77,9 +86,9 @@ export function Settings() {
               <input className="input" dir="ltr" value={s.instagram} onChange={set("instagram")} placeholder="@algoquant" />
             </Field>
           </div>
-        </Panel>
+        </Panel>}
 
-        <Panel title="Trading site sections" tour="settings-sections">
+        {role !== "ai" && <Panel title="Trading site sections" tour="settings-sections">
           <div className="space-y-5">
             {(
               [
@@ -125,9 +134,9 @@ export function Settings() {
               </Field>
             </div>
           </div>
-        </Panel>
+        </Panel>}
 
-        <Panel title="Legal" tour="settings-legal">
+        {owner && <><Panel title="Legal" tour="settings-legal">
           <p className="mb-4 text-sm text-mute">
             These go into the Terms, the Privacy Policy and the agreement developers sign. Offers to developers stay off until both are filled. Have a lawyer read the texts first.
           </p>
@@ -156,7 +165,9 @@ export function Settings() {
           </div>
         </Panel>
 
-        <AiKeyPanel />
+        </>}
+
+        {role !== "trading" && <><AiKeyPanel />
 
         <Panel title="AI chats: Algo guide and agent demos" tour="settings-ai">
           <Field label="Model (OpenRouter)" hint="Leave empty to use OPENROUTER_MODEL from the server. Examples: openai/gpt-4o-mini, google/gemini-2.0-flash-001">
@@ -164,8 +175,14 @@ export function Settings() {
           </Field>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <Field
-              label="Free questions per bot"
-              hint="Each visitor can ask this many questions to each agent demo and to Algo, per 24 hours. Then they see a “set this up for your business” message with your contact buttons. 0 = no limit."
+              label="Algo: messages per visitor"
+              hint="How many messages each visitor can send to Algo per 24 hours. The number isn't shown to them. When it runs out, the trading site asks them to open an Orbex account to keep going; visitors with an access code have no limit there. 0 = no limit. Empty = same as the agent demos."
+            >
+              <input className="input max-w-[140px]" type="number" min={0} max={999} value={s.ai_questions_algo ?? ""} placeholder={String(s.ai_questions_per_bot || 3)} onChange={set("ai_questions_algo")} />
+            </Field>
+            <Field
+              label="Agent demos: questions per bot"
+              hint="Each visitor can ask this many questions to each agent demo, per 24 hours. Then they see a “set this up for your business” message with your contact buttons. 0 = no limit."
             >
               <input
                 className="input max-w-[140px]"
@@ -191,7 +208,7 @@ export function Settings() {
               <input className="input max-w-[160px]" type="number" min={0} max={999999} value={s.ai_daily_cap} onChange={set("ai_daily_cap")} />
             </Field>
           </div>
-        </Panel>
+        </Panel></>}
 
         <div data-tour="settings-save" className="sticky bottom-4 z-20 flex items-center gap-3 rounded-2xl border border-ink-line bg-ink-2/95 p-3 backdrop-blur">
           <p className="flex-1 ps-2 text-sm text-mute">{dirty ? "You have unsaved changes" : "All changes saved"}</p>
@@ -202,8 +219,9 @@ export function Settings() {
       </form>
 
       <div className="space-y-5">
-        <AccessCodes />
-        <Panel title="Data & backup" tour="settings-backup">
+        {role !== "ai" && <AccessCodes />}
+        {owner && <SiteAdmins />}
+        {owner && <Panel title="Data & backup" tour="settings-backup">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-aq/10 text-aq-light">
               <Database size={18} />
@@ -224,17 +242,17 @@ export function Settings() {
               Backups are only on this server. Download one now and then.
             </p>
           )}
-        </Panel>
+        </Panel>}
         <Panel title="Security" tour="settings-security">
-          <p className="text-sm text-[#c9d7ea]">Lost a phone or shared a computer? This ends every admin session, here and on all other devices.</p>
+          <p className="text-sm text-[#c9d7ea]">Lost a phone or shared a computer? This ends {owner ? "every admin session of yours" : "every session of yours"}, here and on all other devices.</p>
           <button type="button" onClick={logoutAll} className="btn-ghost mt-4 w-full py-2.5 text-xs">
             <LogOut size={15} /> Sign out of all devices
           </button>
           <ChangePassword />
         </Panel>
-        <IndicatorStudy />
-        <SearchEngines />
-        <Panel title="Sites">
+        {role !== "ai" && <IndicatorStudy />}
+        {owner && <SearchEngines />}
+        {owner && <Panel title="Sites">
           <ul className="space-y-2 text-sm">
             {[
               ["AI site", "ai"],
@@ -252,7 +270,7 @@ export function Settings() {
               );
             })}
           </ul>
-        </Panel>
+        </Panel>}
       </div>
     </div>
   );

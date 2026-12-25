@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Fav } from "../../components/Fav";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { favFirst, useDesk } from "../../lib/my";
 import { fmtPx, marketName, pct, tone, useApi } from "./bits";
 import type { Opportunities } from "./Opportunities";
 
@@ -56,6 +57,7 @@ function Metric({ icon, label, value, foot }: { icon: ReactNode; label: string; 
 export function Observatory({ rows, updatedAt, onPick }: { rows: Row[]; updatedAt: string | null; onPick: (symbol: string) => void }) {
   const { t } = useI18n();
   const { data: opps } = useApi<Opportunities>("/api/opportunities", 5 * 60_000);
+  const { favorites } = useDesk();
   const [period, setPeriod] = useState<Period>("d1");
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
@@ -150,7 +152,7 @@ export function Observatory({ rows, updatedAt, onPick }: { rows: Row[]; updatedA
                 </tr>
               </thead>
               <tbody>
-                {shown.map((m) => {
+                {favFirst(shown, (m) => favorites.includes(`market:${m.symbol}`)).map((m) => {
                   const r = READING[m.leaning];
                   const ch = m[period];
                   const s = strength(m);

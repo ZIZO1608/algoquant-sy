@@ -10,6 +10,7 @@
 // anything that trades (server/mt5.mjs) uses the distances in percent, never these absolute prices.
 import { db, getSettings } from "./db.mjs";
 import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4, yahoo } from "./indicators.mjs";
+import { validParams, withSource } from "./optimizer.mjs";
 import { metalPrice, quotePrice } from "./market.mjs";
 import { deliver } from "./autopush.mjs";
 import { notifyAdmin } from "./push.mjs";
@@ -66,6 +67,15 @@ const state = new Map(db.prepare("SELECT symbol, state FROM signal_state").all()
 export function flipOf(symbol, tf, ind, k) {
   const f = state.get(symbol)?.tf?.[tf]?.[ind]?.[k];
   return f ? { side: f[0], t: f[1], p: f[2] } : null;
+}
+/** The bars of the last refresh, for alerts on numbers that are not in SETTINGS (found with the optimizer or typed). */
+const lastBars = new Map();
+/** The same as flipOf for any valid numbers. Null until the first refresh after a restart. */
+export function flipOfOwn(symbol, tf, ind, p, src = "close") {
+  const b = lastBars.get(symbol)?.[tf];
+  if (!b || !validParams(ind, p)) return null;
+  const f = lastFlip(signals(ind, p, withSource(b, src)), b);
+  return f ? { side: f.side, t: f.t, p: f.p } : null;
 }
 export const factsOf = (symbol) => {
   const s = state.get(symbol);
@@ -168,6 +178,7 @@ const tail = (b, n) => b.t.slice(-n).map((t, i, all) => {
 async function refreshOne(inst) {
   const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "6mo", HOUR), yahoo(inst.y, "1d", "2y", DAY)]);
   const bars = { H1: h1, H4: toH4(h1), D1: d1 };
+  lastBars.set(inst.id, bars);
   const study = summaryOf(inst.id);
   // a market that is closed (weekend, holiday) keeps its state but opens nothing new
   const open = Date.now() - h1.t.at(-1) < 3 * HOUR;
@@ -313,7 +324,7 @@ export async function refreshSignals() {
   }
   if (drafts.length)
     notifyAdmin({
-      type: "opportunity", link: "/admin?tab=opportunities",
+      type: "opportunity", site: "trading", link: "/admin?tab=opportunities",
       title: drafts.length === 1 ? "An opportunity is waiting for you" : `${drafts.length} opportunities are waiting for you`,
       body: drafts.slice(0, 4).map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`).join(", "),
     });

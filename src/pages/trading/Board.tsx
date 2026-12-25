@@ -3,6 +3,7 @@ import { useState } from "react";
 import { TF_LABEL, type Tf } from "../../content/indicators";
 import { CHECKS, REGIME, WHY, WHY_SHORT, type Regime } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { favFirst, useDesk } from "../../lib/my";
 import { positionSize, SPECS } from "../../lib/sizing";
 import { Dialog, fmtPx, Loading, LOAD_FAILED, marketName, useApi } from "./bits";
 import { hasLevels, type WithLevels } from "./Access";
@@ -191,11 +192,13 @@ export function MarketBoard({ mode }: { mode: Mode }) {
   const day = useApi<Board>("/api/board?mode=day", 120_000);
   const swing = useApi<Board>("/api/board?mode=swing", 120_000);
   const [open, setOpen] = useState<string | null>(null);
+  const { favorites } = useDesk();
   const boards = (mode === "both" ? [day, swing] : mode === "day" ? [day] : [swing]).map((b) => b.data);
   const failed = (mode !== "swing" && day.failed) || (mode !== "day" && swing.failed);
   if (boards.some((b) => !b)) return failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />;
   const list = boards as Board[];
-  const ids = list[0].rows.map((r) => r.id);
+  const starred = (id: string) => favorites.includes(`market:${id}`) || list.some((b) => b.rows.some((r) => r.id === id && r.opp && favorites.includes(`opportunity:${r.opp.id}`)));
+  const ids = favFirst(list[0].rows.map((r) => r.id), starred);
   return (
     <div className="overflow-hidden rounded-[14px] border border-ink-line bg-ink-2">
       <div className={`hidden gap-3 border-b border-ink-line px-4 py-2.5 text-xs font-semibold text-mute sm:grid ${list.length === 2 ? "grid-cols-[1.1fr_1fr_1fr_auto]" : "grid-cols-[1.1fr_2fr_auto]"}`}>

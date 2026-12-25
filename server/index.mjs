@@ -26,12 +26,16 @@ import { addMarketRoutes, startMetals } from "./market.mjs";
 import { addOrbexRoutes } from "./orbex.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
 import { addSignalAdminRoutes, addSignalRoutes, onSignals, startSignals } from "./signals.mjs";
-import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, startAlerts } from "./profile.mjs";
+import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, profileOf, startAlerts } from "./profile.mjs";
 import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
-import { addSubmissionAdminRoutes, addSubmissionRoutes } from "./submissions.mjs";
+import { addSubmissionAdminRoutes, addSubmissionRoutes, TERMS_VERSION } from "./submissions.mjs";
+import { addAccountAdminRoutes, addAccountRoutes } from "./accounts.mjs";
+import { addAdminRoutes, endSiteSessions, mayOpen, setSitePassword, settingsFor, siteByPassword, siteEpoch, SITES } from "./admins.mjs";
+import { addBotFileAdminRoutes, addBotFileRoutes, beforeBotDelete, botExtras, isFree } from "./botfiles.mjs";
+import { addOptimizeRoutes } from "./optimize.mjs";
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
 import { addCatalogAdminRoutes, publicIndicators } from "./catalog.mjs";
-import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion } from "./ai.mjs";
+import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion, TRADING_LIMIT_TEXT } from "./ai.mjs";
 import { addInstagram, igWaiting, startInstagram } from "./instagram.mjs";
 
 const PORT = Number(process.env.PORT || 3000);
@@ -177,25 +181,36 @@ const countryOf = (c) => (TRUST_CLOUDFLARE ? c.req.header("cf-ipcountry") : "");
 // which turns every cookie handed out before it into a dead one.
 const sign = (payload) => createHmac("sha256", SESSION_SECRET).update(payload).digest("hex");
 const sessionEpoch = () => getSettings().session_epoch || "1";
-function makeToken() {
+// The first part says who: "admin" is the owner, "trading" and "ai" are the two site admins (server/admins.mjs).
+const epochOf = (who) => (who === "admin" ? sessionEpoch() : `${sessionEpoch()}-${siteEpoch(who)}`);
+function makeToken(who = "admin") {
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 7;
-  const payload = `admin.${exp}.${sessionEpoch()}`;
+  const payload = `${who}.${exp}.${epochOf(who)}`;
   return `${payload}.${sign(payload)}`;
 }
-function validToken(token) {
-  if (!token) return false;
+/** "owner", "trading" or "ai" for a good token, otherwise null. */
+function roleOf(token) {
+  if (!token) return null;
   const i = token.lastIndexOf(".");
   const payload = token.slice(0, i);
   const sig = token.slice(i + 1);
   const expected = sign(payload);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
+  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   const [who, exp, epoch] = payload.split(".");
-  return who === "admin" && Number(exp) > Date.now() && epoch === sessionEpoch();
+  if (!(Number(exp) > Date.now())) return null;
+  if (who === "admin") return epoch === epochOf(who) ? "owner" : null;
+  // a site admin who was removed has no epoch, so their old cookie is dead too
+  return SITES.includes(who) && siteEpoch(who) > 0 && epoch === epochOf(who) ? who : null;
 }
 const requireAdmin = async (c, next) => {
-  if (!validToken(getCookie(c, "aq_admin"))) return c.json({ error: "unauthorized" }, 401);
+  const role = roleOf(getCookie(c, "aq_admin"));
+  if (!role) return c.json({ error: "unauthorized" }, 401);
+  if (!mayOpen(role, c.req.path)) return c.json({ error: "This page belongs to another admin." }, 403);
+  c.set("role", role);
   await next();
 };
+/** The site this admin is limited to, or "" for the owner. */
+const scopeOf = (c) => (c.get("role") === "owner" ? "" : c.get("role"));
 
 // ---------- public API ----------
 app.get("/api/health", (c) => c.json({ ok: true }));
@@ -214,17 +229,27 @@ addSignalRoutes(app, { tooMany: roomy("opps", 60), accessOf });
 addBriefRoutes(app, { tooMany: roomy("insights", 60) });
 addSubmissionRoutes(app, { limited, ipOf, clean });
 addMt5Routes(app, { limited, ipOf, clean });
+// "Find the best numbers", accounts, and the bots people get with one
+addOptimizeRoutes(app, { limited, ipOf });
+addAccountRoutes(app, { limited, ipOf, clean });
+addBotFileRoutes(app, { limited, ipOf });
 
 /** What the public pages need: contact details, bots, prices and added services. Also sent inline with each page. */
 function publicConfig() {
   const s = getSettings();
+  const extras = botExtras();
   const bots = db
     .prepare(
       "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period, developer, price, created_at FROM bots WHERE visible = 1 ORDER BY sort, id",
     )
     .all()
     // a bot with a price is sold by message: its file link stays with the team
-    .map((b) => (b.price && !/^(free|مجان|\$?\s*0(\.0+)?\s*\$?$)/i.test(b.price.trim()) ? { ...b, file_url: "", paid: true } : { ...b, paid: false }));
+    .map((b) => {
+      const paid = !isFree(b.price);
+      const { locked = false, hosted = false } = extras.get(b.id) ?? {};
+      // files uploaded here are got with an account, so the old outside link steps aside
+      return { ...b, file_url: paid || hosted ? "" : b.file_url, paid, locked, hosted };
+    });
   const prices = Object.fromEntries(db.prepare("SELECT key, value_en, value_ar FROM prices").all().map((p) => [p.key, p]));
   const services = db
     .prepare("SELECT id, category, title_en, title_ar, tag_en, tag_ar, desc_en, desc_ar, created_at FROM services WHERE visible = 1 ORDER BY sort, id")
@@ -242,7 +267,7 @@ function publicConfig() {
     services,
     indicators: publicIndicators(),
     features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1" },
-    legal: { entity: s.legal_entity || "", law: s.legal_law || "" },
+    legal: { entity: s.legal_entity || "", law: s.legal_law || "", version: TERMS_VERSION },
   };
 }
 app.get("/api/public/config", (c) => c.json(publicConfig()));
@@ -262,6 +287,12 @@ function orbexUrl(s = getSettings()) {
 app.get("/practice", (c) => {
   const url = new URL(c.req.url);
   return c.redirect(`/${url.search}`, 301);
+});
+
+// the market view is part of the opportunities page now
+app.get("/insights", (c) => {
+  if (siteOf(c) !== "trading" && c.req.query("site") !== "trading" && ROOT_DOMAIN) return c.notFound();
+  return c.redirect(`/opportunities${new URL(c.req.url).search}#view`, 301);
 });
 
 app.get("/go/orbex", (c) => {
@@ -296,6 +327,7 @@ app.post("/api/leads", async (c) => {
   // the same answers in the visitor's language, only used for their confirmation email
   const detailsLocal = pairs(b.detailsLocal);
   const service = clean(b.service, 120);
+  const site = siteOf(c);
   const r = db.prepare("INSERT INTO leads (site, name, contact, service, message, lang, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
     siteOf(c),
     name,
@@ -307,7 +339,7 @@ app.post("/api/leads", async (c) => {
     now(),
   );
   notifyAdmin({
-    type: "lead",
+    type: "lead", site,
     title: `New lead: ${name}`,
     body: [service, contact].filter(Boolean).join(" · "),
     link: `/admin?tab=leads&lead=${r.lastInsertRowid}`,
@@ -372,7 +404,7 @@ function aiCallAllowed() {
     if (!use.alerted) {
       use.alerted = true;
       notifyAdmin({
-        type: "security",
+        type: "security", site: "ai",
         title: "AI chat reached today's limit",
         body: `${use.n} calls to OpenRouter today (limit ${cap}). Algo and the demo answer "busy" until midnight UTC. Change the limit in Settings.`,
         link: "/admin?tab=settings",
@@ -387,11 +419,13 @@ function aiCallAllowed() {
 }
 
 /** The visitor has no free questions left with this bot: a 429 the pages recognise by X-Limit-Reached. */
-function limitReached(c, lang) {
+function limitReached(c, lang, text = LIMIT_TEXT) {
   c.header("X-Limit-Reached", "1");
   c.header("X-Questions-Left", "0");
-  return c.text(LIMIT_TEXT[lang](), 429);
+  return c.text(text[lang](), 429);
 }
+/** An access code (given once the visitor opens an Orbex account) lifts Algo's question limit on the trading site. */
+const algoFree = (c, site) => site === "trading" && Boolean(profileOf(c)?.unlocked_at);
 /** Passes on the AI stream with the visitor's cookie (set by takeQuestion) and how many questions are left. */
 function withQuota(c, res, left) {
   const headers = new Headers(res.headers);
@@ -423,15 +457,15 @@ app.post("/api/chat", async (c) => {
     .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
   const history = [...past, last];
   if (!aiCallAllowed()) return c.text(BUSY.chat[lang], 429);
-  const q = takeQuestion(c, "algo", ipOf(c));
-  if (!q.ok) return limitReached(c, lang);
+  const q = takeQuestion(c, "algo", ipOf(c), algoFree(c, site));
+  if (!q.ok) return limitReached(c, lang, site === "trading" ? TRADING_LIMIT_TEXT : LIMIT_TEXT);
 
   const insert = db.prepare("INSERT INTO chats (session_id, site, role, content, created_at) VALUES (?, ?, ?, ?, ?)");
   const isNew = past.length === 0;
   insert.run(sessionId, site, "user", last.content, now());
   if (isNew) {
     notifyAdmin({
-      type: "chat",
+      type: "chat", site: site === "trading" ? "trading" : "ai",
       title: `New Algo chat · ${site === "trading" ? "Trading" : "AI"}`,
       body: last.content.slice(0, 140),
       link: `/admin?tab=chats&chat=${encodeURIComponent(sessionId)}`,
@@ -559,7 +593,9 @@ app.get("/api/ai/quota", (c) => {
     .filter((b) => b === "algo" || DEMO_AGENTS.includes(b))
     .slice(0, 10);
   c.header("Cache-Control", "no-store");
-  return c.json(questionsLeft(c, bots, ipOf(c)));
+  const left = questionsLeft(c, bots, ipOf(c));
+  if ("algo" in left && algoFree(c, c.req.query("site"))) left.algo = null;
+  return c.json(left);
 });
 
 // The Content-Security-Policy runs in report-only mode: browsers send what it would have blocked here.
@@ -615,8 +651,8 @@ app.post("/api/push/unsubscribe", async (c) => {
 });
 
 // ---------- admin API ----------
-const audit = (c, action, detail = "") =>
-  db.prepare("INSERT INTO audit_log (action, detail, ip, created_at) VALUES (?, ?, ?, ?)").run(action, String(detail).slice(0, 500), ipOf(c), now());
+const audit = (c, action, detail = "", who = c.get("role") ?? "") =>
+  db.prepare("INSERT INTO audit_log (action, detail, ip, who, created_at) VALUES (?, ?, ?, ?, ?)").run(action, String(detail).slice(0, 500), ipOf(c), who, now());
 
 // On top of the per-address limit: if many addresses fail together (more than 20 in an hour),
 // login closes for everyone for 15 minutes.
@@ -647,14 +683,16 @@ app.post("/api/admin/login", async (c) => {
   if (!ADMIN_PASSWORD && !storedPasswordHash()) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
   if (loginBlocked()) return c.json({ error: `Login is off: set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET on the server.` }, 503);
   const { password } = await c.req.json().catch(() => ({}));
-  if (!passwordMatches(password)) {
+  const who = passwordMatches(password) ? "admin" : await siteByPassword(password);
+  if (!who) {
     audit(c, "login.failed");
     loginFailed(c);
     return c.json({ error: "wrong password" }, 401);
   }
-  audit(c, "login");
-  setCookie(c, "aq_admin", makeToken(), COOKIE_OPTS);
-  return c.json({ ok: true });
+  const role = who === "admin" ? "owner" : who;
+  audit(c, "login", "", role);
+  setCookie(c, "aq_admin", makeToken(who), COOKIE_OPTS);
+  return c.json({ ok: true, role });
 });
 app.post("/api/admin/logout", (c) => {
   deleteCookie(c, "aq_admin", { path: "/" });
@@ -663,7 +701,9 @@ app.post("/api/admin/logout", (c) => {
 
 const admin = new Hono();
 admin.use("*", requireAdmin);
-admin.get("/me", (c) => c.json({ ok: true }));
+admin.get("/me", (c) => c.json({ ok: true, role: c.get("role") }));
+addAdminRoutes(admin, { audit, clean, minPassword: MIN_PASSWORD, ownerPassword: passwordMatches });
+addAccountAdminRoutes(admin, { audit, clean });
 addAiAdminRoutes(admin, { audit, model: aiModel });
 addInstagram(app, admin, { audit, model: aiModel, limited, ipOf });
 addSignalAdminRoutes(admin, { audit, clean });
@@ -688,9 +728,10 @@ addSubmissionAdminRoutes(admin, {
         ).lastInsertRowid,
     ),
 });
-// Ends every admin session, this one included.
+// Ends every admin session, this one included. A site admin ends only their own.
 admin.post("/logout-all", (c) => {
-  setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
+  if (scopeOf(c)) endSiteSessions(scopeOf(c));
+  else setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
   audit(c, "logout.all");
   deleteCookie(c, "aq_admin", { path: "/" });
   return c.json({ ok: true });
@@ -700,38 +741,45 @@ admin.post("/password", async (c) => {
   if (limited(`password:${ipOf(c)}`, 5, 15 * 60_000)) return c.json({ error: "Too many tries. Wait 15 minutes." }, 429);
   const b = await c.req.json().catch(() => ({}));
   const next = typeof b.next === "string" ? b.next : "";
-  if (!passwordMatches(b.current)) {
+  const site = scopeOf(c);
+  const right = site ? (await siteByPassword(b.current)) === site : passwordMatches(b.current);
+  if (!right) {
     audit(c, "password.failed");
     return c.json({ error: "Your current password is wrong." }, 400);
   }
   if (next.length < MIN_PASSWORD) return c.json({ error: `The new password needs at least ${MIN_PASSWORD} characters.` }, 400);
   if (next.length > 200) return c.json({ error: "The new password is too long (200 characters at most)." }, 400);
-  if (passwordMatches(next)) return c.json({ error: "That is already your password. Choose a new one." }, 400);
-  setSetting("admin_password_hash", hashPassword(next));
-  setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
+  // the password alone says who signs in, so it can't be one that is already in use here
+  if (passwordMatches(next) || (await siteByPassword(next))) return c.json({ error: "Choose a different password." }, 400);
+  if (site) await setSitePassword(site, next);
+  else {
+    setSetting("admin_password_hash", hashPassword(next));
+    setSetting("session_epoch", String(Number(sessionEpoch()) + 1));
+  }
   audit(c, "password.change");
-  setCookie(c, "aq_admin", makeToken(), COOKIE_OPTS);
+  setCookie(c, "aq_admin", makeToken(site || "admin"), COOKIE_OPTS);
   return c.json({ ok: true });
 });
 
 // Badge counts for the sidebar and the bell.
-admin.get("/summary", (c) =>
-  c.json({
-    newLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'").get().n,
-    unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
-    igWaiting: igWaiting(),
-    newSubmissions: db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE status = 'new'").get().n,
-  }),
-);
+admin.get("/summary", (c) => {
+  const s = scopeOf(c);
+  return c.json({
+    newLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new' AND ? IN ('', site)").get(s).n,
+    unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0 AND ? IN ('', site)").get(s).n,
+    igWaiting: s === "trading" ? 0 : igWaiting(),
+    newSubmissions: s === "ai" ? 0 : db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE status = 'new'").get().n,
+  });
+});
 
 // ----- settings -----
 const SETTING_KEYS = [
   "orbex_referral_url", "whatsapp", "email", "instagram", "practice_trades", "openrouter_model", "notify_lead", "notify_chat", "notify_stale",
   "google_site_verification", "bing_site_verification",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
-  "ai_daily_cap", "ai_questions_per_bot", "ai_questions_scope",
+  "ai_daily_cap", "ai_questions_per_bot", "ai_questions_algo", "ai_questions_scope",
   "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "mt5_download_url",
-  "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission", "feature_trial", "trial_days",
+  "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission", "feature_trial", "trial_days", "licence_brokers",
 ];
 admin.get("/settings", (c) => {
   const s = getSettings();
@@ -742,7 +790,8 @@ admin.get("/settings", (c) => {
   } catch {
     /* none today */
   }
-  return c.json({ ...Object.fromEntries(SETTING_KEYS.map((k) => [k, s[k] ?? ""])), ai_calls_today: aiToday, offsite_backup: offsiteBackupStatus() });
+  const mine = Object.fromEntries(settingsFor(c.get("role"), SETTING_KEYS).map((k) => [k, s[k] ?? ""]));
+  return c.json({ ...mine, ...(scopeOf(c) === "trading" ? {} : { ai_calls_today: aiToday }), ...(scopeOf(c) ? {} : { offsite_backup: offsiteBackupStatus() }) });
 });
 admin.put("/settings", async (c) => {
   const b = await c.req.json().catch(() => ({}));
@@ -753,11 +802,13 @@ admin.put("/settings", async (c) => {
   if ("ai_daily_cap" in b && !/^\d{1,6}$/.test(String(b.ai_daily_cap).trim())) return c.json({ error: "The daily AI limit must be a whole number (0 turns the AI off)." }, 400);
   if ("ai_questions_per_bot" in b && String(b.ai_questions_per_bot).trim() !== "" && !/^\d{1,3}$/.test(String(b.ai_questions_per_bot).trim()))
     return c.json({ error: "Questions per bot must be a whole number (0 means no limit)." }, 400);
+  if ("ai_questions_algo" in b && !/^\d{0,3}$/.test(String(b.ai_questions_algo).trim()))
+    return c.json({ error: "Algo questions must be a whole number (0 means no limit)." }, 400);
   if ("trial_days" in b && String(b.trial_days).trim() !== "" && !/^\d{1,3}$/.test(String(b.trial_days).trim())) return c.json({ error: "Free days must be a whole number." }, 400);
   if ("ai_questions_scope" in b && !["all", "mobile", ""].includes(String(b.ai_questions_scope))) return c.json({ error: "Unknown setting for who gets the question limit." }, 400);
   const changed = [];
   const s = getSettings();
-  for (const k of SETTING_KEYS) {
+  for (const k of settingsFor(c.get("role"), SETTING_KEYS)) {
     if (!(k in b)) continue;
     const v = clean(String(b[k] ?? ""), 1000);
     if ((s[k] ?? "") !== v) changed.push(k);
@@ -768,7 +819,19 @@ admin.put("/settings", async (c) => {
 });
 
 // ----- bots -----
-admin.get("/bots", (c) => c.json(db.prepare("SELECT * FROM bots ORDER BY sort, id").all()));
+admin.get("/bots", (c) =>
+  c.json(
+    db
+      .prepare(
+        `SELECT b.*, (SELECT COUNT(*) FROM bot_files f WHERE f.bot_id = b.id) AS files,
+           (SELECT COUNT(*) FROM bot_grants g WHERE g.bot_id = b.id AND g.revoked_at IS NULL) AS customers FROM bots b ORDER BY b.sort, b.id`,
+      )
+      .all()
+      // the lock's secret only leaves inside the licence code file
+      .map(({ lock_secret, ...b }) => b),
+  ),
+);
+addBotFileAdminRoutes(admin, { audit, clean, onChange: () => pagesChanged("trading", ["/bots"]) });
 /** A number with up to 2 decimals, or null when empty. */
 const optNum = (v) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
 const botFields = (b) => ({
@@ -832,7 +895,10 @@ admin.put("/bots/:id", async (c) => {
 });
 admin.delete("/bots/:id", (c) => {
   const bot = db.prepare("SELECT name FROM bots WHERE id = ?").get(Number(c.req.param("id")));
+  const files = beforeBotDelete(Number(c.req.param("id")));
+  if (files.error) return c.json({ error: files.error }, 409);
   db.prepare("DELETE FROM bots WHERE id = ?").run(Number(c.req.param("id")));
+  files.cleanup();
   if (bot) audit(c, "bot.delete", bot.name);
   pagesChanged("trading", ["/bots"]);
   return c.json({ ok: true });
@@ -912,11 +978,11 @@ admin.delete("/services/:id", (c) => {
 
 // ----- leads -----
 const LEAD_STATUSES = ["new", "contacted", "qualified", "won", "lost"];
-admin.get("/leads", (c) => c.json(db.prepare("SELECT * FROM leads ORDER BY id DESC LIMIT 2000").all()));
+admin.get("/leads", (c) => c.json(db.prepare("SELECT * FROM leads WHERE ? IN ('', site) ORDER BY id DESC LIMIT 2000").all(scopeOf(c))));
 admin.patch("/leads/:id", async (c) => {
   const id = Number(c.req.param("id"));
   const b = await c.req.json().catch(() => ({}));
-  const lead = db.prepare("SELECT * FROM leads WHERE id = ?").get(id);
+  const lead = db.prepare("SELECT * FROM leads WHERE id = ? AND ? IN ('', site)").get(id, scopeOf(c));
   if (!lead) return c.json({ error: "not found" }, 404);
   const status = LEAD_STATUSES.includes(b.status) ? b.status : lead.status;
   const notes = "notes" in b ? clean(String(b.notes ?? ""), 4000) : lead.notes;
@@ -925,8 +991,7 @@ admin.patch("/leads/:id", async (c) => {
   return c.json({ ok: true });
 });
 admin.delete("/leads/:id", (c) => {
-  const lead = db.prepare("SELECT name FROM leads WHERE id = ?").get(Number(c.req.param("id")));
-  db.prepare("DELETE FROM leads WHERE id = ?").run(Number(c.req.param("id")));
+  const lead = db.prepare("DELETE FROM leads WHERE id = ? AND ? IN ('', site) RETURNING name").get(Number(c.req.param("id")), scopeOf(c));
   if (lead) audit(c, "lead.delete", lead.name);
   return c.json({ ok: true });
 });
@@ -934,31 +999,38 @@ admin.delete("/leads/:id", (c) => {
 // ----- chats -----
 admin.get("/chats", (c) => {
   const q = clean(c.req.query("q"), 100);
-  const where = q ? "WHERE session_id IN (SELECT session_id FROM chats WHERE content LIKE ? ESCAPE '\\')" : "";
+  const where = q ? "AND session_id IN (SELECT session_id FROM chats WHERE content LIKE ? ESCAPE '\\')" : "";
   const args = q ? [`%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`] : [];
   const sessions = db
     .prepare(
       `SELECT session_id, site, MIN(created_at) AS started, MAX(created_at) AS last, COUNT(*) AS messages,
         (SELECT content FROM chats c2 WHERE c2.session_id = chats.session_id AND c2.role = 'user' ORDER BY id LIMIT 1) AS preview
-       FROM chats ${where} GROUP BY session_id ORDER BY last DESC LIMIT 300`,
+       FROM chats WHERE (? = '' OR CASE WHEN site = 'trading' THEN 'trading' ELSE 'ai' END = ?) ${where} GROUP BY session_id ORDER BY last DESC LIMIT 300`,
     )
-    .all(...args);
+    .all(scopeOf(c), scopeOf(c), ...args);
   return c.json(sessions);
 });
+/** A conversation started on the old hub page counts as the AI site's. */
+const CHAT_MINE = "(? = '' OR CASE WHEN site = 'trading' THEN 'trading' ELSE 'ai' END = ?)";
 admin.get("/chats/:id", (c) =>
-  c.json(db.prepare("SELECT role, content, created_at FROM chats WHERE session_id = ? ORDER BY id").all(c.req.param("id"))),
+  c.json(db.prepare(`SELECT role, content, created_at FROM chats WHERE session_id = ? AND ${CHAT_MINE} ORDER BY id`).all(c.req.param("id"), scopeOf(c), scopeOf(c))),
 );
 admin.delete("/chats/:id", (c) => {
-  const n = db.prepare("DELETE FROM chats WHERE session_id = ?").run(c.req.param("id")).changes;
+  const n = db.prepare(`DELETE FROM chats WHERE session_id = ? AND ${CHAT_MINE}`).run(c.req.param("id"), scopeOf(c), scopeOf(c)).changes;
   if (n) audit(c, "chat.delete", `${n} messages`);
   return c.json({ ok: true });
 });
 
 // ----- stats -----
+/** How many visitors follow each topic: every site's for the owner, their own for a site admin. */
+const topicsFor = (scope) => (scope ? { [scope]: topicCounts()[scope] ?? {} } : topicCounts());
 admin.get("/stats", (c) => {
   const days = Math.min(Math.max(Number(c.req.query("days") || 30), 1), 365);
   const since = new Date(Date.now() - days * 864e5).toISOString();
   const prevSince = new Date(Date.now() - 2 * days * 864e5).toISOString();
+  const scope = scopeOf(c);
+  // one of two fixed words, never text from a request
+  const mine = SITES.includes(scope) ? `AND site = '${scope}'` : "";
   const q = (sql) => db.prepare(sql).all(since);
   const totalsSql = `SELECT
       COALESCE(SUM(type = 'pageview'), 0) AS pageviews,
@@ -967,15 +1039,15 @@ admin.get("/stats", (c) => {
       COALESCE(SUM(type = 'practice_trade'), 0) AS practice_trades,
       COALESCE(SUM(type = 'consent' AND meta = 'accepted'), 0) AS consent_accepted,
       COALESCE(SUM(type = 'consent' AND meta = 'essential'), 0) AS consent_essential
-    FROM events WHERE created_at >= ? AND created_at < ?`;
+    FROM events WHERE created_at >= ? AND created_at < ? ${mine}`;
   const end = "9999";
   const totals = db.prepare(totalsSql).get(since, end);
   const prevTotals = db.prepare(totalsSql).get(prevSince, since);
   const count = (sql, a, b) => db.prepare(sql).get(a, b).n;
-  totals.leads = count("SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ?", since, end);
-  prevTotals.leads = count("SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ?", prevSince, since);
-  totals.chats = count("SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ?", since, end);
-  prevTotals.chats = count("SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ?", prevSince, since);
+  totals.leads = count(`SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ? ${mine}`, since, end);
+  prevTotals.leads = count(`SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ? ${mine}`, prevSince, since);
+  totals.chats = count(`SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ? ${mine}`, since, end);
+  prevTotals.chats = count(`SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ? ${mine}`, prevSince, since);
   return c.json({
     days,
     totals,
@@ -983,70 +1055,72 @@ admin.get("/stats", (c) => {
     // kept for older admin builds
     leads: totals.leads,
     chats: totals.chats,
-    bySite: q("SELECT site, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site"),
+    bySite: q(`SELECT site, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? ${mine} GROUP BY site`),
     byDay: q(
       `SELECT substr(created_at, 1, 10) AS day, SUM(type = 'pageview') AS n, COUNT(DISTINCT visitor_id) AS visitors,
-        SUM(type = 'orbex_click') AS orbex FROM events WHERE created_at >= ? GROUP BY day ORDER BY day`,
+        SUM(type = 'orbex_click') AS orbex FROM events WHERE created_at >= ? ${mine} GROUP BY day ORDER BY day`,
     ),
-    leadsByDay: q("SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM leads WHERE created_at >= ? GROUP BY day ORDER BY day"),
+    leadsByDay: q(`SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM leads WHERE created_at >= ? ${mine} GROUP BY day ORDER BY day`),
     topPages: q(
-      "SELECT site, path, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? GROUP BY site, path ORDER BY n DESC LIMIT 12",
+      `SELECT site, path, COUNT(*) AS n FROM events WHERE type = 'pageview' AND created_at >= ? ${mine} GROUP BY site, path ORDER BY n DESC LIMIT 12`,
     ),
     referrers: q(
-      "SELECT ref, COUNT(*) AS n FROM events WHERE type = 'pageview' AND ref IS NOT NULL AND ref != '' AND created_at >= ? GROUP BY ref ORDER BY n DESC LIMIT 10",
+      `SELECT ref, COUNT(*) AS n FROM events WHERE type = 'pageview' AND ref IS NOT NULL AND ref != '' AND created_at >= ? ${mine} GROUP BY ref ORDER BY n DESC LIMIT 10`,
     ),
     countries: q(
-      "SELECT country, COUNT(DISTINCT visitor_id) AS n FROM events WHERE country IS NOT NULL AND created_at >= ? GROUP BY country ORDER BY n DESC LIMIT 10",
+      `SELECT country, COUNT(DISTINCT visitor_id) AS n FROM events WHERE country IS NOT NULL AND created_at >= ? ${mine} GROUP BY country ORDER BY n DESC LIMIT 10`,
     ),
     devices: q(
-      "SELECT device, COUNT(DISTINCT visitor_id) AS n FROM events WHERE device IS NOT NULL AND created_at >= ? GROUP BY device ORDER BY n DESC",
+      `SELECT device, COUNT(DISTINCT visitor_id) AS n FROM events WHERE device IS NOT NULL AND created_at >= ? ${mine} GROUP BY device ORDER BY n DESC`,
     ),
-    langs: q("SELECT lang, COUNT(*) AS n FROM events WHERE type = 'pageview' AND lang IS NOT NULL AND lang != '' AND created_at >= ? GROUP BY lang ORDER BY n DESC"),
-    leadsByStatus: db.prepare("SELECT status, COUNT(*) AS n FROM leads GROUP BY status").all(),
-    leadsByService: q("SELECT service, COUNT(*) AS n FROM leads WHERE created_at >= ? AND service != '' GROUP BY service ORDER BY n DESC LIMIT 8"),
-    recentLeads: db.prepare("SELECT id, name, contact, service, site, status, created_at FROM leads ORDER BY id DESC LIMIT 6").all(),
-    pushSubscribers: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor'").get().n,
-    pushBySite: db.prepare("SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY site").all(),
-    pushTopics: topicCounts(),
-    recentBroadcasts: db.prepare("SELECT id, title_en, title_ar, site, kind, sent, clicks, created_at FROM broadcasts ORDER BY id DESC LIMIT 5").all(),
-    staleLeads: db.prepare("SELECT COUNT(*) AS n FROM leads WHERE status = 'new' AND created_at <= ?").get(new Date(Date.now() - 864e5).toISOString()).n,
+    langs: q(`SELECT lang, COUNT(*) AS n FROM events WHERE type = 'pageview' AND lang IS NOT NULL AND lang != '' AND created_at >= ? ${mine} GROUP BY lang ORDER BY n DESC`),
+    leadsByStatus: db.prepare(`SELECT status, COUNT(*) AS n FROM leads WHERE 1 ${mine} GROUP BY status`).all(),
+    leadsByService: q(`SELECT service, COUNT(*) AS n FROM leads WHERE created_at >= ? AND service != '' ${mine} GROUP BY service ORDER BY n DESC LIMIT 8`),
+    recentLeads: db.prepare(`SELECT id, name, contact, service, site, status, created_at FROM leads WHERE 1 ${mine} ORDER BY id DESC LIMIT 6`).all(),
+    pushSubscribers: db.prepare(`SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' ${mine}`).get().n,
+    pushBySite: db.prepare(`SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' ${mine} GROUP BY site`).all(),
+    pushTopics: topicsFor(scope),
+    recentBroadcasts: db.prepare("SELECT id, title_en, title_ar, site, kind, sent, clicks, created_at FROM broadcasts WHERE ? = '' OR site IN (?, 'all') ORDER BY id DESC LIMIT 5").all(scope, scope),
+    staleLeads: db.prepare(`SELECT COUNT(*) AS n FROM leads WHERE status = 'new' AND created_at <= ? ${mine}`).get(new Date(Date.now() - 864e5).toISOString()).n,
   });
 });
 
 // ----- notifications: inbox, devices, broadcasts -----
 admin.get("/notifications", (c) => {
   const limit = Math.min(Number(c.req.query("limit") || 30), 200);
+  const s = scopeOf(c);
   return c.json({
-    unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0").get().n,
-    items: db.prepare("SELECT * FROM notifications ORDER BY id DESC LIMIT ?").all(limit),
+    unread: db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE read = 0 AND ? IN ('', site)").get(s).n,
+    items: db.prepare("SELECT * FROM notifications WHERE ? IN ('', site) ORDER BY id DESC LIMIT ?").all(s, limit),
   });
 });
 admin.post("/notifications/read", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  if (Number.isFinite(Number(b.id))) db.prepare("UPDATE notifications SET read = 1 WHERE id = ?").run(Number(b.id));
-  else db.prepare("UPDATE notifications SET read = 1 WHERE read = 0").run();
+  if (Number.isFinite(Number(b.id))) db.prepare("UPDATE notifications SET read = 1 WHERE id = ? AND ? IN ('', site)").run(Number(b.id), scopeOf(c));
+  else db.prepare("UPDATE notifications SET read = 1 WHERE read = 0 AND ? IN ('', site)").run(scopeOf(c));
   return c.json({ ok: true });
 });
 admin.delete("/notifications", (c) => {
-  db.prepare("DELETE FROM notifications").run();
+  db.prepare("DELETE FROM notifications WHERE ? IN ('', site)").run(scopeOf(c));
   return c.json({ ok: true });
 });
 
-admin.get("/push/status", (c) =>
-  c.json({
+admin.get("/push/status", (c) => {
+  const s = scopeOf(c);
+  return c.json({
     publicKey: vapidKeys().publicKey,
-    adminDevices: db.prepare("SELECT id, site, device, created_at, last_ok_at FROM push_subs WHERE audience = 'admin' ORDER BY id DESC").all(),
+    adminDevices: db.prepare("SELECT id, site, device, created_at, last_ok_at FROM push_subs WHERE audience = 'admin' AND ? IN ('', scope) ORDER BY id DESC").all(s),
     visitors: {
-      total: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor'").get().n,
-      bySite: db.prepare("SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY site").all(),
-      byLang: db.prepare("SELECT lang, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' GROUP BY lang").all(),
-      byTopic: topicCounts(),
+      total: db.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' AND ? IN ('', site)").get(s).n,
+      bySite: db.prepare("SELECT site, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' AND ? IN ('', site) GROUP BY site").all(s),
+      byLang: db.prepare("SELECT lang, COUNT(*) AS n FROM push_subs WHERE audience = 'visitor' AND ? IN ('', site) GROUP BY lang").all(s),
+      byTopic: topicsFor(s),
     },
-  }),
-);
+  });
+});
 admin.post("/push/check", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  const row = db.prepare("SELECT id FROM push_subs WHERE endpoint = ? AND audience = 'admin'").get(clean(b.endpoint, 1000));
+  const row = db.prepare("SELECT id FROM push_subs WHERE endpoint = ? AND audience = 'admin' AND scope = ?").get(clean(b.endpoint, 1000), scopeOf(c));
   return c.json({ registered: Boolean(row), id: row?.id ?? null });
 });
 admin.post("/push/subscribe", async (c) => {
@@ -1054,24 +1128,25 @@ admin.post("/push/subscribe", async (c) => {
   const sub = parseSubscription(b.subscription);
   if (!sub) return c.json({ error: "invalid subscription" }, 400);
   saveSubscription(sub, "admin", { site: siteOf(c), device: clean(b.device, 40) });
+  db.prepare("UPDATE push_subs SET scope = ? WHERE endpoint = ? AND audience = 'admin'").run(scopeOf(c), sub.endpoint);
   audit(c, "push.device_added", clean(b.device, 40));
   return c.json({ ok: true });
 });
 admin.post("/push/unsubscribe", async (c) => {
   const b = await c.req.json().catch(() => ({}));
-  if (Number.isFinite(Number(b.id))) db.prepare("DELETE FROM push_subs WHERE id = ? AND audience = 'admin'").run(Number(b.id));
+  if (Number.isFinite(Number(b.id))) db.prepare("DELETE FROM push_subs WHERE id = ? AND audience = 'admin' AND ? IN ('', scope)").run(Number(b.id), scopeOf(c));
   else removeSubscription(clean(b.endpoint, 1000), "admin");
   audit(c, "push.device_removed");
   return c.json({ ok: true });
 });
 admin.post("/push/test", async (c) => {
-  const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin'").all();
+  const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin' AND ? IN ('', scope)").all(scopeOf(c));
   if (!rows.length) return c.json({ error: "No devices are set up for alerts yet." }, 400);
   const r = await sendToRows(rows, () => ({ title: "AlgoQuant Admin", body: "Test alert: notifications are working ✅", url: "/admin?tab=notifications", tag: "aq-test" }));
   return c.json(r);
 });
 
-admin.get("/broadcasts", (c) => c.json(db.prepare("SELECT * FROM broadcasts ORDER BY id DESC LIMIT 100").all()));
+admin.get("/broadcasts", (c) => c.json(db.prepare("SELECT * FROM broadcasts WHERE ? = '' OR site IN (?, 'all') ORDER BY id DESC LIMIT 100").all(scopeOf(c), scopeOf(c))));
 admin.post("/broadcasts", async (c) => {
   if (limited("broadcast", 10, 60 * 60_000)) return c.json({ error: "Too many broadcasts this hour." }, 429);
   const b = await c.req.json().catch(() => ({}));
@@ -1087,6 +1162,9 @@ admin.post("/broadcasts", async (c) => {
     topic,
     kind: b.kind === "suggested" ? "suggested" : "manual",
   };
+  // a site admin writes to their own visitors only
+  if (scopeOf(c) && topic && m.site !== scopeOf(c)) return c.json({ error: "That topic belongs to the other site." }, 403);
+  if (scopeOf(c)) m.site = scopeOf(c);
   if (!m.title_en && !m.title_ar) return c.json({ error: "Write a title in English or Arabic." }, 400);
   // links must stay on our own sites
   if (!m.url.startsWith("/") || m.url.startsWith("//")) return c.json({ error: "The link must be a path on the site, like /bots" }, 400);
@@ -1097,7 +1175,11 @@ admin.post("/broadcasts", async (c) => {
 // How many visitors a message would reach, and when that site last got one.
 admin.get("/push/audience", (c) => {
   const topic = siteOfTopic(c.req.query("topic")) ? c.req.query("topic") : "";
-  const site = topic ? siteOfTopic(topic) : ["ai", "trading"].includes(c.req.query("site")) ? c.req.query("site") : "all";
+  let site = topic ? siteOfTopic(topic) : ["ai", "trading"].includes(c.req.query("site")) ? c.req.query("site") : "all";
+  if (scopeOf(c) && site !== scopeOf(c)) {
+    if (topic) return c.json({ n: 0, lastSentAt: null });
+    site = scopeOf(c);
+  }
   return c.json({ n: subscribersFor(site, topic).length, lastSentAt: site === "all" ? null : lastSentAt(site) });
 });
 
@@ -1156,7 +1238,7 @@ admin.post("/email/test", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const v = emailInput(b);
   if (v.error) return c.json({ error: v.error }, 400);
-  const r = await sendTestEmail({ ...v, name: clean(b.name, 120) });
+  const r = await sendTestEmail({ ...v, name: clean(b.name, 120), site: scopeOf(c) });
   if (r.error) return c.json({ error: r.error }, mailEnabled ? 502 : 503);
   audit(c, "email.test", `${v.subject} → ${r.to}`);
   return c.json(r);
@@ -1168,7 +1250,7 @@ admin.post("/email/send", async (c) => {
   if (v.error) return c.json({ error: v.error }, 400);
   if (!Array.isArray(b.recipients) || !b.recipients.length) return c.json({ error: "Add at least one recipient." }, 400);
   if (b.recipients.length > MAX_RECIPIENTS * 2) return c.json({ error: `At most ${MAX_RECIPIENTS} people per send.` }, 400);
-  const r = sendCustomEmail({ ...v, recipients: b.recipients, template: templateId(b.template) });
+  const r = sendCustomEmail({ ...v, recipients: b.recipients, template: templateId(b.template), site: scopeOf(c) });
   if (r.error) return c.json({ error: r.error, skipped: r.skipped ?? [] }, mailEnabled ? 400 : 503);
   audit(c, "email.send", `${v.subject} → ${r.queued} queued`);
   return c.json(r);
@@ -1188,6 +1270,10 @@ admin.get("/emails", (c) => {
     where.push("status = ?");
     args.push(status);
   }
+  if (scopeOf(c)) {
+    where.push("site = ?");
+    args.push(scopeOf(c));
+  }
   const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const total = db.prepare(`SELECT COUNT(*) AS n FROM emails ${w}`).get(...args).n;
   const items = db
@@ -1196,16 +1282,16 @@ admin.get("/emails", (c) => {
   return c.json({ items, total, page, pages: Math.max(1, Math.ceil(total / EMAIL_PAGE)) });
 });
 admin.get("/emails/:id", (c) => {
-  const row = db.prepare("SELECT * FROM emails WHERE id = ?").get(Number(c.req.param("id")));
+  const row = db.prepare("SELECT * FROM emails WHERE id = ? AND ? IN ('', site)").get(Number(c.req.param("id")), scopeOf(c));
   if (!row) return c.json({ error: "not found" }, 404);
-  const site = row.lead_id ? db.prepare("SELECT site FROM leads WHERE id = ?").get(row.lead_id)?.site : "ai";
+  const site = row.site || (row.lead_id ? db.prepare("SELECT site FROM leads WHERE id = ?").get(row.lead_id)?.site : "ai");
   // subject and body were stored already filled in, so this shows what the person got
   const m = renderCustom({ subject: row.subject, body: row.body, lang: row.lang, name: row.to_name, site });
   return c.json({ ...row, html: m.html });
 });
 
 // ----- activity log & backup -----
-admin.get("/audit", (c) => c.json(db.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 300").all()));
+admin.get("/audit", (c) => c.json(db.prepare("SELECT * FROM audit_log WHERE ? IN ('', who) ORDER BY id DESC LIMIT 300").all(scopeOf(c))));
 
 admin.get("/backup", async (c) => {
   const dir = mkdtempSync(join(tmpdir(), "aq-backup-"));

@@ -8,7 +8,7 @@ export type Alert = {
   id: number;
   kind: "price" | "signal" | "opportunity";
   symbol: string;
-  spec: { price?: number; dir?: "above" | "below"; tf?: string; ind?: string; k?: number; side?: string; label?: string };
+  spec: { price?: number; dir?: "above" | "below"; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; label?: string };
   active: boolean;
   firedAt: string | null;
 };
@@ -32,9 +32,16 @@ async function call(path: string, method = "GET", body?: object) {
     body: body ? JSON.stringify({ ...body, lang: lang() }) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || String(r.status));
+  if (!r.ok) {
+    if (j.error === "sign_in") askSignIn();
+    throw new Error(j.error || String(r.status));
+  }
   return j;
 }
+
+/** Saving needs an account: the shell answers this with a window that offers to make one (SignInGate). */
+export const SIGN_IN = "aq:sign-in";
+export const askSignIn = () => window.dispatchEvent(new Event(SIGN_IN));
 
 const unread = (d: Desk) => d.inbox.filter((x) => !x.read).length;
 export async function loadDesk() {
@@ -63,6 +70,22 @@ const get = () => desk;
 export const useDesk = () => useSyncExternalStore(subscribe, get, () => EMPTY);
 export const useUnread = () => unread(useDesk());
 
+/** The home board used to keep its stars in this browser only. They join the desk once there is an account. */
+const OLD_STARS = "aq_favorites";
+export async function moveOldStars() {
+  let old: unknown = [];
+  try {
+    old = JSON.parse(localStorage.getItem(OLD_STARS) || "[]");
+    localStorage.removeItem(OLD_STARS);
+  } catch {
+    /* nothing saved, or storage is blocked */
+  }
+  if (Array.isArray(old)) for (const ref of old.slice(0, 20)) await call("favorite", "POST", { kind: "market", ref: String(ref), on: true }).catch(() => null);
+}
+
+/** Favourites first; inside each half the list keeps the order it came in. */
+export const favFirst = <T,>(list: T[], isFav: (x: T) => boolean) => [...list.filter(isFav), ...list.filter((x) => !isFav(x))];
+
 /** Adds or removes a favourite right away and undoes it if the server refuses. */
 export async function toggleFavorite(kind: FavKind, ref: string | number) {
   const id = `${kind}:${ref}`;
@@ -77,7 +100,7 @@ export async function toggleFavorite(kind: FavKind, ref: string | number) {
   }
   return on;
 }
-export async function addAlert(a: { kind: Alert["kind"]; symbol: string; price?: number; dir?: string; tf?: string; ind?: string; k?: number; side?: string }) {
+export async function addAlert(a: { kind: Alert["kind"]; symbol: string; price?: number; dir?: string; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string }) {
   set(await call("alerts", "POST", a));
   play("success");
   void linkPush();

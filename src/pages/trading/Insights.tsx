@@ -2,11 +2,12 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Bell, MessageCircle, Minus } 
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Fav } from "../../components/Fav";
-import { PageHero, SectionHead } from "../../components/ui";
+import { SectionHead } from "../../components/ui";
 import { INSTRUMENTS } from "../../content/indicators";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { favFirst, useDesk } from "../../lib/my";
 import { Observatory } from "./Observatory";
-import { AlertDialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, tone, useApi } from "./bits";
+import { AlertDialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, tone } from "./bits";
 
 type Row = { symbol: string; last: number; d1: number | null; w1: number | null; m1: number | null; rsi: number | null; atrPct: number | null; hi20: number; lo20: number; buys: number; sells: number; leaning: "up" | "down" | "mixed" };
 type Data = { brief: { headline: L; summary: L; markets: Record<string, L>; source: "ai" | "rules"; at: string } | null; markets: Row[]; updatedAt: string | null };
@@ -62,10 +63,30 @@ function MarketCard({ m, note, onAlert }: { m: Row; note?: L; onAlert: () => voi
   );
 }
 
-export default function InsightsPage() {
+export type Insights = Data;
+
+/** Today's market in words, at the top of the opportunities page. */
+export function Brief({ b }: { b: NonNullable<Data["brief"]> }) {
   const { t, lang } = useI18n();
-  const { data, failed } = useApi<Data>("/api/insights", 5 * 60_000);
+  return (
+    <div data-tour="brief" className="rounded-[14px] border border-aq/40 bg-gradient-to-br from-aq/15 to-ink-2 p-6 sm:p-8">
+      <h2 className="text-2xl font-bold leading-snug sm:text-3xl">{t(b.headline)}</h2>
+      <p className="mt-4 max-w-[70ch] whitespace-pre-line leading-relaxed text-[#c4d4ea]">{t(b.summary)}</p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <button type="button" onClick={() => window.dispatchEvent(new Event("aq:chat"))} className="btn-primary"><MessageCircle size={16} /> {t(l("Ask Algo about it", "اسأل Algo عنه"))}</button>
+        <p className="text-xs text-mute">
+          {b.source === "ai" ? t(l("Written by AI from our data", "كتبه الذكاء الاصطناعي من بياناتنا")) : t(l("Made automatically from our data", "مكتوب تلقائياً من بياناتنا"))} · {fmtWhen(b.at, lang)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Every market's direction and numbers: the observatory, then a card for each. */
+export function MarketView({ data, failed }: { data: Data | null; failed: boolean }) {
+  const { t } = useI18n();
   const [alert, setAlert] = useState<Row | null>(null);
+  const { favorites } = useDesk();
   const b = data?.brief;
   const pick = (symbol: string) => {
     const el = document.getElementById(`m-${symbol}`);
@@ -74,48 +95,24 @@ export default function InsightsPage() {
   };
   const rows = INSTRUMENTS.map((i) => data?.markets.find((m) => m.symbol === i.id)).filter((x): x is Row => !!x);
   return (
-    <>
-      <PageHero
-        title={l("Understand the market today", "افهم السوق اليوم")}
-        lead={l("Forex, metals, oil, indices and crypto in plain words, updated twice a day. The numbers come from real prices and tested indicators.", "العملات والمعادن والنفط والمؤشرات والكريبتو بكلام بسيط، مرتين باليوم. الأرقام من أسعار حقيقية ومؤشرات مختبرة.")}
-      />
-      <section className="wrap space-y-10">
-        {!data ? (
-          failed ? <Empty title={LOAD_FAILED} /> : <Loading />
-        ) : (
-          <>
-            {rows.length > 0 && (
-              <div>
-                <SectionHead title={l("Market observatory", "مرصد السوق")} lead={l("Every number here comes from real prices and the indicators we tested on them.", "كل رقم هون من أسعار حقيقية ومن المؤشرات اللي اختبرناها عليها.")} />
-                <Observatory rows={rows} updatedAt={data.updatedAt} onPick={pick} />
-              </div>
-            )}
-            {b && (
-              <div data-tour="brief" className="rounded-[14px] border border-aq/40 bg-gradient-to-br from-aq/15 to-ink-2 p-6 sm:p-8">
-                <h2 className="text-2xl font-bold leading-snug sm:text-3xl">{t(b.headline)}</h2>
-                <p className="mt-4 max-w-[70ch] whitespace-pre-line leading-relaxed text-[#c4d4ea]">{t(b.summary)}</p>
-                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-                  <button type="button" onClick={() => window.dispatchEvent(new Event("aq:chat"))} className="btn-primary"><MessageCircle size={16} /> {t(l("Ask Algo about it", "اسأل Algo عنه"))}</button>
-                  <p className="text-xs text-mute">
-                    {b.source === "ai" ? t(l("Written by AI from our data", "كتبه الذكاء الاصطناعي من بياناتنا")) : t(l("Made automatically from our data", "مكتوب تلقائياً من بياناتنا"))} · {fmtWhen(b.at, lang)}
-                  </p>
-                </div>
-              </div>
-            )}
-            {rows.length ? (
-              <div>
-                <SectionHead title={l("Market by market", "سوق بسوق")} lead={l("The bar shows how many tested indicators say buy and how many say sell right now.", "الخط بيورجيك كم مؤشر مختبر عم يقول شراء وكم واحد بيع هلق.")} />
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{rows.map((m) => <MarketCard key={m.symbol} m={m} note={b?.markets[m.symbol]} onAlert={() => setAlert(m)} />)}</div>
-              </div>
-            ) : (
-              !b && <Empty title={l("The first market view is being prepared", "أول قراءة للسوق عم تتجهّز")} text={l("Come back in a few minutes.", "ارجع بعد كم دقيقة.")} />
-            )}
-          </>
-        )}
-        <p className="text-xs leading-relaxed text-mute/80">{t(l("General information, not personal investment advice.", "معلومات عامة، مو نصيحة استثمارية شخصية."))}</p>
-        <Risk />
-      </section>
+    <section id="view" className="wrap mt-16 scroll-mt-20 space-y-10">
+      {!data ? (
+        failed ? <Empty title={LOAD_FAILED} /> : <Loading />
+      ) : rows.length > 0 ? (
+        <>
+          <div>
+            <SectionHead title={l("Market view", "فهم السوق")} lead={l("Every number here comes from real prices and the indicators we tested on them.", "كل رقم هون من أسعار حقيقية ومن المؤشرات اللي اختبرناها عليها.")} />
+            <Observatory rows={rows} updatedAt={data.updatedAt} onPick={pick} />
+          </div>
+          <div>
+            <SectionHead title={l("Market by market", "سوق بسوق")} lead={l("The bar shows how many tested indicators say buy and how many say sell right now.", "الخط بيورجيك كم مؤشر مختبر عم يقول شراء وكم واحد بيع هلق.")} />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favFirst(rows, (m) => favorites.includes(`market:${m.symbol}`)).map((m) => <MarketCard key={m.symbol} m={m} note={b?.markets[m.symbol]} onAlert={() => setAlert(m)} />)}</div>
+          </div>
+        </>
+      ) : (
+        !b && <Empty title={l("The first market view is being prepared", "أول قراءة للسوق عم تتجهّز")} text={l("Come back in a few minutes.", "ارجع بعد كم دقيقة.")} />
+      )}
       {alert && <AlertDialog symbol={alert.symbol} last={alert.last} onClose={() => setAlert(null)} />}
-    </>
+    </section>
   );
 }

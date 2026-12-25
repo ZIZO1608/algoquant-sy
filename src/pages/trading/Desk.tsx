@@ -5,11 +5,13 @@ import { Fav } from "../../components/Fav";
 import { SearchBar } from "../../components/Search";
 import { PageHero } from "../../components/ui";
 import { INDICATORS, TF_LABEL, type Tf } from "../../content/indicators";
+import { IndicatorIcon } from "../../components/IndicatorIcon";
+import { useAccount } from "../../lib/account";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { clearDesk, linkPush, loadDesk, readInbox, removeAlert, useDesk, type Alert } from "../../lib/my";
 import { setSound, useSound } from "../../lib/sound";
-import { AlertDialog, Dialog, fmtPx, fmtWhen, Loading, marketName, pct, Side, tone, useApi } from "./bits";
+import { AlertDialog, Dialog, fmtPx, fmtWhen, Loading, marketName, pct, Side, sideText, tone, useApi } from "./bits";
 import type { Opportunities } from "./Opportunities";
 
 function Block({ title, icon: Icon, action, children }: { title: L; icon: LucideIcon; action?: ReactNode; children: ReactNode }) {
@@ -33,6 +35,7 @@ export default function DeskPage() {
   const { bots, indicators, features } = useConfig();
   const { data: ins } = useApi<{ markets: { symbol: string; last: number; d1: number | null }[] }>("/api/insights", 60_000);
   const { data: opps } = useApi<Opportunities>("/api/opportunities", 60_000);
+  const guest = useAccount()?.signedIn === false;
   const [adding, setAdding] = useState(false);
   const [wiping, setWiping] = useState(false);
   const sound = useSound();
@@ -54,7 +57,7 @@ export default function DeskPage() {
     .map((id) => {
       const built = INDICATORS.find((i) => i.id === id);
       const added = indicators.find((i) => `c${i.id}` === id);
-      return built ? { id, name: t(built.name), to: `/indicators#ind-${id}` } : added ? { id, name: name(added), to: "/indicators#catalog" } : null;
+      return built ? { id, art: built.id, name: t(built.name), to: `/indicators#ind-${id}` } : added ? { id, art: null, name: name(added), to: "/indicators#catalog" } : null;
     })
     .filter((x) => x !== null);
   const favBots = bots.filter((b) => of("bot").includes(String(b.id)));
@@ -64,7 +67,7 @@ export default function DeskPage() {
     a.kind === "price" ? (
       <>{a.spec.dir === "above" ? t(l("goes above", "يصير أعلى من")) : t(l("goes below", "يصير أدنى من"))} <bdi dir="ltr" className="num text-white">{fmtPx(a.spec.price ?? 0)}</bdi></>
     ) : a.kind === "signal" ? (
-      <><bdi dir="ltr" className="text-white">{a.spec.label}</bdi> ({t(TF_LABEL[a.spec.tf as Tf])}) {t(l("changes its signal", "يغيّر إشارته"))}</>
+      <><bdi dir="ltr" className="text-white">{a.spec.label}</bdi> ({t(TF_LABEL[a.spec.tf as Tf])}) {t(sideText(a.spec.side))}</>
     ) : (
       t(l("a new opportunity appears", "تنزل فرصة جديدة"))
     );
@@ -72,8 +75,15 @@ export default function DeskPage() {
 
   return (
     <>
-      <PageHero title={l("My desk", "مساحتي")} lead={l("Your favourites, alerts and messages in one place. Saved without an account, on this browser.", "مفضلتك وتنبيهاتك ورسائلك بمكان واحد. محفوظة بدون حساب، على هالمتصفح.")} />
+      <PageHero title={l("My desk", "مساحتي")} lead={l("Your favourites, alerts and messages in one place. Saved in your account, on every device.", "مفضلتك وتنبيهاتك ورسائلك بمكان واحد. محفوظة بحسابك، على كل أجهزتك.")} />
       <div className="wrap">
+        {guest && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[14px] border border-aq/40 bg-aq/10 p-4 sm:p-5">
+            <p className="min-w-0 flex-1 basis-60 text-sm leading-relaxed">{desk.favorites.length + desk.alerts.length > 0 ? t(l("What you saved here moves into your account when you make one or sign in.", "اللي حفظته هون بينتقل لحسابك لما تعمل حساب أو تسجّل دخول.")) : t(l("Favourites and alerts need a free account.", "المفضلة والتنبيهات بدها حساب مجاني."))}</p>
+            <Link to="/account?next=/my" className="btn-primary px-4 text-sm">{t(l("Make a free account", "اعمل حساب مجاني"))}</Link>
+            <Link to="/account?in=1&next=/my" className="btn-ghost px-4 text-sm">{t(l("Sign in", "تسجيل دخول"))}</Link>
+          </div>
+        )}
         {!desk.ready ? (
           <Loading />
         ) : (
@@ -106,7 +116,7 @@ export default function DeskPage() {
                     </li>
                   ))}
                   {favInd.map((i) => (
-                    <li key={i.id} className={row}><FlaskConical size={17} className="text-mute" aria-hidden /><Link to={i.to} className="min-w-0 flex-1 truncate py-3 font-semibold hover:text-aq-light">{i.name}</Link><Fav kind="indicator" id={i.id} name={i.name} /></li>
+                    <li key={i.id} className={row}>{i.art ? <IndicatorIcon id={i.art} size={30} /> : <FlaskConical size={17} className="text-mute" aria-hidden />}<Link to={i.to} className="min-w-0 flex-1 truncate py-3 font-semibold hover:text-aq-light">{i.name}</Link><Fav kind="indicator" id={i.id} name={i.name} /></li>
                   ))}
                   {favBots.map((b) => (
                     <li key={b.id} className={row}><Bot size={17} className="text-mute" aria-hidden /><Link to={`/bots#bot-${b.id}`} className="min-w-0 flex-1 truncate py-3 font-semibold hover:text-aq-light">{b.name}</Link><Fav kind="bot" id={b.id} name={b.name} /></li>

@@ -6,13 +6,14 @@ import { Logo } from "../../components/ui";
 import { Activity } from "./Activity";
 import { Bots } from "./Bots";
 import { Chats } from "./Chats";
+import { Customers } from "./Customers";
 import { Email } from "./Email";
 import { Instagram } from "./Instagram";
 import { ToastProvider, useToast } from "./kit";
 import { Leads } from "./Leads";
 import { api, send, UNAUTHORIZED, type Json } from "./lib";
 import { Catalog, MarketView, Opportunities } from "./Market";
-import { isTab, TABS, type Go, type TabId } from "./nav";
+import { isTab, RoleProvider, SITE_NAME, TABS, tabsFor, useRole, type Go, type Role, type TabId } from "./nav";
 import { InboxList, Notifications } from "./Notifications";
 import { Overview } from "./Overview";
 import { Prices } from "./Prices";
@@ -23,7 +24,7 @@ import { Submissions } from "./Submissions";
 // the tour engine and its text load only after sign-in, in their own chunk
 const AdminTour = lazy(() => import("../../tour/AdminTour"));
 
-function Login({ onDone }: { onDone: () => void }) {
+function Login({ onDone }: { onDone: (role: Role) => void }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -35,9 +36,10 @@ function Login({ onDone }: { onDone: () => void }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: new FormData(e.currentTarget).get("password") }),
     }).catch(() => null);
+    const out = await res?.json().catch(() => ({}));
     setBusy(false);
-    if (res?.ok) onDone();
-    else setErr((await res?.json().catch(() => ({})))?.error || "Login failed");
+    if (res?.ok) onDone(out?.role ?? "owner");
+    else setErr(out?.error || "Login failed");
   };
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden p-5" dir="ltr">
@@ -51,7 +53,7 @@ function Login({ onDone }: { onDone: () => void }) {
       >
         <Logo />
         <h1 className="mt-6 text-2xl font-extrabold">Admin sign in</h1>
-        <p className="mt-1 text-sm text-mute">Manage leads, content and notifications for every AlgoQuant site.</p>
+        <p className="mt-1 text-sm text-mute">Use your own password. It opens the site you manage.</p>
         <div className="relative mt-6">
           <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
           <input name="password" type="password" required autoFocus autoComplete="current-password" className="input ps-10" placeholder="Password" />
@@ -130,9 +132,19 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
   );
 }
 
+/** The public site this admin manages, also when the admin is open on the other site's address. */
+function siteHref(site: "trading" | "ai") {
+  const { hostname, protocol } = window.location;
+  return /^(localhost|127\.)/.test(hostname) ? `/?site=${site}` : `${protocol}//${site}.${hostname.replace(/^(ai|trading|www)\./, "")}`;
+}
+
 function AdminApp() {
   const [params, setParams] = useSearchParams();
-  const tab: TabId = isTab(params.get("tab")) ? (params.get("tab") as TabId) : "overview";
+  const role = useRole();
+  const tabs = tabsFor(role);
+  const asked = params.get("tab");
+  // a link to a page of the other site opens the overview
+  const tab: TabId = isTab(asked) && tabs.some((t) => t.id === asked) ? asked : "overview";
   const [summary, setSummary] = useState({ newLeads: 0, unread: 0, newSubmissions: 0, igWaiting: 0 });
   const [drawer, setDrawer] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -192,8 +204,8 @@ function AdminApp() {
     window.dispatchEvent(new Event(UNAUTHORIZED));
   };
 
-  const current = TABS.find((t) => t.id === tab)!;
-  const groups = [...new Set(TABS.map((t) => t.group))];
+  const current = tabs.find((t) => t.id === tab)!;
+  const groups = [...new Set(tabs.map((t) => t.group))];
   const badge = (id: TabId) => (id === "leads" ? summary.newLeads : id === "submissions" ? summary.newSubmissions : id === "notifications" ? summary.unread : id === "instagram" ? summary.igWaiting : 0);
 
   const nav = (
@@ -202,7 +214,7 @@ function AdminApp() {
         <div key={g}>
           <p className="mb-1.5 px-3 text-[12px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-mute">{g}</p>
           <div className="space-y-0.5">
-            {TABS.filter((t) => t.group === g).map((t) => {
+            {tabs.filter((t) => t.group === g).map((t) => {
               const Icon = t.icon;
               const on = tab === t.id;
               const n = badge(t.id);
@@ -228,7 +240,7 @@ function AdminApp() {
 
   const sidebarFooter = (
     <div className="space-y-1 border-t border-ink-line/70 pt-4 [@media(max-height:860px)]:pt-2">
-      <a href="/" target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+      <a href={role === "owner" ? "/" : siteHref(role)} target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
         <ExternalLink size={17} /> View site
       </a>
       <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
@@ -243,7 +255,7 @@ function AdminApp() {
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col gap-6 [@media(max-height:860px)]:gap-4 border-e border-ink-line bg-ink-2/50 p-4 lg:flex">
         <div className="px-2 pt-1">
           <Logo size={30} />
-          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-mute">Admin · all sites</p>
+          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-mute">Admin · {role === "owner" ? "all sites" : SITE_NAME[role]}</p>
         </div>
         {nav}
         {sidebarFooter}
@@ -315,6 +327,7 @@ function AdminApp() {
         {tab === "market" && <MarketView go={go} />}
         {tab === "catalog" && <Catalog />}
         {tab === "bots" && <Bots />}
+        {tab === "customers" && <Customers />}
         {tab === "services" && <Services />}
         {tab === "prices" && <Prices />}
         {tab === "email" && <Email leadId={params.get("lead") ?? undefined} />}
@@ -323,26 +336,37 @@ function AdminApp() {
         {tab === "activity" && <Activity />}
       </main>
       <Suspense fallback={null}>
-        <AdminTour />
+        <AdminTour role={role} />
       </Suspense>
     </div>
   );
 }
 
 export default function Admin() {
-  const [authed, setAuthed] = useState<boolean | null>(null);
+  /** null: still asking the server. false: signed out. */
+  const [role, setRole] = useState<Role | false | null>(null);
 
   useEffect(() => {
     document.documentElement.dir = "ltr";
     document.documentElement.lang = "en";
-    api("/me")
-      .then(() => setAuthed(true))
-      .catch(() => setAuthed(false));
-    const out = () => setAuthed(false);
+    api<{ role: Role }>("/me")
+      .then((r) => setRole(r.role))
+      .catch(() => setRole(false));
+    const out = () => setRole(false);
     window.addEventListener(UNAUTHORIZED, out);
     return () => window.removeEventListener(UNAUTHORIZED, out);
   }, []);
 
-  if (authed === null) return <div className="min-h-dvh bg-ink" />;
-  return <ToastProvider>{authed ? <AdminApp /> : <Login onDone={() => setAuthed(true)} />}</ToastProvider>;
+  if (role === null) return <div className="min-h-dvh bg-ink" />;
+  return (
+    <ToastProvider>
+      {role ? (
+        <RoleProvider value={role}>
+          <AdminApp />
+        </RoleProvider>
+      ) : (
+        <Login onDone={setRole} />
+      )}
+    </ToastProvider>
+  );
 }

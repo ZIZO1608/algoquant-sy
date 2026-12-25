@@ -4,7 +4,7 @@ import { l, type L } from "../lib/i18n";
 // when a feature starts or stops storing something, change it here too.
 // A working draft in plain language. Have a lawyer in the governing country read it.
 // Changing the meaning of the terms: update LEGAL_UPDATED here and TERMS_VERSION in server/submissions.mjs.
-export const LEGAL_UPDATED = "2026-12-20";
+export const LEGAL_UPDATED = "2026-12-25";
 export type LegalSection = { h: L; p: L[] };
 type Who = { entity: string; law: string; email: string };
 
@@ -43,6 +43,8 @@ export function termsSections({ entity, law, email }: Who): LegalSection[] {
       h: l("5. Bots and downloads", "5. البوتات والتنزيلات"),
       p: [
         l("A bot is licensed to you for your own use. Don't resell, share, decompile or republish it without written permission from its owner.", "يُرخَّص لك البوت لاستخدامك الشخصي. لا تُعِد بيعه أو مشاركته أو تفكيك شيفرته أو نشره دون إذن خطي من مالكه."),
+        l("Some bots are locked: they open trades only on an account at Orbex, or at another broker we name on the bot's page, and only on the MetaTrader account numbers you add under your account here. To check this, the bot contacts our website every few hours while it runs. Don't try to remove or get around the lock.", "بعض البوتات مقفلة: لا تفتح صفقات إلا على حساب لدى Orbex أو لدى وسيط آخر نذكره في صفحة البوت، وعلى أرقام حسابات MetaTrader التي تضيفها في حسابك هنا فقط. وللتحقق من ذلك يتصل البوت بموقعنا كل بضع ساعات أثناء عمله. لا تحاول إزالة هذا القفل أو الالتفاف عليه."),
+        l("Your right to use a bot can have an end date, and we can withdraw it if you break these terms. When it ends, or when our website can't be reached for a day, the bot stops opening new trades. Trades that are already open remain yours to manage.", "قد يكون لحقك في استخدام البوت تاريخ انتهاء، ويمكننا سحبه إذا خالفت هذه الشروط. وعند انتهائه، أو إذا تعذّر الوصول إلى موقعنا لمدة يوم، يتوقف البوت عن فتح صفقات جديدة. أما الصفقات المفتوحة فتبقى إدارتها مسؤوليتك."),
         l("Test every bot on a demo account first. Some bots are made by outside developers, and their page names them.", "جرّب كل بوت على حساب تجريبي أولاً. بعض البوتات من تطوير مطوّرين خارجيين، وتُذكر أسماؤهم في صفحتها."),
       ],
     },
@@ -74,9 +76,16 @@ export function termsSections({ entity, law, email }: Who): LegalSection[] {
       p: [l("The site is offered as it is. As far as the law allows, we are not responsible for trading losses, missed profit, late or wrong data, or services run by others. Nothing here removes responsibility that the law doesn't allow us to remove, such as for fraud.", "يُقدَّم الموقع كما هو. وبالقدر الذي يسمح به القانون، لسنا مسؤولين عن خسائر التداول أو الأرباح الفائتة أو البيانات المتأخرة أو الخاطئة أو الخدمات التي يديرها غيرنا. ولا يُلغي أي بند هنا مسؤولية لا يسمح القانون بإلغائها، مثل المسؤولية عن الاحتيال.")],
     },
     {
-      h: l("11. Changes, law and contact", "11. التعديلات والقانون والتواصل"),
+      h: l("11. Your account", "11. حسابك"),
       p: [
-        l("We may update these terms. The date at the top shows the latest version, and using the site after that means you accept it. Signed agreements don't change.", "قد نحدّث هذه الشروط. ويبيّن التاريخ في الأعلى آخر نسخة، واستخدام الموقع بعدها يعني قبولها. أما الاتفاقيات الموقّعة فلا تتغير."),
+        l("You need an account to get bots, save favourites and set alerts. Browsing the site doesn't need one. Give a real email address that is yours, keep your password private, and tell us if you think someone else is using your account.", "تحتاج إلى حساب للحصول على البوتات وحفظ المفضلة وضبط التنبيهات، ولا تحتاج إليه لتصفح الموقع. استخدم بريداً إلكترونياً حقيقياً يخصك، وحافظ على سرية كلمة مرورك، وأخبرنا إذا ظننت أن شخصاً آخر يستخدم حسابك."),
+        l("You can delete your account at any time on its page. Its favourites, alerts and access to bots end with it. We can block an account that breaks these terms.", "يمكنك حذف حسابك في أي وقت من صفحته، وتنتهي معه المفضلة والتنبيهات وإمكانية استخدام البوتات. ويحق لنا حظر الحساب الذي يخالف هذه الشروط."),
+      ],
+    },
+    {
+      h: l("12. Changes, law and contact", "12. التعديلات والقانون والتواصل"),
+      p: [
+        l("We may update these terms. The date at the top shows the latest version, and using the site after that means you accept it. If you have an account, we ask you to accept the new version there. Signed agreements don't change.", "قد نحدّث هذه الشروط. ويبيّن التاريخ في الأعلى آخر نسخة، واستخدام الموقع بعدها يعني قبولها. وإذا كان لديك حساب فسنطلب منك قبول النسخة الجديدة فيه. أما الاتفاقيات الموقّعة فلا تتغير."),
         ...(law ? [l(`These terms are governed by the laws of ${law}. Rules that protect you as a consumer where you live still apply.`, `تخضع هذه الشروط لقوانين ${law}، مع بقاء القواعد التي تحميك كمستهلك في مكان إقامتك سارية.`)] : []),
         l(`Questions or a complaint: ${email}.`, `للأسئلة أو الشكاوى: ${email}.`),
       ],
@@ -90,7 +99,7 @@ export function privacySections({ entity, email }: Who): LegalSection[] {
     {
       h: l("The short version", "باختصار"),
       p: [
-        l("You can use the site without an account. We don't sell your data. We never ask for or store trading passwords. Visitor statistics that can be linked to you are only collected if you press Accept.", "يمكنك استخدام الموقع دون حساب. لا نبيع بياناتك. ولا نطلب كلمات مرور التداول ولا نخزنها أبداً. ولا نجمع إحصاءات زيارة يمكن ربطها بك إلا إذا ضغطت «موافق»."),
+        l("You can look around the site without an account. You need one only for bots, favourites and alerts. We don't sell your data. We never ask for or store trading passwords. Visitor statistics that can be linked to you are only collected if you press Accept.", "يمكنك تصفح الموقع دون حساب، ولا تحتاج إليه إلا للبوتات والمفضلة والتنبيهات. لا نبيع بياناتك. ولا نطلب كلمات مرور التداول ولا نخزنها أبداً. ولا نجمع إحصاءات زيارة يمكن ربطها بك إلا إذا ضغطت «موافق»."),
         l(`${who} is responsible for the data described here. Contact: ${email}.`, `${who} هي الجهة المسؤولة عن البيانات المذكورة هنا. للتواصل: ${email}.`),
       ],
     },
@@ -98,7 +107,9 @@ export function privacySections({ entity, email }: Who): LegalSection[] {
       h: l("What we store, and why", "ماذا نخزّن ولماذا"),
       p: [
         l("Statistics: pages viewed and language. Only if you accept: a random visitor number, device type, country and the page you came from.", "الإحصاءات: الصفحات التي شوهدت واللغة. وعند موافقتك فقط: رقم زائر عشوائي، ونوع الجهاز، والبلد، والصفحة التي جئت منها."),
-        l("My desk: your favourites, alerts and alert messages, tied to a random cookie and not to your name.", "مساحتي: المفضلة والتنبيهات ورسائلها، مرتبطة بملف كوكيز عشوائي وليس باسمك."),
+        l("Your account: name, email, language, when you joined and last visited, and which version of the terms you accepted, with the time and IP address. Your password is stored only in a scrambled form that we can't read back.", "حسابك: الاسم والبريد الإلكتروني واللغة وتاريخ الانضمام وآخر زيارة، ونسخة الشروط التي قبلتها مع الوقت وعنوان IP. ولا تُخزَّن كلمة مرورك إلا بصيغة مشفّرة لا يمكننا قراءتها."),
+        l("My desk: your favourites, alerts and alert messages, tied to your account. A desk made before accounts existed is tied to a random cookie until you sign in.", "مساحتي: المفضلة والتنبيهات ورسائلها، مرتبطة بحسابك. أما المساحة التي أُنشئت قبل إضافة الحسابات فتبقى مرتبطة بملف كوكيز عشوائي حتى تسجّل الدخول."),
+        l("Your bots: which bots you have, how often you downloaded them, and the MetaTrader account numbers you add. A locked bot sends us the account number, the broker and server name and whether the account is demo, so we can tell it whether it may run. It doesn't send your balance or your trades.", "بوتاتك: البوتات التي لديك وعدد مرات تنزيلها وأرقام حسابات MetaTrader التي تضيفها. ويرسل إلينا البوت المقفل رقم الحساب واسم الوسيط والسيرفر وما إذا كان الحساب تجريبياً، لنخبره هل يُسمح له بالعمل. ولا يرسل رصيدك ولا صفقاتك."),
         l("Notifications: the address your browser gives us for sending them, the language and the topics you follow.", "الإشعارات: العنوان الذي يعطينا إياه متصفحك لإرسالها، واللغة، والمواضيع التي تتابعها."),
         l("Algo chat: your messages and the answers, so the conversation makes sense and we can improve it. Please don't write passwords or card numbers there. To limit misuse, we count questions per IP address for 24 hours.", "محادثة Algo: رسائلك والإجابات، ليبقى للمحادثة سياق ولنتمكن من تحسينها. يُرجى عدم كتابة كلمات مرور أو أرقام بطاقات فيها. ولمنع إساءة الاستخدام نعدّ الأسئلة لكل عنوان IP خلال 24 ساعة."),
         l("Ideas and bots you send: your name, contact details, description, files, our conversation, test results and sales, together with the IP address and time when you accepted the terms.", "الأفكار والبوتات التي ترسلها: اسمك ووسائل تواصلك والوصف والملفات ومحادثتنا ونتائج الاختبار والمبيعات، مع عنوان IP ووقت قبولك الشروط."),
@@ -108,7 +119,7 @@ export function privacySections({ entity, email }: Who): LegalSection[] {
     },
     {
       h: l("Cookies and browser storage", "الكوكيز وتخزين المتصفح"),
-      p: [l("Needed for what you asked for: your desk (aq_p), the free question limit (aq_v), and your language, sound and cookie choices. Statistics use a visitor number only after you accept. TradingView charts are loaded from TradingView, which may set its own cookies.", "ضرورية لما طلبته: مساحتك (aq_p)، وحد الأسئلة المجانية (aq_v)، واختياراتك للغة والصوت والكوكيز. ولا تستخدم الإحصاءات رقم زائر إلا بعد موافقتك. وتُحمَّل شارتات TradingView من TradingView التي قد تضع كوكيز خاصة بها.")],
+      p: [l("Needed for what you asked for: staying signed in (aq_a, up to 60 days), your desk (aq_p), the free question limit (aq_v), and your language, sound and cookie choices. Statistics use a visitor number only after you accept. TradingView charts are loaded from TradingView, which may set its own cookies.", "ضرورية لما طلبته: بقاؤك مسجّل الدخول (aq_a، حتى 60 يوماً)، ومساحتك (aq_p)، وحد الأسئلة المجانية (aq_v)، واختياراتك للغة والصوت والكوكيز. ولا تستخدم الإحصاءات رقم زائر إلا بعد موافقتك. وتُحمَّل شارتات TradingView من TradingView التي قد تضع كوكيز خاصة بها.")],
     },
     {
       h: l("Who else handles data", "من يعالج البيانات غيرنا"),
@@ -120,13 +131,13 @@ export function privacySections({ entity, email }: Who): LegalSection[] {
     {
       h: l("How long we keep it", "مدة الاحتفاظ"),
       p: [
-        l("Statistics: about 13 months. My desk: until you delete it, or 14 months after your last visit. Notifications: until you turn them off.", "الإحصاءات: نحو 13 شهراً. مساحتي: حتى تحذفها، أو 14 شهراً بعد آخر زيارة. الإشعارات: حتى توقفها."),
+        l("Statistics: about 13 months. Your account, its desk and its bots: until you delete the account. A desk without an account: until you delete it, or 14 months after your last visit. Notifications: until you turn them off.", "الإحصاءات: نحو 13 شهراً. حسابك ومساحته وبوتاته: حتى تحذف الحساب. المساحة دون حساب: حتى تحذفها، أو 14 شهراً بعد آخر زيارة. الإشعارات: حتى توقفها."),
         l("Chats, ideas and submitted bots: until they are no longer needed or you ask us to delete them. Signed agreements and sales records: as long as they can matter legally. Backups can hold deleted data for a while longer.", "المحادثات والأفكار والبوتات المرسلة: حتى تنتفي الحاجة إليها أو تطلب حذفها. الاتفاقيات الموقّعة وسجلات المبيعات: ما دامت لها أهمية قانونية. وقد تبقى البيانات المحذوفة في النسخ الاحتياطية فترة إضافية."),
       ],
     },
     {
       h: l("Your choices", "خياراتك"),
-      p: [l(`Delete your desk yourself with one button on the My desk page. To see, correct, copy or delete anything else, or to object to how we use it, write to ${email}. We may ask for something that shows the data is yours.`, `يمكنك حذف مساحتك بنفسك بزر واحد في صفحة «مساحتي». وللاطلاع على أي بيانات أخرى أو تصحيحها أو نسخها أو حذفها أو الاعتراض على استخدامها، راسلنا على ${email}. وقد نطلب ما يثبت أن البيانات لك.`)],
+      p: [l(`Delete your account yourself on the account page, or only your desk with one button on the My desk page. To see, correct, copy or delete anything else, or to object to how we use it, write to ${email}. We may ask for something that shows the data is yours.`, `يمكنك حذف حسابك بنفسك من صفحة الحساب، أو حذف مساحتك فقط بزر واحد في صفحة «مساحتي». وللاطلاع على أي بيانات أخرى أو تصحيحها أو نسخها أو حذفها أو الاعتراض على استخدامها، راسلنا على ${email}. وقد نطلب ما يثبت أن البيانات لك.`)],
     },
     {
       h: l("Security and changes", "الأمان والتعديلات"),

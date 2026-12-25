@@ -97,7 +97,7 @@ export const STATUSES = {
   bot: ["new", "reviewing", "testing", "offer", "signed", "live", "rejected"],
 };
 /** Bump with the date in src/content/legal.ts when the public terms change. */
-export const TERMS_VERSION = "2026-12-20";
+export const TERMS_VERSION = "2026-12-25";
 
 const UPLOADS = join(process.env.DATA_DIR || "./data", "uploads");
 const FILE_TYPES = /\.(ex4|ex5|mq4|mq5|zip|set|pdf)$/i;
@@ -126,7 +126,7 @@ function mailDev(s, subject, text) {
   if (!mailEnabled || !isEmail(s.email)) return;
   const root = process.env.ROOT_DOMAIN || "algoquant-sy.com";
   const ar = s.lang !== "en";
-  sendCustomEmail({
+  sendCustomEmail({ site: "trading",
     recipients: [{ email: s.email, name: s.name }], subject: ar ? subject.ar : subject.en, lang: ar ? "ar" : "en", template: "",
     body: `${ar ? text.ar : text.en}\n\n${ar ? "صفحتك الخاصة (لا تشارك الرابط مع حدا):" : "Your private page (don't share this link):"}\nhttps://trading.${root}/submit/t/${s.token}${ar ? "?lang=ar" : ""}`,
   });
@@ -141,7 +141,7 @@ const copyLink = (s) => `${site()}/api/submissions/${s.token}/agreement`;
 function mailTeam(subject, text, id) {
   const to = teamAddress();
   if (!mailEnabled || !isEmail(to)) return;
-  sendCustomEmail({ recipients: [{ email: to, name: "" }], subject, lang: "en", template: "", body: `${text}\n\n${site()}/admin?tab=submissions&sub=${id}` });
+  sendCustomEmail({ site: "trading", recipients: [{ email: to, name: "" }], subject, lang: "en", template: "", body: `${text}\n\n${site()}/admin?tab=submissions&sub=${id}` });
 }
 
 // emailed codes: submission id -> { code, hash, email, tries, exp }
@@ -264,7 +264,7 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
       writeFileSync(join(UPLOADS, `${id}.bin`), Buffer.from(await file.arrayBuffer()));
     }
     notifyAdmin({
-      type: "submission",
+      type: "submission", site: "trading",
       title: kind === "bot" ? `New bot from a developer: ${s.title}` : `New bot idea: ${s.title}`,
       body: [s.name, s.market, kind === "bot" && s.wants_share != null && `wants ${s.wants_share}%`].filter(Boolean).join(" · "),
       link: `/admin?tab=submissions&sub=${id}`,
@@ -273,7 +273,7 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
       mailDev({ ...s, id }, { en: `We received ${s.title}`, ar: `وصلنا ${s.title}` }, { en: "Thank you. Our team will review your bot, test it and answer you on your private page.", ar: "شكراً إلك. فريقنا رح يراجع البوت ويختبره ويرد عليك بصفحتك الخاصة." });
     else if (mailEnabled && isEmail(s.email)) {
       const ar = s.lang !== "en";
-      sendCustomEmail({
+      sendCustomEmail({ site: "trading",
         recipients: [{ email: s.email, name: s.name }], lang: ar ? "ar" : "en", template: "",
         subject: ar ? `وصلتنا فكرتك: ${s.title}` : `We got your idea: ${s.title}`,
         body: ar
@@ -310,7 +310,7 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
     const text = clean((await json(c)).text, 3000);
     if (!text) return c.json({ error: "missing" }, 400);
     say(s.id, "dev", text);
-    notifyAdmin({ type: "submission", title: `${s.name} wrote about ${s.title}`, body: text.slice(0, 140), link: `/admin?tab=submissions&sub=${s.id}` });
+    notifyAdmin({ type: "submission", site: "trading", title: `${s.name} wrote about ${s.title}`, body: text.slice(0, 140), link: `/admin?tab=submissions&sub=${s.id}` });
     mailTeam(`${s.name} wrote about ${s.title}`, text, s.id);
     return c.json(portalView(s, langQ(c)));
   });
@@ -325,7 +325,7 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
     const code = String(randomInt(0, 1e6)).padStart(6, "0");
     codes.set(s.id, { code, email: s.email, tries: 0, exp: Date.now() + 15 * 60_000 });
     const ar = draft.lang === "ar";
-    sendCustomEmail({
+    sendCustomEmail({ site: "trading",
       recipients: [{ email: s.email, name: s.name }], lang: draft.lang, template: "",
       subject: ar ? `رمز التوقيع: ${code}` : `Your signing code: ${code}`,
       body: ar ? `رمز توقيع اتفاقية ${s.title}: ${code}\n\nصالح 15 دقيقة. إذا ما طلبته، تجاهل هالرسالة.` : `Code to sign the agreement for ${s.title}: ${code}\n\nIt works for 15 minutes. If you didn't ask for it, ignore this email.`,
@@ -376,7 +376,7 @@ export function addSubmissionRoutes(app, { limited, ipOf, clean }) {
     })();
     if (!done) return c.json({ error: "not_ready" }, 409);
     codes.delete(s.id);
-    notifyAdmin({ type: "submission", title: `${name} signed the agreement for ${s.title}`, body: `Developer share ${s.offer_share}%. Add your signature to complete it.`, link: `/admin?tab=submissions&sub=${s.id}` });
+    notifyAdmin({ type: "submission", site: "trading", title: `${name} signed the agreement for ${s.title}`, body: `Developer share ${s.offer_share}%. Add your signature to complete it.`, link: `/admin?tab=submissions&sub=${s.id}` });
     mailTeam(`${name} signed the agreement for ${s.title}`, `Developer share: ${s.offer_share}%. Add AlgoQuant's signature in the admin to complete it.`, s.id);
     mailDev(s, { en: `You signed the agreement for ${s.title}`, ar: `وقّعت اتفاقية ${s.title}` }, {
       en: `Thank you. We received your signature. Your copy of the agreement:\n${copyLink(s)}\n\nWe'll email you again once AlgoQuant has signed too.`,

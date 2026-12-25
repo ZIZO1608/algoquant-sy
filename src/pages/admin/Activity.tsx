@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Empty, Panel, Skeleton, useAction } from "./kit";
 import { ago, api, fmt, type Json } from "./lib";
 
+const WHO: Record<string, string> = { owner: "Owner", trading: "Trading admin", ai: "AI admin" };
 const LABELS: Record<string, string> = {
   login: "Signed in",
   "login.failed": "Failed sign-in attempt",
@@ -31,6 +32,19 @@ const LABELS: Record<string, string> = {
   "push.device_added": "Added alert device",
   "push.device_removed": "Removed alert device",
   "backup.download": "Downloaded backup",
+  "bot.file": "Uploaded bot file",
+  "bot.file_delete": "Deleted bot file",
+  "bot.lock": "Locked bot to Orbex",
+  "bot.unlock": "Took the lock off a bot",
+  "bot.licence_code": "Downloaded a bot's lock code",
+  "grant.add": "Gave a bot",
+  "grant.revoke": "Took a bot back",
+  "grant.reset": "Cleared MetaTrader numbers",
+  "account.block": "Blocked an account",
+  "account.unblock": "Unblocked an account",
+  "account.reset_link": "Made a new-password link",
+  "admin.set": "Set a site admin's password",
+  "admin.remove": "Removed a site admin",
 };
 
 export function Activity() {
@@ -59,6 +73,7 @@ export function Activity() {
                 </div>
                 <div className="shrink-0 text-end text-xs text-mute">
                   <p title={fmt(r.created_at)}>{ago(r.created_at)}</p>
+                  <p>{WHO[r.who] ?? ""}</p>
                   <p className="hidden sm:block" dir="ltr">
                     {r.ip}
                   </p>

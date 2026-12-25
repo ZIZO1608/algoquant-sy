@@ -12,14 +12,17 @@ export function remindStaleLeads() {
   const h = damascusHour();
   if (h >= QUIET.from || h < QUIET.to) return;
   const before = new Date(Date.now() - WAIT_H * 3600_000).toISOString();
-  const rows = db
-    .prepare("SELECT id, name, service FROM leads WHERE status = 'new' AND reminded_at IS NULL AND created_at <= ? ORDER BY id")
-    .all(before);
+  // one alert per site, so each site's admin hears about their own
+  for (const site of ["ai", "trading"])
+    remind(site, db.prepare("SELECT id, name, service FROM leads WHERE site = ? AND status = 'new' AND reminded_at IS NULL AND created_at <= ? ORDER BY id").all(site, before));
+}
+
+function remind(site, rows) {
   if (!rows.length) return;
   const n = rows.length;
   const names = rows.slice(0, 3).map((r) => r.name).join(", ") + (n > 3 ? ` and ${n - 3} more` : "");
   notifyAdmin({
-    type: "stale",
+    type: "stale", site,
     title: n === 1 ? `${rows[0].name} is still waiting for a reply` : `${n} leads are still waiting for a reply`,
     body: n === 1 ? `${rows[0].service || "Quote request"} · came in over a day ago. Reply on WhatsApp in one tap.` : `${names} · over a day old and still marked New.`,
     link: n === 1 ? `/admin?tab=leads&lead=${rows[0].id}` : "/admin?tab=leads&status=new",

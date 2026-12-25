@@ -1,4 +1,4 @@
-import { Gift, KeyRound, Lock, MessageCircle } from "lucide-react";
+import { KeyRound, Lock, MessageCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useConfig } from "../../lib/config";
 import { l, useI18n } from "../../lib/i18n";
@@ -125,33 +125,23 @@ export function LockedLevels({ compact }: { compact?: boolean }) {
   );
 }
 
-/** A slim line over the board: the days left while the trial runs, the way back in once it's over. */
+/** A slim line over the board once the free days are over: the way back in. Nothing shows while the trial runs. */
 export function TrialBar({ className = "mb-5" }: { className?: string }) {
   const { t } = useI18n();
   const a = useAccess();
   const [open, setOpen] = useState(false);
-  if (!a || !a.trial || a.unlocked) return null;
-  const left = a.daysLeft ?? 0;
+  if (!a || !a.trial || a.full) return null;
   return (
-    <div className={`${className} flex flex-col gap-3 rounded-2xl border px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4 ${a.full ? "border-emerald-400/25 bg-emerald-400/[0.06]" : "border-amber-400/30 bg-amber-400/[0.07]"}`}>
+    <div className={`${className} flex flex-col gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.07] px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4`}>
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
-        {a.full ? <Gift size={18} className="shrink-0 text-emerald-300" /> : <Lock size={18} className="shrink-0 text-amber-300" />}
+        <Lock size={18} className="shrink-0 text-amber-300" />
         <span className="leading-relaxed">
-          {a.full ? (
-            <>
-              <b className="text-white">{t(l("Free trial: everything is open.", "تجربة مجانية: كل شي مفتوح."))}</b>{" "}
-              <span className="text-[#c4d4ea]">{left <= 1 ? t(l("Last day.", "آخر يوم.")) : t(l(`${left} days left.`, `باقيلك ${left} أيام.`))}</span>
-            </>
-          ) : (
-            <>
-              <b className="text-white">{t(l("Free trial over.", "خلصت التجربة المجانية."))}</b>{" "}
-              <span className="text-[#c4d4ea]">{t(l("The entry, stop and target are locked.", "الدخول والوقف والهدف صاروا مقفولين."))}</span>
-            </>
-          )}
+          <b className="text-white">{t(l("Free trial over.", "خلصت التجربة المجانية."))}</b>{" "}
+          <span className="text-[#c4d4ea]">{t(l("The entry, stop and target are locked.", "الدخول والوقف والهدف صاروا مقفولين."))}</span>
         </span>
       </span>
       <span className="flex shrink-0 gap-2">
-        {!a.full && <a {...orbexLink("trading", "/trial")} className="btn-primary min-h-[38px] px-3 text-xs">{t(l("Open an Orbex account", "افتح حساب Orbex"))}</a>}
+        <a {...orbexLink("trading", "/trial")} className="btn-primary min-h-[38px] px-3 text-xs">{t(l("Open an Orbex account", "افتح حساب Orbex"))}</a>
         <button type="button" onClick={() => setOpen(true)} className="btn-ghost min-h-[38px] px-3 text-xs"><KeyRound size={14} /> {t(l("I have a code", "عندي كود"))}</button>
       </span>
       {open && <UnlockDialog onClose={() => setOpen(false)} />}

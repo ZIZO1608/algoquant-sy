@@ -13,8 +13,7 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
   trading: {
     "/": l("AlgoQuant Trading · Live markets & MetaTrader bots", "AlgoQuant للتداول · أسواق مباشرة وبوتات MetaTrader"),
     "/indicators": l("Best indicator settings tested: MA, MACD, RSI · AlgoQuant", "أفضل إعدادات المؤشرات مدروسة: الموفينج، الماكدي، RSI · AlgoQuant"),
-    "/opportunities": l("Trading opportunities with reasons, stop & target · AlgoQuant", "فرص التداول مع الأسباب والوقف والهدف · AlgoQuant"),
-    "/insights": l("Market view today: gold, forex, oil & crypto · AlgoQuant", "فهم السوق اليوم: الذهب والعملات والنفط والكريبتو · AlgoQuant"),
+    "/opportunities": l("Trading opportunities & market view today · AlgoQuant", "فرص التداول وفهم السوق اليوم · AlgoQuant"),
     "/submit": l("Suggest a bot or sell your own · AlgoQuant", "اقترح بوت أو بيع البوت تبعك · AlgoQuant"),
     "/terms": l("Terms and conditions · AlgoQuant", "الشروط والأحكام · AlgoQuant"),
     "/privacy": l("Privacy policy · AlgoQuant", "سياسة الخصوصية · AlgoQuant"),
@@ -29,6 +28,8 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
 
 /** Pages that belong to one visitor. They work, but stay out of search engines, the sitemap and the page list. */
 const PRIVATE: Record<string, L> = {
+  "/account": l("My account · AlgoQuant", "حسابي · AlgoQuant"),
+  "/account/reset": l("New password · AlgoQuant", "كلمة مرور جديدة · AlgoQuant"),
   "/my": l("My desk · AlgoQuant", "مساحتي · AlgoQuant"),
   "/connect": l("Connect MetaTrader 5 · AlgoQuant", "اربط MetaTrader 5 · AlgoQuant"),
   "/submit/t": l("My bot · AlgoQuant", "البوت تبعي · AlgoQuant"),

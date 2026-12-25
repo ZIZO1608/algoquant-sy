@@ -193,9 +193,13 @@ function tradingSections(path: string, cfg: SeoConfig, lang: Lang): string {
     return (
       `<section><h2>${esc(lang === "ar" ? "الأسواق اللي منفحصها" : "Markets we check")}</h2><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>` +
       `<section><h2>${esc(lang === "ar" ? "كيف بتطلع الفرصة" : "How an opportunity appears")}</h2><p>${esc(t(studyNote))}</p></section>` +
+      `<section><h2>${esc(lang === "ar" ? "افهم السوق اليوم" : "Understand the market today")}</h2><p>${esc(
+        lang === "ar"
+          ? "العملات والمعادن والنفط والمؤشرات والكريبتو بكلام بسيط، مرتين باليوم. الأرقام من أسعار حقيقية ومؤشرات مختبرة."
+          : "Forex, metals, oil, indices and crypto in plain words, updated twice a day. The numbers come from real prices and tested indicators.",
+      )}</p></section>` +
       risk
     );
-  if (path === "/insights") return `<section><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>${risk}`;
   if (path === "/terms" || path === "/privacy") {
     const who = { entity: cfg.legal?.entity ?? "", law: cfg.legal?.law ?? "", email: cfg.email };
     return `<p>${LEGAL_UPDATED}</p>${(path === "/terms" ? termsSections(who) : privacySections(who)).map((s) => `<section><h2>${esc(t(s.h))}</h2>${s.p.map((p) => `<p>${esc(t(p))}</p>`).join("")}</section>`).join("")}`;

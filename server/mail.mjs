@@ -58,6 +58,16 @@ export function sendLeadEmails(lead) {
   void send({ to: team, replyTo: lead.email ? { name: lead.name, address: lead.email } : undefined, subject: a.subject, html: a.html, text: a.text }, `team alert #${lead.id}`);
 }
 
+/**
+ * Account emails (confirm your address, new password). They carry a link that opens the account, so unlike the
+ * emails below they are not kept in the history the admins can read.
+ */
+export function sendAccountEmail({ to, name, lang, subject, body }) {
+  if (!mailEnabled) return;
+  const m = customEmail({ subject, body, lang, name, whatsapp: getSettings().whatsapp, siteUrl: siteUrlFor("trading") });
+  void send({ to: { name, address: to }, replyTo: teamAddress(), subject: m.subject, html: m.html, text: m.text }, "account email");
+}
+
 // ---------------- emails written in the admin ----------------
 
 export const MAX_RECIPIENTS = 50;
@@ -73,8 +83,8 @@ let queue = Promise.resolve();
 const siteUrlFor = (site) => `https://${site === "trading" ? "trading" : "ai"}.${ROOT}`;
 
 const logEmail = db.prepare(
-  `INSERT INTO emails (to_addr, to_name, subject, body, lang, template, lead_id, status, error, message_id, created_at)
-   VALUES (@to_addr, @to_name, @subject, @body, @lang, @template, @lead_id, @status, @error, @message_id, @created_at)`,
+  `INSERT INTO emails (to_addr, to_name, subject, body, lang, template, lead_id, status, error, message_id, site, created_at)
+   VALUES (@to_addr, @to_name, @subject, @body, @lang, @template, @lead_id, @status, @error, @message_id, @site, @created_at)`,
 );
 const leadById = db.prepare("SELECT id, name, service, site FROM leads WHERE id = ?");
 
@@ -98,6 +108,7 @@ async function deliverOne({ to, name, toName = name, leadId, subject, body, lang
     status: "sent",
     error: "",
     message_id: "",
+    site: site || "",
     created_at: new Date().toISOString(),
   };
   try {
@@ -130,8 +141,9 @@ async function deliverOne({ to, name, toName = name, leadId, subject, body, lang
 /**
  * Validates the list and queues the emails. Returns right away with what was queued and what was skipped;
  * the emails then go out one by one in the background. Returns { error } when nothing can be sent.
+ * `site`: written by that site's admin, so only that site's leads fill in a name or a service.
  */
-export function sendCustomEmail({ recipients, subject, body, lang, template }) {
+export function sendCustomEmail({ recipients, subject, body, lang, template, site = "" }) {
   if (!mailEnabled) return { error: OFF_MESSAGE };
   const skipped = [];
   const seen = new Set();
@@ -147,13 +159,14 @@ export function sendCustomEmail({ recipients, subject, body, lang, template }) {
     seen.add(key);
     const leadId = Number.isInteger(Number(r?.leadId)) && Number(r.leadId) > 0 ? Number(r.leadId) : null;
     // {{service}} and the site come from the saved lead, never from the browser
-    const lead = leadId ? leadById.get(leadId) : null;
+    const found = leadId ? leadById.get(leadId) : null;
+    const lead = found && (!site || found.site === site) ? found : null;
     list.push({
       to: email,
       name: String(r?.name ?? "").replace(/[\r\n<>"]+/g, " ").trim().slice(0, 120) || lead?.name || "",
       leadId: lead ? lead.id : null,
       service: lead?.service || "",
-      site: lead?.site || "ai",
+      site: lead?.site || site || "ai",
     });
   }
   if (!list.length) return { error: "No valid email address to send to.", skipped };
@@ -169,12 +182,12 @@ export function sendCustomEmail({ recipients, subject, body, lang, template }) {
 }
 
 /** Sends one copy to the team inbox with [TEST] in front of the subject, and waits for the result. */
-export async function sendTestEmail({ subject, body, lang, name }) {
+export async function sendTestEmail({ subject, body, lang, name, site = "" }) {
   if (!mailEnabled) return { error: OFF_MESSAGE };
   const to = teamAddress();
   if (!isEmail(to)) return { error: "No team email to send the test to. Set the contact email in Settings." };
   // wait for any send in progress, so the test does not land in the middle of a burst
-  const run = queue.then(() => deliverOne({ to, name: String(name || "").trim().slice(0, 120), toName: "", subject: `[TEST] ${subject}`, body, lang, template: "test" }));
+  const run = queue.then(() => deliverOne({ to, name: String(name || "").trim().slice(0, 120), toName: "", subject: `[TEST] ${subject}`, body, lang, template: "test", site }));
   queue = run.catch(() => {});
   const row = await run;
   return row.status === "sent" ? { ok: true, to } : { error: `Test email failed: ${row.error}`, to };

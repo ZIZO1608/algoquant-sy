@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { TOPICS, topicLabel } from "../../lib/topics";
 import { Field, Modal, Segmented, useAction } from "./kit";
 import { ago, api, num, send, type Json } from "./lib";
+import { SITE_NAME, useRole } from "./nav";
 
 /** A push message for visitors. `topic` empty = everyone on `site`. */
 export type PushMsg = { site: string; topic: string; title_en: string; title_ar: string; body_en: string; body_ar: string; url: string };
@@ -28,6 +29,7 @@ export function useAudience(m: PushMsg) {
 
 /** Title, message, link, who gets it, and a phone preview. Controlled by the parent. */
 export function PushComposer({ m, onChange, lockAudience = false }: { m: PushMsg; onChange: (m: PushMsg) => void; lockAudience?: boolean }) {
+  const role = useRole();
   const [preview, setPreview] = useState<"en" | "ar">("en");
   const set = (k: keyof PushMsg) => (e: { target: { value: string } }) => onChange({ ...m, [k]: e.target.value });
   const siteTopics = m.site === "ai" || m.site === "trading" ? TOPICS[m.site] : [];
@@ -44,6 +46,9 @@ export function PushComposer({ m, onChange, lockAudience = false }: { m: PushMsg
         ) : (
           <div className="flex flex-wrap gap-4">
             <Field label="Send to">
+              {role !== "owner" ? (
+                <p className="py-2 text-sm font-semibold">{SITE_NAME[role]} visitors</p>
+              ) : (
               <Segmented
                 value={m.site}
                 onChange={(v) => onChange({ ...m, site: v, topic: "" })}
@@ -53,6 +58,7 @@ export function PushComposer({ m, onChange, lockAudience = false }: { m: PushMsg
                   { id: "trading", label: "Trading site" },
                 ]}
               />
+              )}
             </Field>
             {siteTopics.length > 0 && (
               <Field label="Only people who follow">

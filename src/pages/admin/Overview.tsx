@@ -3,11 +3,13 @@ import { TOPICS } from "../../lib/topics";
 import { useEffect, useState } from "react";
 import { AreaChart, BarList, Panel, Segmented, Skeleton, StatCard } from "./kit";
 import { ago, api, delta, fillDays, fmtDay, num, statusOf, type Json } from "./lib";
-import type { Go } from "./nav";
+import { SITE_NAME, useRole, type Go } from "./nav";
 
 const pct = (a: number, b: number) => (b > 0 ? `${((a / b) * 100).toFixed(1)}%` : "—");
 
 export function Overview({ go }: { go: Go }) {
+  const role = useRole();
+  const trading = role !== "ai"; // Orbex and practice numbers exist only on the trading site
   const [days, setDays] = useState(30);
   const [s, setS] = useState<Json | null>(null);
   const [err, setErr] = useState("");
@@ -62,8 +64,8 @@ export function Overview({ go }: { go: Go }) {
         <StatCard icon={Users} label="Visitors" value={t.visitors} change={delta(t.visitors, p.visitors)} spark={series.map((d) => d.visitors)} hint="who accepted cookies" />
         <StatCard icon={Inbox} label="Leads" value={t.leads} change={delta(t.leads, p.leads)} spark={leadSeries.map((d) => d.n)} />
         <StatCard icon={MessageSquare} label="Algo chats" value={t.chats} change={delta(t.chats, p.chats)} />
-        <StatCard icon={MousePointerClick} label="Orbex clicks" value={t.orbex_clicks} change={delta(t.orbex_clicks, p.orbex_clicks)} spark={series.map((d) => d.orbex)} />
-        <StatCard icon={TrendingUp} label="Practice trades" value={t.practice_trades} change={delta(t.practice_trades, p.practice_trades)} />
+        {trading && <><StatCard icon={MousePointerClick} label="Orbex clicks" value={t.orbex_clicks} change={delta(t.orbex_clicks, p.orbex_clicks)} spark={series.map((d) => d.orbex)} />
+        <StatCard icon={TrendingUp} label="Practice trades" value={t.practice_trades} change={delta(t.practice_trades, p.practice_trades)} /></>}
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
@@ -80,8 +82,12 @@ export function Overview({ go }: { go: Go }) {
           <ul className="space-y-4">
             {[
               { label: "Visitor → lead", value: pct(t.leads, t.visitors), sub: `${num(t.leads)} leads from ${num(t.visitors)} visitors` },
-              { label: "Visitor → Orbex click", value: pct(t.orbex_clicks, t.visitors), sub: `${num(t.orbex_clicks)} clicks` },
-              { label: "Practice → Orbex click", value: pct(t.orbex_clicks, t.practice_trades), sub: `${num(t.practice_trades)} practice trades` },
+              ...(trading
+                ? [
+                    { label: "Visitor → Orbex click", value: pct(t.orbex_clicks, t.visitors), sub: `${num(t.orbex_clicks)} clicks` },
+                    { label: "Practice → Orbex click", value: pct(t.orbex_clicks, t.practice_trades), sub: `${num(t.practice_trades)} practice trades` },
+                  ]
+                : []),
               { label: "Leads won (all time)", value: pct(statusCount("won"), (s.leadsByStatus as Json[]).reduce((a, r) => a + r.n, 0)), sub: `${statusCount("won")} won · ${statusCount("lost")} lost` },
             ].map((r) => (
               <li key={r.label} className="flex items-center justify-between gap-3">
@@ -146,10 +152,12 @@ export function Overview({ go }: { go: Go }) {
         </Panel>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-        <Panel title="Sites">
-          <BarList rows={(s.bySite as Json[]).map((r) => ({ label: r.site === "trading" ? "Trading" : r.site === "ai" ? "AI" : r.site, value: r.n }))} />
-        </Panel>
+      <div className={`grid gap-5 md:grid-cols-2 ${role === "owner" ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+        {role === "owner" && (
+          <Panel title="Sites">
+            <BarList rows={(s.bySite as Json[]).map((r) => ({ label: r.site === "trading" ? "Trading" : r.site === "ai" ? "AI" : r.site, value: r.n }))} />
+          </Panel>
+        )}
         <Panel title="Referrers">
           <BarList rows={(s.referrers as Json[]).map((r) => { let h = r.ref; try { h = new URL(r.ref).hostname; } catch { /* keep raw */ } return { label: h, value: r.n }; })} />
         </Panel>
@@ -175,12 +183,13 @@ export function Overview({ go }: { go: Go }) {
   );
 }
 
-const SITE_LABEL: Record<string, string> = { ai: "AI site", trading: "Trading site" };
+const SITE_LABEL: Record<string, string> = SITE_NAME;
 
 /** Who gets push notifications, what they follow, and how the latest ones did. */
 function PushCard({ s, go }: { s: Json; go: Go }) {
   const bySite = (site: string) => (s.pushBySite as Json[]).find((r) => r.site === site)?.n ?? 0;
   const sent = s.recentBroadcasts as Json[];
+  const role = useRole();
   return (
     <Panel
       title="Push notifications"
@@ -198,7 +207,7 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
             <span className="text-sm text-mute">subscribers</span>
           </p>
           <div className="mt-4 space-y-4">
-            {(["trading", "ai"] as const).map((site) => (
+            {(role === "owner" ? (["trading", "ai"] as const) : [role]).map((site) => (
               <div key={site}>
                 <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-mute">
                   {SITE_LABEL[site]} · {num(bySite(site))}

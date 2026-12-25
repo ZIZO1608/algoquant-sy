@@ -106,13 +106,16 @@ export async function sendToRows(rows, payloadFor) {
   return { sent, failed };
 }
 
-/** Adds an item to the admin inbox and pushes it to the admin's devices (unless that alert type is switched off). */
-export function notifyAdmin({ type, title, body = "", link = "/admin" }) {
-  db.prepare("INSERT INTO notifications (type, title, body, link, created_at) VALUES (?, ?, ?, ?, ?)").run(type, title, body, link, now());
+/**
+ * Adds an item to the admin inbox and pushes it to the admins' devices (unless that alert type is switched off).
+ * `site`: "trading" or "ai" also tells that site's own admin; without it only the owner hears.
+ */
+export function notifyAdmin({ type, title, body = "", link = "/admin", site = "" }) {
+  db.prepare("INSERT INTO notifications (type, title, body, link, site, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(type, title, body, link, site, now());
   // keep the inbox from growing forever
   db.prepare("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 1000)").run();
   if (getSettings()[`notify_${type}`] === "0") return;
-  const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin'").all();
+  const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin' AND scope IN ('', ?)").all(site);
   if (!rows.length) return;
   sendToRows(rows, () => ({ title, body, url: link, tag: `aq-${type}` })).catch((e) => console.error("[push] admin alert", e));
 }

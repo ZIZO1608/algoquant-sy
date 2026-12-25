@@ -201,6 +201,21 @@ CREATE TABLE IF NOT EXISTS metal_candles (
 ) WITHOUT ROWID;
 `);
 
+// One admin per site (server/admins.mjs): which site each of these belongs to. '' is the owner's.
+const hasColumn = (table, name) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === name);
+addColumn("audit_log", "who", "who TEXT NOT NULL DEFAULT ''");
+addColumn("push_subs", "scope", "scope TEXT NOT NULL DEFAULT ''");
+if (!hasColumn("notifications", "site")) {
+  addColumn("notifications", "site", "site TEXT NOT NULL DEFAULT ''");
+  // alerts from before the split that clearly belong to one site; the rest stay with the owner
+  db.exec("UPDATE notifications SET site = 'trading' WHERE type IN ('submission', 'opportunity', 'brief')");
+  db.exec("UPDATE notifications SET site = 'ai' WHERE type = 'instagram'");
+}
+if (!hasColumn("emails", "site")) {
+  addColumn("emails", "site", "site TEXT NOT NULL DEFAULT ''");
+  db.exec("UPDATE emails SET site = COALESCE((SELECT site FROM leads WHERE leads.id = emails.lead_id), '')");
+}
+
 // Price slots the website shows. Empty value = "Contact us" on the site.
 const PRICE_KEYS = [
   "agent_dine", "agent_stay", "agent_route", "agent_care", "agent_retail", "agent_persona",

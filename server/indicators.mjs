@@ -11,6 +11,7 @@
 // switching period or timeframe never waits for the server.
 
 import { db } from "./db.mjs";
+import { ema, rsi, signals, sma } from "./indicator-math.mjs";
 import { regimes, regimeNow, REGIMES } from "./regime.mjs";
 
 db.exec(`
@@ -42,6 +43,9 @@ export const INSTRUMENTS = [
   { id: "ETHUSD", y: "ETH-USD", cost: 0.0012 },
 ];
 export const TFS = ["H1", "H4", "D1"];
+/** Shown in the Indicator Lab only: too fast for the hourly signals. Yahoo keeps 60 days of them, so week and month. */
+export const FAST_TFS = ["M5", "M30"];
+const STUDY_TFS = [...FAST_TFS, ...TFS];
 const DAY = 864e5;
 /** Test periods, counted back from the last closed bar. A trade belongs to the period it was opened in. */
 const WINDOWS = { "1W": 7 * DAY, "1M": 30 * DAY, "3M": 91 * DAY, "6M": 182 * DAY, "1Y": 365 * DAY };
@@ -120,176 +124,6 @@ export function toH4(b) {
   }
   if (out.t.length && out.t.at(-1) + block > Date.now()) for (const k of ["t", "o", "h", "l", "c"]) out[k].pop();
   return out;
-}
-
-// ---------- indicator math (NaN until there is enough data) ----------
-
-export function sma(x, n) {
-  const out = new Array(x.length).fill(NaN);
-  let sum = 0;
-  let count = 0;
-  for (let i = 0; i < x.length; i++) {
-    if (Number.isNaN(x[i])) {
-      sum = 0;
-      count = 0;
-      continue;
-    }
-    sum += x[i];
-    count++;
-    if (count > n) sum -= x[i - n];
-    if (count >= n) out[i] = sum / n;
-  }
-  return out;
-}
-
-/** EMA seeded with the average of its first n valid values. */
-function ema(x, n) {
-  const out = new Array(x.length).fill(NaN);
-  const k = 2 / (n + 1);
-  let prev = NaN;
-  let seed = 0;
-  let count = 0;
-  for (let i = 0; i < x.length; i++) {
-    if (Number.isNaN(x[i])) continue;
-    if (Number.isNaN(prev)) {
-      seed += x[i];
-      count++;
-      if (count === n) prev = seed / n;
-      else continue;
-    } else prev = x[i] * k + prev * (1 - k);
-    out[i] = prev;
-  }
-  return out;
-}
-
-/** RSI with Wilder's smoothing. */
-export function rsi(c, n) {
-  const out = new Array(c.length).fill(NaN);
-  let gain = 0;
-  let loss = 0;
-  for (let i = 1; i < c.length; i++) {
-    const d = c[i] - c[i - 1];
-    const g = d > 0 ? d : 0;
-    const l = d < 0 ? -d : 0;
-    if (i <= n) {
-      gain += g / n;
-      loss += l / n;
-      if (i < n) continue;
-    } else {
-      gain = (gain * (n - 1) + g) / n;
-      loss = (loss * (n - 1) + l) / n;
-    }
-    out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
-  }
-  return out;
-}
-
-function stdev(x, n, mean) {
-  const out = new Array(x.length).fill(NaN);
-  for (let i = n - 1; i < x.length; i++) {
-    if (Number.isNaN(mean[i])) continue;
-    let s = 0;
-    for (let j = i - n + 1; j <= i; j++) s += (x[j] - mean[i]) ** 2;
-    out[i] = Math.sqrt(s / n);
-  }
-  return out;
-}
-
-const crossUp = (a, b, i) => a[i - 1] <= b[i - 1] && a[i] > b[i];
-const crossDown = (a, b, i) => a[i - 1] >= b[i - 1] && a[i] < b[i];
-
-/**
- * Signals for one setting: +1 buy, -1 sell, 0 nothing, decided on the close of bar i.
- * @returns {Int8Array}
- */
-export function signals(ind, p, b) {
-  const { h, l, c } = b;
-  const n = c.length;
-  const s = new Int8Array(n);
-  const each = (fn) => {
-    for (let i = 1; i < n; i++) s[i] = fn(i);
-  };
-  switch (ind) {
-    case "sma":
-    case "ema": {
-      const ma = (ind === "sma" ? sma : ema)(c, p[0]);
-      each((i) => (crossUp(c, ma, i) ? 1 : crossDown(c, ma, i) ? -1 : 0));
-      break;
-    }
-    case "cross": {
-      const f = ema(c, p[0]);
-      const sl = ema(c, p[1]);
-      each((i) => (crossUp(f, sl, i) ? 1 : crossDown(f, sl, i) ? -1 : 0));
-      break;
-    }
-    case "macd": {
-      const f = ema(c, p[0]);
-      const sl = ema(c, p[1]);
-      const m = f.map((v, i) => v - sl[i]);
-      const sig = ema(m, p[2]);
-      each((i) => (crossUp(m, sig, i) ? 1 : crossDown(m, sig, i) ? -1 : 0));
-      break;
-    }
-    case "rsi": {
-      const r = rsi(c, p[0]);
-      const [, lo, hi] = p;
-      // back out of oversold: buy; back out of overbought: sell
-      each((i) => (r[i - 1] < lo && r[i] >= lo ? 1 : r[i - 1] > hi && r[i] <= hi ? -1 : 0));
-      break;
-    }
-    case "bb": {
-      const mid = sma(c, p[0]);
-      const sd = stdev(c, p[0], mid);
-      const up = mid.map((v, i) => v + p[1] * sd[i]);
-      const dn = mid.map((v, i) => v - p[1] * sd[i]);
-      // a close back inside the bands after one outside them
-      each((i) => (c[i - 1] < dn[i - 1] && c[i] > dn[i] ? 1 : c[i - 1] > up[i - 1] && c[i] < up[i] ? -1 : 0));
-      break;
-    }
-    case "stoch": {
-      const [kn, dn, sm, lo, hi] = p;
-      const raw = new Array(n).fill(NaN);
-      for (let i = kn - 1; i < n; i++) {
-        let hh = -Infinity;
-        let ll = Infinity;
-        for (let j = i - kn + 1; j <= i; j++) {
-          if (h[j] > hh) hh = h[j];
-          if (l[j] < ll) ll = l[j];
-        }
-        raw[i] = hh === ll ? 50 : ((c[i] - ll) / (hh - ll)) * 100;
-      }
-      const k = sma(raw, sm);
-      const d = sma(k, dn);
-      each((i) => (crossUp(k, d, i) && k[i] < lo ? 1 : crossDown(k, d, i) && k[i] > hi ? -1 : 0));
-      break;
-    }
-    case "fib": {
-      // the swing of the last N bars (before this one): after a move up, buy a bounce off the retracement level;
-      // after a move down, sell a rejection at it
-      const [len, f] = p;
-      for (let i = len; i < n; i++) {
-        let hi = -Infinity;
-        let lo = Infinity;
-        let iHi = 0;
-        let iLo = 0;
-        for (let j = i - len; j < i; j++) {
-          if (h[j] > hi) (hi = h[j]), (iHi = j);
-          if (l[j] < lo) (lo = l[j]), (iLo = j);
-        }
-        const range = hi - lo;
-        if (range <= 0) continue;
-        if (iLo < iHi) {
-          const lvl = hi - f * range;
-          if (l[i] <= lvl && c[i] > lvl) s[i] = 1;
-        } else {
-          const lvl = lo + f * range;
-          if (h[i] >= lvl && c[i] < lvl) s[i] = -1;
-        }
-      }
-      break;
-    }
-  }
-  return s;
 }
 
 // ---------- the test ----------
@@ -403,13 +237,17 @@ const cache = new Map();
 
 async function runOne(inst) {
   const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "730d", HOUR), yahoo(inst.y, "1d", "10y", DAY)]);
+  // a fast chart that can't be fetched keeps its last results and doesn't stop the others
+  const fast = [];
+  for (const [tf, interval, min] of [["M5", "5m", 5], ["M30", "30m", 30]])
+    await yahoo(inst.y, interval, "60d", min * 60_000).then((b) => fast.push([tf, b])).catch((e) => console.error(`[indicators] ${inst.id} ${tf}:`, String(e?.message || e).slice(0, 200)));
   const at = new Date().toISOString();
-  for (const [tf, bars] of [["H1", h1], ["H4", toH4(h1)], ["D1", d1]]) {
+  for (const [tf, bars] of [...fast, ["H1", h1], ["H4", toH4(h1)], ["D1", d1]]) {
     const { summary, trades } = await study(bars, inst.cost);
     save.run(inst.id, tf, JSON.stringify(summary), JSON.stringify(trades), at);
   }
   cache.delete(inst.id);
-  for (const tf of TFS) cache.delete(`${inst.id}:${tf}`);
+  for (const tf of STUDY_TFS) cache.delete(`${inst.id}:${tf}`);
 }
 
 /** Runs the whole study. A market whose data can't be fetched keeps its previous results. */
@@ -451,6 +289,8 @@ export function startIndicatorStudy() {
     // results saved before regimes were added: redo them now, the hourly checks need them
     // (once per start, so a market that can't be fetched doesn't make it run again and again)
     if (!redone && db.prepare(`SELECT 1 FROM indicator_study WHERE summary NOT LIKE '%"regime":%' LIMIT 1`).get()) return (redone = true);
+    // the same once for results from before the 5 and 30 minute charts
+    if (!redone && !db.prepare("SELECT 1 FROM indicator_study WHERE tf = 'M5' LIMIT 1").get()) return (redone = true);
     const lastMs = new Date(last).getTime();
     if (Date.now() - lastMs > DAY + HOUR) return true;
     const today22 = new Date();
@@ -518,7 +358,7 @@ export function addIndicatorRoutes(app, tooMany) {
     const tf = c.req.query("tf");
     const ind = c.req.query("ind");
     const k = Number(c.req.query("k"));
-    if (!known(symbol) || !TFS.includes(tf) || !SETTINGS[ind] || !Number.isInteger(k) || !SETTINGS[ind][k]) return c.json({ error: "bad request" }, 400);
+    if (!known(symbol) || !STUDY_TFS.includes(tf) || !SETTINGS[ind] || !Number.isInteger(k) || !SETTINGS[ind][k]) return c.json({ error: "bad request" }, 400);
     const list = tradesOf(symbol, tf)?.[ind]?.[k];
     if (!list) return c.json({ error: "not ready" }, 503);
     c.header("Cache-Control", "public, max-age=300");
@@ -527,4 +367,4 @@ export function addIndicatorRoutes(app, tooMany) {
 }
 
 export const _test = { signals, backtest, stats, study, toH4, sma, ema, rsi };
-export { REGIMES };
+export { REGIMES, rsi, signals, sma };

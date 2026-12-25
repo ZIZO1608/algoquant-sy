@@ -5,7 +5,7 @@
 // sentence or two about the notes; an answer that isn't usable is left out.
 import { db, getSettings } from "./db.mjs";
 import { INSTRUMENTS } from "./indicators.mjs";
-import { factsOf, opportunitiesView, signalsUpdatedAt } from "./signals.mjs";
+import { factsOf, MODES, opportunitiesView, signalsUpdatedAt } from "./signals.mjs";
 import { openrouterKey } from "./ai.mjs";
 import { notifyAdmin } from "./push.mjs";
 
@@ -159,7 +159,7 @@ export async function writeBrief() {
     const ai = await aiBrief(list, rules, deps);
     const review = getSettings().brief_mode === "review";
     const id = db.prepare("INSERT INTO market_briefs (body, source, status, created_at) VALUES (?, ?, ?, ?)").run(JSON.stringify(ai ?? rules), ai ? "ai" : "rules", review ? "draft" : "published", now()).lastInsertRowid;
-    if (review) notifyAdmin({ type: "brief", title: "Market view ready to read", body: (ai ?? rules).headline.en, link: "/admin?tab=market" });
+    if (review) notifyAdmin({ type: "brief", site: "trading", title: "Market view ready to read", body: (ai ?? rules).headline.en, link: "/admin?tab=market" });
     return { id: Number(id), source: ai ? "ai" : "rules" };
   } finally {
     writing = false;
@@ -184,12 +184,13 @@ export function marketContext() {
   const lines = [];
   if (s.feature_insights !== "0") {
     const { brief, markets } = briefView();
-    if (brief) lines.push(`Today's market view (/insights): ${brief.headline.en}. ${brief.summary.en}`);
+    if (brief) lines.push(`Today's market view (/opportunities#view): ${brief.headline.en}. ${brief.summary.en}`);
     if (markets.length) lines.push(`Markets now (the lean is the bigger trend plus tested signals, not today's move): ${markets.map((m) => `${m.symbol} ${(m.d1 ?? 0) < 0 ? "fell" : "rose"} ${signed(m.d1 ?? 0)} in 24h, leans ${m.leaning}`).join("; ")}`);
   }
   if (s.feature_opportunities !== "0") {
-    const open = opportunitiesView().open.slice(0, 12);
-    lines.push(`Open opportunities (/opportunities): ${open.length ? open.map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`).join("; ") + " (the entry, stop and target are on the page: never give them in the chat)" : "none right now"}`);
+    const open = opportunitiesView().open;
+    const style = (o) => (MODES.day.includes(o.tf) ? "day" : "swing");
+    lines.push(`Open opportunities (/opportunities): ${open.length ? open.map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}, style ${style(o)}, card /opportunities?mode=${style(o)}#o${o.id}`).join("; ") + " (the entry, stop and target are on the page: never give them in the chat)" : "none right now"}`);
   }
   return lines.join("\n");
 }

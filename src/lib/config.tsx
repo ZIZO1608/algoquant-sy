@@ -18,6 +18,10 @@ export type Bot = {
   price: string;
   /** sold by message; its file link is never public */
   paid: boolean;
+  /** its files are here: it is got with an account */
+  hosted: boolean;
+  /** it only runs on Orbex, for the person who got it */
+  locked: boolean;
   created_at: string;
 };
 /** A service added from the admin. Its price is in `prices` under svc_<id>. */

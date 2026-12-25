@@ -1,0 +1,109 @@
+// "Find the best numbers": GET /api/optimize/:symbol. Downloads the market's real price history (kept for an hour),
+// runs the search in a worker thread (server/optimizer.mjs) and keeps each answer until new prices come.
+import { Worker } from "node:worker_threads";
+import { INSTRUMENTS, TFS, toH4, yahoo } from "./indicators.mjs";
+import { EXITS, GRID, LIMITS, SOURCES, validExit, validParams, VOLS } from "./optimizer.mjs";
+
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+
+// ---------- price history ----------
+/** `${symbol}:${tf}` -> { at, bars } */
+const history = new Map();
+const loading = new Map();
+async function barsOf(inst, tf) {
+  const src = tf === "D1" ? "D1" : "H1";
+  const key = `${inst.id}:${src}`;
+  const had = history.get(key);
+  if (!had || Date.now() - had.at > HOUR) {
+    if (!loading.has(key))
+      loading.set(
+        key,
+        (src === "D1" ? yahoo(inst.y, "1d", "10y", DAY) : yahoo(inst.y, "1h", "730d", HOUR))
+          .then((bars) => history.set(key, { at: Date.now(), bars }))
+          .finally(() => loading.delete(key)),
+      );
+    // an hour-old history is better than none when the price source is down
+    await loading.get(key).catch((e) => {
+      if (!had) throw e;
+    });
+  }
+  const got = history.get(key);
+  return { at: got.at, bars: tf === "H4" ? toH4(got.bars) : got.bars };
+}
+
+// ---------- the worker threads ----------
+const MAX_RUNNING = 2;
+const MAX_WAITING = 12;
+const LIMIT_MS = 60_000;
+let active = 0;
+const waiting = [];
+const next = () => {
+  if (active >= MAX_RUNNING || !waiting.length) return;
+  active++;
+  waiting.shift()();
+};
+function run(bars, job) {
+  if (waiting.length >= MAX_WAITING) return Promise.reject(new Error("busy"));
+  return new Promise((resolve, reject) => {
+    waiting.push(() => {
+      const w = new Worker(new URL("./optimize-worker.mjs", import.meta.url), { workerData: { bars, job } });
+      const timer = setTimeout(() => w.terminate(), LIMIT_MS);
+      w.once("message", resolve);
+      w.once("error", reject);
+      w.once("exit", () => {
+        clearTimeout(timer);
+        reject(new Error("stopped")); // does nothing after a result
+        active--;
+        next();
+      });
+    });
+    next();
+  });
+}
+
+// ---------- answers ----------
+const KEEP = 400;
+/** key -> promise of the answer; the same question asked twice at once runs once */
+const answers = new Map();
+function answer(key, make) {
+  if (!answers.has(key)) {
+    const p = make();
+    answers.set(key, p);
+    p.catch(() => answers.delete(key));
+    if (answers.size > KEEP) answers.delete(answers.keys().next().value);
+  }
+  return answers.get(key);
+}
+
+const numbers = (v) => (v ? String(v).split(",").slice(0, 8).map(Number) : []);
+
+/**
+ * GET /api/optimize/:symbol?tf=H1&ind=rsi&exit=signal|days|sltp&vol=any|calm|normal|high&src=close|average
+ * With p=14,30,70 (and x=5 days, or x=1.5,3 for stop and target in ATR) it tests those numbers instead of searching.
+ */
+export function addOptimizeRoutes(app, { limited, ipOf }) {
+  app.get("/api/optimize/:symbol", async (c) => {
+    if (limited(`optimize:${ipOf(c)}`, 30, 60_000)) return c.json({ error: "slow_down" }, 429);
+    const inst = INSTRUMENTS.find((i) => i.id === c.req.param("symbol").toUpperCase());
+    const q = c.req.query();
+    const job = { tf: q.tf || "H1", ind: q.ind || "", exit: q.exit || "signal", vol: q.vol || "any", src: q.src || "close" };
+    if (!inst || !TFS.includes(job.tf) || !Object.hasOwn(GRID, job.ind) || !Object.hasOwn(EXITS, job.exit) || !VOLS.includes(job.vol) || !SOURCES.includes(job.src)) return c.json({ error: "bad_request" }, 400);
+    if (q.p) {
+      job.p = numbers(q.p);
+      job.x = numbers(q.x);
+      if (!validParams(job.ind, job.p) || !validExit(job.exit, job.x)) return c.json({ error: "numbers", limits: LIMITS[job.ind] }, 400);
+    }
+    try {
+      const { at, bars } = await barsOf(inst, job.tf);
+      const key = JSON.stringify([inst.id, at, job]);
+      const res = await answer(key, () => run(bars, { ...job, cost: inst.cost }));
+      c.header("Cache-Control", "public, max-age=300");
+      return c.json({ symbol: inst.id, ...job, cost: inst.cost, ...res });
+    } catch (e) {
+      const busy = e?.message === "busy";
+      if (!busy) console.error(`[optimize] ${inst.id} ${job.tf} ${job.ind}:`, String(e?.message || e).slice(0, 200));
+      return c.json({ error: busy ? "busy" : "no_prices" }, 503);
+    }
+  });
+}

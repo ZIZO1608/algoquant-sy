@@ -6,9 +6,11 @@ import { PageHero, SectionHead } from "../../components/ui";
 import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { favFirst, useDesk } from "../../lib/my";
 import { play } from "../../lib/sound";
 import { orbexLink, track } from "../../lib/track";
 import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, Side, tone, useApi } from "./bits";
+import { Brief, MarketView, type Insights } from "./Insights";
 import { hasLevels, LockedLevels, TrialBar, type WithLevels } from "./Access";
 import { CheckList, MarketBoard, MODE_NAME, MODE_TFS, SizeButton, type Checks, type Mode } from "./Board";
 
@@ -184,7 +186,11 @@ function Accept({ o, onClose }: { o: Opportunity; onClose: () => void }) {
 
 export default function OpportunitiesPage() {
   const { t, lang } = useI18n();
+  const { features } = useConfig();
+  const showOpps = features.opportunities;
+  const showView = features.insights;
   const { data, failed } = useApi<Opportunities>("/api/opportunities", 60_000);
+  const view = useApi<Insights>("/api/insights", 5 * 60_000);
   const [group, setGroup] = useState("all");
   const [alert, setAlert] = useState(false);
   const { hash, search } = useLocation();
@@ -193,25 +199,41 @@ export default function OpportunitiesPage() {
   const mode: Mode = q === "day" || q === "swing" ? q : "both";
   const setMode = (m: Mode) => navigate({ search: m === "both" ? "" : `?mode=${m}`, hash: "" }, { replace: true });
   // a notification opens /opportunities#o12: the cards arrive after the page, so scroll once they are there
+  // (again when the market view above or below them has loaded and moved everything)
   const ready = Boolean(data);
+  const viewReady = Boolean(view.data) || view.failed;
   useEffect(() => {
-    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
-  }, [ready, hash]);
+    if (!hash || !(ready || viewReady)) return;
+    const el = document.getElementById(hash.slice(1));
+    el?.scrollIntoView({ block: el.tagName === "SECTION" ? "start" : "center" });
+  }, [ready, viewReady, hash]);
   const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()].filter((g) => data?.open.some((o) => INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === g.en));
-  const open = data?.open.filter((o) => (group === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === group) && (mode === "both" || MODE_TFS[mode].includes(o.tf))) ?? [];
+  const { favorites } = useDesk();
+  const matching = data?.open.filter((o) => (group === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === group) && (mode === "both" || MODE_TFS[mode].includes(o.tf))) ?? [];
+  // starred opportunities, and any on a starred market, come first
+  const open = favFirst(matching, (o) => favorites.includes(`opportunity:${o.id}`) || favorites.includes(`market:${o.symbol}`));
   const r = data?.record;
   return (
     <>
       <PageHero
-        title={l("Opportunities right now", "الفرص الموجودة هلق")}
-        lead={l(
+        title={showOpps && showView ? l("The market today, and its opportunities", "السوق اليوم، والفرص اللي فيه") : showOpps ? l("Opportunities right now", "الفرص الموجودة هلق") : l("Understand the market today", "افهم السوق اليوم")}
+        lead={showOpps ? l(
           "Every hour we check 11 markets. When several indicators that made money over the last year give the same signal, it shows here with its reasons, its stop and its target.",
           "كل ساعة منفحص 11 سوق. لما كذا مؤشر ربحان خلال آخر سنة يعطوا نفس الإشارة، بتنزل الفرصة هون مع أسبابها ووقفها وهدفها.",
-        )}
+        ) : l("Forex, metals, oil, indices and crypto in plain words, updated twice a day. The numbers come from real prices and tested indicators.", "العملات والمعادن والنفط والمؤشرات والكريبتو بكلام بسيط، مرتين باليوم. الأرقام من أسعار حقيقية ومؤشرات مختبرة.")}
       >
-        <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me about new ones", "خبرني بالجديد"))}</button>
+        <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {showOpps ? t(l("Tell me about new ones", "خبرني بالجديد")) : t(l("Make an alert", "اعمل تنبيه"))}</button>
+        {showOpps && showView && (
+          <>
+            <a href="#open" className="btn-ghost">{t(l("Opportunities", "الفرص"))}</a>
+            <a href="#view" className="btn-ghost">{t(l("Market view", "فهم السوق"))}</a>
+            <a href="#board" className="btn-ghost">{t(l("Every market", "كل الأسواق"))}</a>
+          </>
+        )}
       </PageHero>
-      <section className="wrap">
+      {showView && view.data?.brief && <div className="wrap mb-12"><Brief b={view.data.brief} /></div>}
+      {showOpps && (
+      <section className="wrap scroll-mt-20" id="open">
         <TrialBar />
         <div role="tablist" aria-label={t(l("Trading style", "نمط التداول"))} className="mb-4 inline-flex flex-wrap gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
           {(["both", "day", "swing"] as Mode[]).map((m) => (
@@ -243,13 +265,17 @@ export default function OpportunitiesPage() {
         ) : (
           <Empty title={l("No opportunity right now", "ما في فرصة هلق")} text={l("We'd rather show nothing than a weak setup. Save an alert and we'll tell you when one appears.", "أحسن ما نعرض شي ضعيف. احفظ تنبيه ومنخبرك لما تطلع فرصة.")}>
             <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me", "خبرني"))}</button>
-            <Link to="/insights" className="btn-ghost">{t(l("See the market view", "شوف فهم السوق"))}</Link>
+            {showView && <a href="#view" className="btn-ghost">{t(l("See the market view", "شوف فهم السوق"))}</a>}
           </Empty>
         )}
         {data?.updatedAt && <p className="mt-4 text-xs text-mute">{t(l("Last check:", "آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
       </section>
+      )}
 
-      <section className="wrap mt-16" id="board">
+      {showView && <MarketView data={view.data} failed={view.failed} />}
+
+      {showOpps && (
+      <section className="wrap mt-16 scroll-mt-20" id="board">
         <SectionHead
           title={l("Every market, right now", "كل الأسواق، هلق")}
           lead={l(
@@ -262,8 +288,9 @@ export default function OpportunitiesPage() {
           <Link to="/regimes" className="inline-flex items-center gap-1 font-semibold text-aq-light">{t(l("What the market states mean", "شو يعني كل حالة سوق"))} <ArrowRight size={14} className="rtl:rotate-180" /></Link>
         </p>
       </section>
+      )}
 
-      {r && r.n > 0 && (
+      {showOpps && r && r.n > 0 && (
         <section className="wrap mt-20" data-tour="opp-record">
           <SectionHead title={l("How the past ones ended", "كيف خلصت الفرص السابقة")} lead={l("Every closed opportunity stays here, the losing ones too. Last 90 days.", "كل فرصة مسكّرة بتضل هون، حتى الخسرانة. آخر 90 يوم.")} />
           <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -301,7 +328,7 @@ export default function OpportunitiesPage() {
         </div>
         <Risk />
       </section>
-      {alert && <AlertDialog onClose={() => setAlert(false)} />}
+      {alert && <AlertDialog kind={showOpps ? "opportunity" : "signal"} onClose={() => setAlert(false)} />}
     </>
   );
 }

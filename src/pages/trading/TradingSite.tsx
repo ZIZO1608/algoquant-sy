@@ -3,7 +3,7 @@ import { RollText } from "../../components/RollText";
 import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Lock, Maximize2, Minimize2, ShoppingBag } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Fav } from "../../components/Fav";
 import { TextCycle } from "../../components/TextCycle";
 import { Shell, type NavItem } from "../../components/Shell";
@@ -14,6 +14,7 @@ import { TradingHome } from "./HomeBoard";
 import { LiveBoard } from "./LiveBoard";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
+import { useAccount } from "../../lib/account";
 import { useConfig, type Bot as BotItem } from "../../lib/config";
 import { useScrollReveal, useSpotlight } from "../../lib/reveal";
 import { AlertDialog, Empty, fmtPx, Loading, marketName, Side, useApi } from "./bits";
@@ -23,7 +24,8 @@ import { GlowText } from "../../components/GlowText";
 import { orbexLink, track } from "../../lib/track";
 
 const OpportunitiesPage = lazy(() => import("./Opportunities"));
-const InsightsPage = lazy(() => import("./Insights"));
+const AccountPage = lazy(() => import("./Account"));
+const ResetPage = lazy(() => import("./Account").then((m) => ({ default: m.ResetPage })));
 const DeskPage = lazy(() => import("./Desk"));
 const ConnectPage = lazy(() => import("./Connect"));
 const SubmitPage = lazy(() => import("./Submit"));
@@ -35,8 +37,8 @@ const RegimesPage = lazy(() => import("./Regimes"));
 /** The menu, without the sections the admin has switched off. */
 function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean }): NavItem[] {
   return [
-    ...(f.opportunities ? [{ to: "/opportunities", label: l("Opportunities", "الفرص") }] : []),
-    ...(f.insights ? [{ to: "/insights", label: l("Market view", "فهم السوق") }] : []),
+    // the opportunities and the market view share one page; a longer English name pushes the header past its edge
+    ...(f.opportunities || f.insights ? [{ to: "/opportunities", label: f.opportunities && f.insights ? l("Opportunities", "الفرص والسوق") : f.opportunities ? l("Opportunities", "الفرص") : l("Market view", "فهم السوق") }] : []),
     {
       to: "/markets",
       label: l("Markets", "الأسواق"),
@@ -195,7 +197,7 @@ function RightNow() {
       <SectionHead title={l("The market right now", "السوق هلق")} />
       <div className={`grid gap-4 ${brief && open.length ? "lg:grid-cols-2" : ""}`}>
         {brief && (
-          <Link to="/insights" className="card card-hover flex flex-col p-7">
+          <Link to="/opportunities#view" className="card card-hover flex flex-col p-7">
             <h3 className="mb-3 text-2xl font-bold leading-snug">{t(brief.headline)}</h3>
             <p className="mb-6 line-clamp-4 text-sm leading-relaxed text-mute">{t(brief.summary)}</p>
             <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-aq-light">{t(l("Read the market view", "اقرأ فهم السوق"))} <ArrowRight size={15} className="nudge rtl:rotate-180" /></span>
@@ -243,11 +245,11 @@ function AlertBand() {
               ]}
             />
           </h2>
-          <p className="mt-3 text-mute">{t(l("No account needed. The message comes to your phone and waits on your desk.", "بدون حساب. الرسالة بتوصل لموبايلك وبتستناك بمساحتك."))}</p>
+          <p className="mt-3 text-mute">{t(l("With a free account. The message comes to your phone and waits on your desk.", "بحساب مجاني. الرسالة بتوصل لموبايلك وبتستناك بمساحتك."))}</p>
         </div>
         <button type="button" onClick={() => setOpen(true)} className="btn-primary h-12 shrink-0 px-6"><Bell size={17} /> {t(l("Make an alert", "اعمل تنبيه"))}</button>
       </div>
-      {open && <AlertDialog onClose={() => setOpen(false)} />}
+      {open && <AlertDialog kind="signal" onClose={() => setOpen(false)} />}
     </section>
   );
 }
@@ -428,7 +430,10 @@ const NEW_BOT_MS = 30 * 864e5;
 function OrderLink({ b }: { b: BotItem }) {
   const { t } = useI18n();
   const { whatsapp, email } = useConfig();
-  const text = t(l(`Hi, I'd like to get the bot ${b.name}.`, `مرحبا، حابب احصل على البوت ${b.name}.`));
+  // the team adds the bot to the account with this email
+  const me = useAccount();
+  const mine = me?.signedIn ? l(` My account: ${me.email}`, ` حسابي: ${me.email}`) : l("", "");
+  const text = t(l(`Hi, I'd like to get the bot ${b.name}.${mine.en}`, `مرحبا، حابب احصل على البوت ${b.name}.${mine.ar}`));
   const phone = whatsapp.replace(/\D/g, "");
   const href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `mailto:${email}?subject=${encodeURIComponent(b.name)}&body=${encodeURIComponent(text)}`;
   return (
@@ -529,6 +534,7 @@ function Bots() {
                       <span className="chip border-emerald-400/40 bg-emerald-500/10 text-emerald-300">{t(l("New", "جديد"))}</span>
                     )}
                     <span className="chip">{b.platform === "MQL4" ? "MT4" : "MT5"}</span>
+                    {b.locked && <span className="chip"><Lock size={12} /> {t(l("Orbex only", "على Orbex بس"))}</span>}
                     {b.market && (
                       <span className="chip border-ink-line bg-white/5 text-[#c9d7ea]" dir="ltr">
                         {b.market}
@@ -572,8 +578,13 @@ function Bots() {
                         <Download size={15} /> {t(l("Download", "تحميل"))}
                       </a>
                     )}
+                    {b.hosted && !b.paid && (
+                      <Link to={`/account?bot=${b.id}`} onClick={() => track("trading", "bot_download", "/bots", { id: b.id })} className="btn-primary px-4 py-2.5 text-xs">
+                        <Download size={15} /> {t(l("Get it", "خوده"))}
+                      </Link>
+                    )}
                     {b.paid && <OrderLink b={b} />}
-                    <a {...orbexLink("trading", `/bots/${b.id}`)} className={`${b.paid ? "btn-ghost" : "btn-primary"} px-4 py-2.5 text-xs`}>
+                    <a {...orbexLink("trading", `/bots/${b.id}`)} className={`${b.paid || b.hosted ? "btn-ghost" : "btn-primary"} px-4 py-2.5 text-xs`}>
                       <RollText text={t(l("Run it on Orbex", "شغّله على Orbex"))} />
                     </a>
                   </div>
@@ -681,8 +692,10 @@ export default function TradingSite() {
       <Suspense fallback={<div className="wrap min-h-dvh pt-32"><Loading /></div>}>
       <Routes location={location}>
         <Route path="/" element={<Home />} />
-        <Route path="/opportunities" element={features.opportunities ? <OpportunitiesPage /> : closed} />
-        <Route path="/insights" element={features.insights ? <InsightsPage /> : closed} />
+        <Route path="/opportunities" element={features.opportunities || features.insights ? <OpportunitiesPage /> : closed} />
+        <Route path="/insights" element={<Navigate to="/opportunities#view" replace />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/account/reset" element={<ResetPage />} />
         <Route path="/my" element={<DeskPage />} />
         <Route path="/connect" element={<ConnectPage />} />
         <Route path="/submit" element={<SubmitPage />} />

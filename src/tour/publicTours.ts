@@ -128,6 +128,15 @@ export const publicTours: TourDefinition[] = [
         },
       },
       {
+        target: '[data-tour="hero-alert"]',
+        optional: true,
+        title: { en: "Get told when it moves", ar: "خلّينا نخبرك لما يتحرّك" },
+        text: {
+          en: "Choose an indicator or new opportunities, then up, down or both. We send you a message when it happens.",
+          ar: "اختار مؤشر أو الفرص الجديدة، وبعدين طلوع أو نزول أو التنين. ومنبعتلك رسالة لما يصير.",
+        },
+      },
+      {
         target: '[data-tour="trade-sections"]',
         title: { en: "Two tools to trade smarter", ar: "أداتين لتتداول أذكى" },
         text: {
@@ -165,6 +174,39 @@ export const publicTours: TourDefinition[] = [
     ],
   },
   {
+    id: "trading-academy",
+    when: onTrading,
+    path: "/academy",
+    title: { en: "Learn trading from zero", ar: "تعلّم التداول من الصفر" },
+    description: { en: "24 short free lessons, with practice", ar: "24 درس قصير ببلاش، مع تجربة بإيدك" },
+    steps: [
+      {
+        target: '[data-tour="aca-units"]',
+        title: { en: "Five units, in order", ar: "خمس وحدات بالترتيب" },
+        text: {
+          en: "Start with Forex basics and go up to risk management. Press a unit to open its next lesson.",
+          ar: "ابدا بأساسيات الفوركس ووصولاً لإدارة المخاطر. اضغط على أي وحدة بتفتحلك درسها الجاي.",
+        },
+      },
+      {
+        target: '[data-tour="aca-try"]',
+        title: { en: "Try it yourself", ar: "جرّب بإيدك" },
+        text: {
+          en: "Every lesson has a small simulator with example numbers, then a quick question. No money involved.",
+          ar: "كل درس معه محاكاة صغيرة بأرقام تجريبية، وبعدها سؤال سريع. وبدون أي مصاري.",
+        },
+      },
+      {
+        target: '[data-tour="aca-lessons"]',
+        title: { en: "Find any lesson", ar: "لاقي أي درس" },
+        text: {
+          en: "Search for an idea like margin or stop loss. The lessons you finish are ticked on this device.",
+          ar: "دوّر على أي فكرة متل الهامش أو وقف الخسارة. والدروس اللي بتخلّصها بتتعلّم على هالجهاز.",
+        },
+      },
+    ],
+  },
+  {
     id: "trading-tools",
     when: onTrading,
     path: "/opportunities",
@@ -181,7 +223,7 @@ export const publicTours: TourDefinition[] = [
         },
       },
       {
-        path: "/insights",
+        path: "/opportunities",
         target: '[data-tour="brief"]',
         optional: true,
         title: { en: "The market in plain words", ar: "السوق بكلام بسيط" },
@@ -203,8 +245,8 @@ export const publicTours: TourDefinition[] = [
         path: "/my",
         title: { en: "Your desk", ar: "مساحتك" },
         text: {
-          en: "Everything you star, your alerts and your messages are here. No account needed.",
-          ar: "كل شي حطيتله نجمة، وتنبيهاتك ورسائلك هون. وبدون حساب.",
+          en: "Everything you star, your alerts and your messages are here. Saving them needs a free account; looking around doesn't.",
+          ar: "كل شي حطيتله نجمة، وتنبيهاتك ورسائلك هون. الحفظ بدو حساب ببلاش، والتصفح مفتوح.",
         },
       },
     ],
@@ -250,6 +292,15 @@ export const publicTours: TourDefinition[] = [
           ar: "كل بطاقة بتوريك أفضل إعداد، كم ربح وكم خسر، وأكبر تراجع. و«كل الإعدادات والصفقات» بتعرضهم كلهم.",
         },
       },
+      {
+        target: '[data-tour="ind-find"]',
+        optional: true,
+        title: { en: "Find your own numbers", ar: "لاقي أرقامك" },
+        text: {
+          en: "We try many values on real prices in seconds, or test the numbers you type. You also see how they did on prices the search never saw.",
+          ar: "منجرّب قيم كتير على أسعار حقيقية بثواني، أو منختبر الأرقام اللي بتكتبها. وبتشوف كمان كيف كانت على أسعار ما شافها البحث.",
+        },
+      },
     ],
   },
   {
@@ -285,6 +336,16 @@ export const publicTours: TourDefinition[] = [
         text: {
           en: "Open your Orbex account now, so you're ready the day they launch.",
           ar: "افتح حسابك على Orbex هلق، لتكون جاهز يوم بينزلوا.",
+        },
+      },
+      {
+        path: "/account",
+        target: '[data-tour="account-form"]',
+        optional: true, // gone once signed in
+        title: { en: "Your bots live in your account", ar: "بوتاتك بحسابك" },
+        text: {
+          en: "Make a free account, download the bot, then add the number of the MetaTrader account it will run on.",
+          ar: "اعمل حساب ببلاش، نزّل البوت، وبعدين ضيف رقم حساب MetaTrader اللي رح يشتغل عليه.",
         },
       },
       {
