@@ -189,8 +189,11 @@ export function marketContext() {
   }
   if (s.feature_opportunities !== "0") {
     const open = opportunitiesView().open;
-    const style = (o) => (MODES.day.includes(o.tf) ? "day" : "swing");
-    lines.push(`Open opportunities (/opportunities): ${open.length ? open.map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}, style ${style(o)}, card /opportunities?mode=${style(o)}#o${o.id}`).join("; ") + " (the entry, stop and target are on the page: never give them in the chat)" : "none right now"}`);
+    // one line per style, also when it is empty: with one mixed list the model offered a daily-chart trade as a scalp
+    const list = (mode) => open.filter((o) => MODES[mode].includes(o.tf)).map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}, card /opportunities?mode=${mode}#o${o.id}`).join("; ") || "NONE right now";
+    lines.push(`Open DAY opportunities (scalp, fast, daily): ${list("day")}`);
+    lines.push(`Open SWING opportunities (longer trades): ${list("swing")}`);
+    lines.push("The entry, stop and target are on the card: never give them in the chat.");
   }
   return lines.join("\n");
 }

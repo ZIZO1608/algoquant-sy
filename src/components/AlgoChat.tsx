@@ -53,18 +53,22 @@ export function TypingDots() {
   );
 }
 
+/** The model sometimes leaves a button's text as "...": give it a real name then. */
+const named = (label: string, fallback: string) => (/[\p{L}\p{N}]/u.test(label) ? label.trim() : fallback);
+
 /** Renders an assistant message: [[go:site:/path|Label]] becomes a link button, [[tour:id|Label]] starts that guided tour. */
 function Rich({ text, site, onGo, onTour }: { text: string; site: Site; onGo: (s: Site, p: string) => void; onTour: (id: string) => void }) {
+  const { t } = useI18n();
   const links: { s: Site; p: string; label: string }[] = [];
   const tours: { id: string; label: string }[] = [];
   const plain = text.replace(TOUR, (_m, id, label) => {
     // only tours of this site
-    if (id.startsWith(site === "trading" ? "trading-" : "ai-")) tours.push({ id, label: label.trim() });
+    if (id.startsWith(site === "trading" ? "trading-" : "ai-")) tours.push({ id, label: named(label, t(l("Start the tour", "ابدأ الجولة"))) });
     return "";
   });
   const body = plain.replace(TOKEN, (_m, s, p, label) => {
     // the trading site keeps to itself: no buttons to the AI site
-    if (!(site === "trading" && s !== "trading")) links.push({ s: s as Site, p: p.trim(), label: label.trim() });
+    if (!(site === "trading" && s !== "trading")) links.push({ s: s as Site, p: p.trim(), label: named(label, t(l("Open the page", "افتح الصفحة"))) });
     return "";
   });
   return (
