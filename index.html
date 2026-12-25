@@ -15,6 +15,27 @@
       // the admin installs as its own app ("AQ Admin") that opens straight on /admin
       if (location.pathname.indexOf("/admin") === 0) document.getElementById("aq-manifest").href = "/admin.webmanifest";
     </script>
+    <script>
+      // While a new version goes live, a page can ask for a file the server doesn't have for a moment: load it again
+      // after a short wait, 5 times at most within 2 minutes. ErrorBoundary.tsx uses it too.
+      window.__aqReload = function () {
+        try {
+          var last = JSON.parse(sessionStorage.getItem("aq_reload") || "null");
+          var n = last && Date.now() - last.at < 120000 ? last.n : 0;
+          if (n >= 5) return false;
+          sessionStorage.setItem("aq_reload", JSON.stringify({ n: n + 1, at: Date.now() }));
+          clearTimeout(window.__aqTimer);
+          window.__aqTimer = setTimeout(function () { location.reload(); }, [1500, 3000, 6000, 10000, 15000][n]);
+          return true;
+        } catch (e) {
+          return false; // no storage: nothing to count with, so never risk an endless loop
+        }
+      };
+      addEventListener("error", function (e) {
+        var t = e.target;
+        if (t && t.tagName === "SCRIPT" && t.type === "module" && t.src.indexOf(location.origin + "/assets/") === 0) window.__aqReload();
+      }, true);
+    </script>
     <title>AlgoQuant</title>
     <link rel="preload" href="/brand/algoquant-icon-192.png" as="image" />
     <meta name="description" content="AlgoQuant: AI agents, business systems and trading tools." />

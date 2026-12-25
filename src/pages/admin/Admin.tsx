@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bell, Compass, ExternalLink, Lock, LogOut, Menu, RefreshCw, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { Logo } from "../../components/ui";
 import { Activity } from "./Activity";
 import { Bots } from "./Bots";
@@ -335,9 +336,11 @@ function AdminApp() {
         {tab === "settings" && <Settings />}
         {tab === "activity" && <Activity />}
       </main>
-      <Suspense fallback={null}>
-        <AdminTour role={role} />
-      </Suspense>
+      <ErrorBoundary quiet>
+        <Suspense fallback={null}>
+          <AdminTour role={role} />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

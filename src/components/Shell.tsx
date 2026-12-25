@@ -13,6 +13,7 @@ import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
 import { openSearch, SearchDialog } from "./Search";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Logo, OrbexLogoLink } from "./ui";
 
 export type NavItem = { to: string; label: L; children?: { to: string; label: L; desc: L }[] };
@@ -417,9 +418,11 @@ export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]
       <AlgoChat site={site} />
       {site === "trading" && <SearchDialog />}
       {site === "trading" && <SignInGate />}
-      <Suspense fallback={null}>
-        <PublicTour />
-      </Suspense>
+      <ErrorBoundary quiet>
+        <Suspense fallback={null}>
+          <PublicTour />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

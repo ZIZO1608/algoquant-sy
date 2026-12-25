@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ConfigProvider } from "./lib/config";
 import { I18nProvider } from "./lib/i18n";
 import { detectSite } from "./lib/site";
@@ -19,9 +20,11 @@ export default function App() {
     <I18nProvider>
       <ConfigProvider>
         <BrowserRouter>
-          <Suspense fallback={<div className="min-h-dvh bg-ink" />}>
-            <Router />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<div className="min-h-dvh bg-ink" />}>
+              <Router />
+            </Suspense>
+          </ErrorBoundary>
         </BrowserRouter>
       </ConfigProvider>
     </I18nProvider>
