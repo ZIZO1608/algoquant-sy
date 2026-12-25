@@ -42,7 +42,7 @@ function Spark({ pair }: { pair: string }) {
  */
 export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: Market) => void }) {
   const { t } = useI18n();
-  const { status, tickers } = useMarket();
+  const { status, tickers, feed } = useMarket();
   const st = STATUS[status];
 
   // biggest move up and down over 24h, among markets whose change is known
@@ -126,6 +126,12 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
         </table>
       </div>
       <p className="border-t border-ink-line px-4 py-3 text-xs leading-relaxed text-mute sm:px-5">
+        {feed.length > 0 && (
+          <>
+            {t(l("Live from Orbex, change since the previous close:", "مباشر من Orbex، والتغيّر من إغلاق امبارح:"))}{" "}
+            <span dir="ltr">{MARKETS.filter((m) => feed.includes(m.pair)).map((m) => m.label).join(", ")}</span>. {t(l("Other markets:", "باقي الأسواق:"))}{" "}
+          </>
+        )}
         {t(
           l(
             "Crypto from Binance, updated every second. Spot gold and silver from gold-api.com, checked every 15 seconds; their 24h figures appear once a full day has been recorded. Forex and indices from Yahoo Finance every 15 seconds, change since the previous close; oil is the front-month future, about 10 minutes behind.",

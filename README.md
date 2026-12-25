@@ -76,6 +76,7 @@ Switched on and off under **Settings → Trading site sections**.
 - **Developers & ideas** (`server/submissions.mjs`): visitors suggest bots and vote; developers send a bot, and each gets a private page. You test it, talk about the share, send the offer, sign the agreement and record sales. Offers stay off until the legal name and governing law are set under **Settings → Legal**. The legal texts (`server/agreement.mjs`, `src/content/legal.ts`) are drafts: **have a lawyer read them**.
 - **My desk** (`server/profile.mjs`): favourites, alerts and messages, without an account. It's tied to the browser through a cookie.
 - **Extra indicators** (`server/catalog.mjs`): indicators added by hand, from Orbex or your own.
+- **Orbex live prices** (`server/orbex.mjs`, `mt5/AlgoQuantFeed.mq5`): off until `MT5_FEED_KEY` is set. An Expert Advisor in our own MetaTrader sends gold, silver, forex, oil and index prices every second. It only reads prices. If it stops, the board goes back to gold-api and Yahoo within about 20 seconds.
 - **Accept on MetaTrader 5** (`server/mt5.mjs`, `mt5/AlgoQuantConnector.mq5`): **off by default**. The visitor runs our Expert Advisor in their own MetaTrader with a link key; no trading password ever reaches the site. Before switching it on: compile the file in MetaEditor, test it on a demo account, host the `.ex5` and paste its link in Settings.
 
 ## Notifications

@@ -23,6 +23,7 @@ import { offsiteBackupStatus, startBackups } from "./backup.mjs";
 import { startLeadReminders } from "./reminders.mjs";
 import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } from "./indexing.mjs";
 import { addMarketRoutes, startMetals } from "./market.mjs";
+import { addOrbexRoutes } from "./orbex.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
 import { addSignalAdminRoutes, addSignalRoutes, onSignals, startSignals } from "./signals.mjs";
 import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, startAlerts } from "./profile.mjs";
@@ -201,6 +202,8 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 
 // live prices for the trading site (server/market.mjs); 30 snapshots a minute per visitor is plenty
 addMarketRoutes(app, (c) => limited(`market:${ipOf(c)}`, 30, 60_000));
+// prices sent by our own MT5 terminal at Orbex (server/orbex.mjs)
+addOrbexRoutes(app, { limited, ipOf });
 // indicator study results (server/indicators.mjs); a visitor browsing markets and trade lists stays far below this
 addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000));
 

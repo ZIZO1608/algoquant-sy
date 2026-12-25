@@ -10,8 +10,11 @@
 //   so the server builds 1-minute candles itself and keeps 7 days of them in the database (table metal_candles).
 // - Forex, oil and the US indices: Yahoo Finance, all seven in one request every 15 seconds, while someone is
 //   watching (same as crypto). Forex and indices are current; oil is the front-month future, about 10 minutes behind.
+// - While an MT5 terminal at Orbex sends its prices (server/orbex.mjs), those replace the last two groups, market by
+//   market. gold-api and Yahoo keep running underneath, so the board falls back to them within seconds.
 
 import { db } from "./db.mjs";
+import { orbexCandles, orbexLive, orbexPrice, orbexTicker } from "./orbex.mjs";
 
 /** Crypto pairs on the board; each one also has a 1-minute chart. */
 export const PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "PAXGUSDT"];
@@ -108,7 +111,7 @@ async function pollMetals() {
 }
 
 /** The last spot price of XAU or XAG, or null. */
-export const metalPrice = (m) => lastPrice.get(m) ?? null;
+export const metalPrice = (m) => orbexPrice(m) ?? lastPrice.get(m) ?? null;
 
 /** Loads the last day of gold and silver candles and starts recording. Called once when the server starts. */
 export function startMetals() {
@@ -196,6 +199,8 @@ async function startQuotes() {
 
 /** The live price of a forex, oil or index market if it was updated in the last 2 minutes, or null. */
 export function quotePrice(id) {
+  const live = orbexPrice(id);
+  if (live) return live;
   const q = quoteTickers.get(id);
   return q && Date.now() - q.at < 120_000 ? q.p : null;
 }
@@ -293,14 +298,20 @@ const quoteTicker = (s) => {
   const q = quoteTickers.get(s);
   return q ? { p: q.p, o: q.o, h: q.h, l: q.l, qv: null } : null;
 };
-const tickerOf = (s) => (isMetal(s) ? metalTicker(s) : isQuote(s) ? quoteTicker(s) : tickers.get(s) || null);
-const candlesOf = (s) => (isMetal(s) ? metalCandles.get(s).slice(-CANDLES) : isQuote(s) ? quoteCandles.get(s) || [] : candles.get(s) || []);
+const tickerOf = (s) => orbexTicker(s) ?? (isMetal(s) ? metalTicker(s) : isQuote(s) ? quoteTicker(s) : tickers.get(s) || null);
+const candlesOf = (s) => orbexCandles(s) ?? (isMetal(s) ? metalCandles.get(s).slice(-CANDLES) : isQuote(s) ? quoteCandles.get(s) || [] : candles.get(s) || []);
 const lastCandle = (s) => candlesOf(s).at(-1);
 
 /** Sends what changed since the last push to every open page, at most once a second. */
+let lastFeed = "";
 function push() {
-  if (!clients.size || (!dirty.k.size && !dirty.t.size)) return;
-  const msg = { live: wsOpen };
+  const feed = orbexLive();
+  for (const s of feed) dirty.k.add(s), dirty.t.add(s);
+  // a market that changed source needs all its candles again: the page reloads them when `feed` changes
+  const moved = feed.join() !== lastFeed;
+  lastFeed = feed.join();
+  if (!clients.size || (!moved && !dirty.k.size && !dirty.t.size)) return;
+  const msg = { live: wsOpen, feed };
   if (dirty.k.size) msg.k = Object.fromEntries([...dirty.k].map((s) => [s, lastCandle(s)]).filter(([, c]) => c));
   if (dirty.t.size) msg.t = Object.fromEntries([...dirty.t].map((s) => [s, tickerOf(s)]));
   dirty.k.clear();
@@ -371,6 +382,7 @@ function snapshot() {
   const all = [...PAIRS, ...METALS, ...Object.keys(QUOTES)];
   return {
     live: wsOpen,
+    feed: orbexLive(),
     candles: Object.fromEntries(all.map((s) => [s, candlesOf(s)])),
     tickers: Object.fromEntries(all.map((s) => [s, tickerOf(s)])),
   };
@@ -397,7 +409,7 @@ export function addMarketRoutes(app, tooMany) {
   app.get("/api/market/stream", async (c) => {
     if (clients.size >= MAX_CLIENTS) return c.json({ error: "busy" }, 503);
     await ensure().catch(() => {});
-    if (!running && !quoteTickers.size) return c.json({ error: "market data unavailable" }, 503);
+    if (!running && !quoteTickers.size && !orbexLive().length) return c.json({ error: "market data unavailable" }, 503);
     const enc = new TextEncoder();
     let send;
     let beat;

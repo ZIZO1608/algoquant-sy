@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-// Live prices from our own server (server/market.mjs), which relays Binance and gold-api.com.
+// Live prices from our own server (server/market.mjs), which relays Orbex (MT5), Binance, gold-api.com and Yahoo.
 // One connection per page however many components read it; it closes 30 s after the last one unmounts.
 
 export type Candle = { t: number; o: number; h: number; l: number; c: number };
@@ -11,7 +11,8 @@ export type Candle = { t: number; o: number; h: number; l: number; c: number };
 export type Ticker = { p: number; o: number | null; h: number | null; l: number | null; qv: number | null };
 export type Status = "loading" | "live" | "reconnecting" | "down";
 type Raw = [number, number, number, number, number];
-type State = { status: Status; tickers: Record<string, Ticker | null> };
+/** `feed`: the markets whose prices come from Orbex right now. */
+type State = { status: Status; tickers: Record<string, Ticker | null>; feed: string[] };
 
 /**
  * `tv`: the same market on TradingView, for the big chart on the Markets page. `label`: how the market is written.
@@ -41,7 +42,7 @@ export type Market = (typeof MARKETS)[number];
 const MAX = 120;
 /** 1-minute candles per pair. Kept outside React state: the chart reads them every frame. */
 export const candles = new Map<string, Candle[]>();
-let state: State = { status: "loading", tickers: {} };
+let state: State = { status: "loading", tickers: {}, feed: [] };
 const subs = new Set<() => void>();
 let es: EventSource | null = null;
 let users = 0;
@@ -70,9 +71,9 @@ function upsert(pair: string, k: Candle) {
 async function loadSnapshot() {
   const r = await fetch("/api/market", { cache: "no-store" });
   if (!r.ok) throw new Error(String(r.status));
-  const j: { live: boolean; candles: Record<string, Raw[]>; tickers: State["tickers"] } = await r.json();
+  const j: { live: boolean; feed: string[]; candles: Record<string, Raw[]>; tickers: State["tickers"] } = await r.json();
   for (const [pair, rows] of Object.entries(j.candles)) candles.set(pair, rows.map(toCandle));
-  set({ status: j.live ? "live" : "loading", tickers: j.tickers });
+  set({ status: j.live ? "live" : "loading", tickers: j.tickers, feed: j.feed });
 }
 
 async function start() {
@@ -91,7 +92,9 @@ async function start() {
     hadError = false;
   };
   es.onmessage = (e) => {
-    const m: { live: boolean; k?: Record<string, Raw>; t?: State["tickers"] } = JSON.parse(e.data);
+    const m: { live: boolean; feed?: string[]; k?: Record<string, Raw>; t?: State["tickers"] } = JSON.parse(e.data);
+    // a market moved to another source: its old candles don't fit the new prices
+    if (m.feed && m.feed.join() !== state.feed.join()) loadSnapshot().catch(() => {});
     if (m.k) for (const [pair, raw] of Object.entries(m.k)) upsert(pair, toCandle(raw));
     const patch: Partial<State> = { status: m.live ? "live" : "reconnecting" };
     if (m.t) patch.tickers = { ...state.tickers, ...m.t };
