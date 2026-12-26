@@ -124,6 +124,6 @@ export const PERIOD_LABEL: Record<Period, L> = {
 export const MIN_TRADES: Record<Period, number> = { "1W": 3, "1M": 5, "3M": 8, "6M": 10, "1Y": 12 };
 
 export const studyNote = l(
-  "Each setting is tested as a strategy: buy on the indicator's buy signal, sell on its sell signal, and hold until the opposite signal. Trades open and close at the next candle's open and pay a typical spread. Results are recalculated every day on real price history (Yahoo Finance; gold, silver and oil use futures prices). Past results are not a promise.",
-  "كل إعداد بينفحص كاستراتيجية: شراء على إشارة الشراء، بيع على إشارة البيع، والصفقة بتضل مفتوحة لحد الإشارة المعاكسة. الدخول والخروج على افتتاح الشمعة اللي بعدها مع سبريد واقعي. النتائج بتنحسب من جديد كل يوم على بيانات أسعار حقيقية (Yahoo Finance؛ الذهب والفضة والنفط بأسعار العقود الآجلة). النتائج السابقة مو وعد.",
+  "Each setting is tested as a strategy: buy on the indicator's buy signal, sell on its sell signal, and hold until the opposite signal. Trades open and close at the next candle's open and pay a typical spread. Results are recalculated every day on real price history from Orbex (Yahoo Finance for a market Orbex isn't sending). Past results are not a promise.",
+  "كل إعداد بينفحص كاستراتيجية: شراء على إشارة الشراء، بيع على إشارة البيع، والصفقة بتضل مفتوحة لحد الإشارة المعاكسة. الدخول والخروج على افتتاح الشمعة اللي بعدها مع سبريد واقعي. النتائج بتنحسب من جديد كل يوم على بيانات أسعار حقيقية من Orbex (ومن Yahoo Finance لأي سوق ما عم يوصلنا من Orbex). النتائج السابقة مو وعد.",
 );

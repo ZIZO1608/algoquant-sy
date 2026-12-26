@@ -6,10 +6,13 @@
 //
 // Entry, stop and target are reference levels: the last close, 1.5 x ATR(14) against it and 3 x ATR(14) with it.
 // Every opportunity is followed until it reaches one of them or runs out of time, and the result is published, good or bad.
-// Prices are Yahoo's, which for gold, silver and oil are futures: a broker's spot quote is a little different, so
+// Prices are Orbex's own, or Yahoo's while Orbex isn't sending a market (server/history.mjs). Yahoo's gold, silver and oil are
+// futures, a different price, so an opportunity keeps its source (`px`) and is only ever judged on that one, and
 // anything that trades (server/mt5.mjs) uses the distances in percent, never these absolute prices.
 import { db, getSettings } from "./db.mjs";
-import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4, yahoo } from "./indicators.mjs";
+import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4 } from "./indicators.mjs";
+import { barsOf, sourceOf } from "./history.mjs";
+import { orbexPriceOf } from "./orbex.mjs";
 import { validParams, withSource } from "./optimizer.mjs";
 import { metalPrice, quotePrice } from "./market.mjs";
 import { deliver } from "./autopush.mjs";
@@ -50,6 +53,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS opportunities_live ON opportunities (symbol, t
 // the checks each opportunity passed (see gate()); older rows have none
 if (!db.prepare("SELECT 1 FROM pragma_table_info('opportunities') WHERE name = 'checks'").get())
   db.exec("ALTER TABLE opportunities ADD COLUMN checks TEXT NOT NULL DEFAULT '{}'");
+// the price source its levels are written in; before Orbex's history all of them were Yahoo's
+if (!db.prepare("SELECT 1 FROM pragma_table_info('opportunities') WHERE name = 'px'").get())
+  db.exec("ALTER TABLE opportunities ADD COLUMN px TEXT NOT NULL DEFAULT 'yahoo'");
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -176,13 +182,14 @@ const tail = (b, n) => b.t.slice(-n).map((t, i, all) => {
 
 /** Fetches one market, stores where every setting stands and returns the bars and what just changed. */
 async function refreshOne(inst) {
-  const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "6mo", HOUR), yahoo(inst.y, "1d", "2y", DAY)]);
+  const px = sourceOf(inst.id);
+  const [h1, d1] = await Promise.all([barsOf(inst, "H1", { px, span: 183 * DAY }), barsOf(inst, "D1", { px, span: 731 * DAY })]);
   const bars = { H1: h1, H4: toH4(h1), D1: d1 };
   lastBars.set(inst.id, bars);
   const study = summaryOf(inst.id);
   // a market that is closed (weekend, holiday) keeps its state but opens nothing new
   const open = Date.now() - h1.t.at(-1) < 3 * HOUR;
-  const out = { at: now(), last: Number(h1.c.at(-1).toPrecision(7)), lastBar: h1.t.at(-1), open, tf: {}, view: {}, facts: null, candles: {}, chg: null };
+  const out = { at: now(), px, last: Number(h1.c.at(-1).toPrecision(7)), lastBar: h1.t.at(-1), open, tf: {}, view: {}, facts: null, candles: {}, chg: null };
   // what the home page draws: the last bars of each timeframe, and the move over the last 24 hours
   for (const tf of TFS) out.candles[tf] = tail(bars[tf], CHART_BARS);
   const dayAgo = h1.t.findLastIndex((t) => t <= h1.t.at(-1) - DAY);
@@ -230,7 +237,7 @@ async function refreshOne(inst) {
         .sort((x, y) => y.y[2] - x.y[2])
         .slice(0, 4)
         .map((g) => ({ ind: g.ind, k: g.k, label: settingLabel(g.ind, g.p), trades: g.y[0], wins: g.y[1], net: g.y[2], pf: g.y[3] }));
-      found.push({ symbol: inst.id, tf, side, entry, stop: entry - side * 1.5 * a, target: entry + side * 3 * a, reasons, agree: same.length, total: good.length, checks: g.checks });
+      found.push({ px, symbol: inst.id, tf, side, entry, stop: entry - side * 1.5 * a, target: entry + side * 3 * a, reasons, agree: same.length, total: good.length, checks: g.checks });
     }
   }
   out.facts = facts(h1, d1, votes);
@@ -239,8 +246,8 @@ async function refreshOne(inst) {
 
 const saveState = db.prepare("INSERT INTO signal_state (symbol, state, updated_at) VALUES (?, ?, ?) ON CONFLICT (symbol) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at");
 const insertOpp = db.prepare(
-  `INSERT OR IGNORE INTO opportunities (source, symbol, tf, side, entry, stop, target, reasons, agree, total, note_en, note_ar, status, opened_at, expires_at, checks)
-   VALUES (@source, @symbol, @tf, @side, @entry, @stop, @target, @reasons, @agree, @total, @note_en, @note_ar, @status, @opened_at, @expires_at, @checks)`,
+  `INSERT OR IGNORE INTO opportunities (source, symbol, tf, side, entry, stop, target, reasons, agree, total, note_en, note_ar, status, opened_at, expires_at, checks, px)
+   VALUES (@source, @symbol, @tf, @side, @entry, @stop, @target, @reasons, @agree, @total, @note_en, @note_ar, @status, @opened_at, @expires_at, @checks, @px)`,
 );
 const closeOpp = db.prepare("UPDATE opportunities SET status = ?, closed_at = ?, close_price = ?, result_pct = ? WHERE id = ? AND status IN ('open', 'draft')");
 const sig7 = (v) => Number(v.toPrecision(7));
@@ -263,16 +270,31 @@ export function outcome(o, b, at = Date.now()) {
   return null;
 }
 
+/** The source of the price a market shows on the board (its `last`). */
+const pxOf = (symbol) => state.get(symbol)?.px ?? "yahoo";
+
+/** How an open opportunity ended, on the prices it was made with, or null while it is open. */
+async function judge(inst, o, px, h1) {
+  if (o.px === px) return outcome(o, h1);
+  if (o.px === "yahoo") return outcome(o, await barsOf(inst, "H1", { px: "yahoo", span: 183 * DAY }));
+  // Orbex is silent: what we have may be missing the bar that decides it. Wait for it, but not for ever.
+  return Date.now() > Date.parse(o.expires_at) + 3 * DAY ? outcome(o, await barsOf(inst, "H1", { px: "orbex", span: 183 * DAY })) : null;
+}
+
 export function createOpportunity(o, { source = "auto", status = "open" } = {}) {
   const r = insertOpp.run({
     source, status, symbol: o.symbol, tf: o.tf, side: o.side, entry: sig7(o.entry), stop: sig7(o.stop), target: sig7(o.target),
     reasons: JSON.stringify(o.reasons || []), agree: o.agree || 0, total: o.total || 0, note_en: o.note_en || "", note_ar: o.note_ar || "",
     opened_at: now(), expires_at: new Date(Date.now() + LIFE[o.tf]).toISOString(), checks: JSON.stringify(o.checks || {}),
+    px: o.px ?? pxOf(o.symbol),
   });
   return r.changes ? { ...o, id: Number(r.lastInsertRowid) } : null;
 }
 
 let running = false;
+/** Markets whose price source changed in the last refresh: their signals moved without the market doing anything. */
+let moved = new Set();
+export const sourceMoved = (symbol) => moved.has(symbol);
 let listeners = [];
 /** fn(newOpportunities) runs after every refresh. */
 export const onSignals = (fn) => listeners.push(fn);
@@ -291,6 +313,7 @@ function tell(list) {
 export async function refreshSignals() {
   if (running) return false;
   running = true;
+  moved = new Set();
   const created = [];
   const drafts = [];
   const review = getSettings().opps_mode === "review";
@@ -298,17 +321,22 @@ export async function refreshSignals() {
     for (const inst of INSTRUMENTS) {
       try {
         const { out, found, h1 } = await refreshOne(inst);
+        if (state.has(inst.id) && pxOf(inst.id) !== out.px) moved.add(inst.id);
         state.set(inst.id, out);
         saveState.run(inst.id, JSON.stringify(out), out.at);
         for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND status IN ('open', 'draft')").all(inst.id)) {
-          const r = outcome(o, h1);
+          const r = await judge(inst, o, out.px, h1).catch(() => null);
           // a draft nobody approved just goes away: it was never shown, so it isn't part of the record
           if (r) closeOpp.run(o.status === "draft" ? "hidden" : r.status, new Date(r.t).toISOString(), sig7(r.price), resultPct(o, r.price), o.id);
         }
         for (const f of found) {
           // the market turned: the opposite opportunity on the same timeframe is over
           for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND source = 'auto' AND status IN ('open', 'draft')").all(f.symbol, f.tf, -f.side))
-            closeOpp.run(o.status === "draft" ? "hidden" : "closed", now(), sig7(f.entry), resultPct(o, f.entry), o.id);
+{
+            // its result is measured on its own prices
+            const p = o.px === f.px ? f.entry : await studyPrice(o.symbol, o.px).catch(() => null);
+            if (p) closeOpp.run(o.status === "draft" ? "hidden" : "closed", now(), sig7(p), resultPct(o, p), o.id);
+          }
           // the same setup isn't opened again while its signal is still "fresh"
           const recent = db.prepare("SELECT 1 FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND opened_at > ?").get(f.symbol, f.tf, f.side, new Date(Date.now() - { H1: 3 * HOUR, H4: 8 * HOUR, D1: 2 * DAY }[f.tf]).toISOString());
           if (recent) continue;
@@ -375,8 +403,13 @@ const getJson = async (url) => {
   return r.json();
 };
 const yahooCache = new Map();
-/** The latest price on the same scale as the study and the opportunities. At most one request a minute per market. */
-export async function studyPrice(symbol) {
+/** The latest price from one source (`px` of an opportunity). At most one request a minute per market to Yahoo. */
+export async function studyPrice(symbol, px = pxOf(symbol)) {
+  if (px === "orbex") {
+    const live = orbexPriceOf(symbol);
+    if (!live) throw new Error("no price");
+    return live;
+  }
   const hit = yahooCache.get(symbol);
   if (hit && Date.now() - hit.at < 60_000) return hit.p;
   const inst = INSTRUMENTS.find((i) => i.id === symbol);
@@ -386,14 +419,14 @@ export async function studyPrice(symbol) {
   yahooCache.set(symbol, { p, at: Date.now() });
   return p;
 }
-/** Prices as the live board shows them: spot gold and silver, Binance crypto, Yahoo for the rest. Missing ones are left out. */
+/** Prices as the live board shows them: Orbex, else spot gold and silver, Binance crypto, Yahoo for the rest. Missing ones are left out. */
 export async function livePrices(symbols) {
   const out = {};
   await Promise.all(
     symbols.map(async (s) => {
       try {
         if (s === "XAUUSD" || s === "XAGUSD") out[s] = metalPrice(s.slice(0, 3));
-        else if (CRYPTO[s]) out[s] = Number((await getJson(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${CRYPTO[s]}`)).price);
+        else if (CRYPTO[s]) out[s] = orbexPriceOf(s) ?? Number((await getJson(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${CRYPTO[s]}`)).price);
         else out[s] = quotePrice(s) ?? (await studyPrice(s));
       } catch {
         /* next pass */
@@ -408,7 +441,7 @@ const publicOpp = (o) => ({
   id: o.id, source: o.source, symbol: o.symbol, tf: o.tf, side: o.side, entry: o.entry, stop: o.stop, target: o.target, reasons: JSON.parse(o.reasons),
   agree: o.agree, total: o.total, note_en: o.note_en, note_ar: o.note_ar, status: o.status, openedAt: o.opened_at, expiresAt: o.expires_at,
   closedAt: o.closed_at, closePrice: o.close_price, result: o.status === "open" ? null : o.result_pct,
-  last: state.get(o.symbol)?.last ?? null, checks: JSON.parse(o.checks || "{}"),
+  last: o.px === pxOf(o.symbol) ? (state.get(o.symbol)?.last ?? null) : null, checks: JSON.parse(o.checks || "{}"),
 });
 
 /** Day trading reads the hourly chart; longer trades read the 4-hour and daily ones (the daily gives the regime). */
@@ -545,7 +578,8 @@ export function addSignalAdminRoutes(admin, { audit, clean }) {
       tell([o]);
       announce([o]).catch((e) => console.error("[signals] announce", e));
     } else if (b.action === "close" && o.status === "open") {
-      const p = state.get(o.symbol)?.last ?? o.entry;
+      const p = (o.px === pxOf(o.symbol) ? state.get(o.symbol)?.last : await studyPrice(o.symbol, o.px).catch(() => null)) ?? null;
+      if (!p) return c.json({ error: "There is no price for this market right now. Try again in a minute." }, 503);
       closeOpp.run("closed", now(), p, resultPct(o, p), o.id);
     } else if (b.action === "discard" && o.status === "draft") db.prepare("UPDATE opportunities SET status = 'hidden', closed_at = ? WHERE id = ?").run(now(), o.id);
     else if (b.action === "note") db.prepare("UPDATE opportunities SET note_en = ?, note_ar = ? WHERE id = ?").run(clean(b.note_en, 600), clean(b.note_ar, 600), o.id);

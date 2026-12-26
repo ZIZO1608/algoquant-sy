@@ -110,7 +110,7 @@ export function addMt5Routes(app, { limited, ipOf, clean }) {
     if (!l.seen_at || Date.now() - Date.parse(l.seen_at) > ONLINE_MS) return c.json({ error: "offline" }, 409);
     const o = db.prepare("SELECT * FROM opportunities WHERE id = ? AND status = 'open'").get(Number((await json(c)).opportunityId));
     if (!o) return c.json({ error: "over" }, 409);
-    const price = await studyPrice(o.symbol).catch(() => null);
+    const price = await studyPrice(o.symbol, o.px).catch(() => null);
     if (!price) return c.json({ error: "no_price" }, 503);
     // late: past the stop, or already half way to the target
     const done = (o.side * (price - o.entry)) / Math.abs(o.target - o.entry);

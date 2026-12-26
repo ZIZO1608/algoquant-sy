@@ -8,7 +8,7 @@ import { db, getSettings } from "./db.mjs";
 import { sendToRows } from "./push.mjs";
 import { INSTRUMENTS, SETTINGS, TFS } from "./indicators.mjs";
 import { SOURCES, validParams } from "./optimizer.mjs";
-import { flipOf, flipOfOwn, livePrices, settingLabel } from "./signals.mjs";
+import { flipOf, flipOfOwn, livePrices, settingLabel, sourceMoved } from "./signals.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS profiles (
@@ -370,6 +370,11 @@ export function checkSignalAlerts(newOpps) {
     const s = JSON.parse(a.spec);
     const f = flipFor(a.symbol, s);
     if (!f || String(f.t) === a.last_key) continue;
+    // the prices now come from another source: note where the signal stands, there is no news in it
+    if (sourceMoved(a.symbol)) {
+      db.prepare("UPDATE alerts SET last_key = ? WHERE id = ?").run(String(f.t), a.id);
+      continue;
+    }
     if (a.last_key === LATER) {
       fired.run(a.fired_at, 1, String(f.t), a.id);
       continue;

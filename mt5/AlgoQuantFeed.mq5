@@ -11,7 +11,7 @@
 //|        then drop this on ONE chart and paste the feed key.       |
 //+------------------------------------------------------------------+
 #property copyright "AlgoQuant"
-#property version   "2.00"
+#property version   "2.10"
 #property strict
 
 input string FeedKey     = "";                                  // Feed key (MT5_FEED_KEY on the server)
@@ -25,6 +25,9 @@ input string SymbolNames = "";                                  // Only if one i
 #define FRAMES 6
 #define CHUNKS 4        // how many charts go with each message
 #define CALENDAR_SECONDS 300
+#define STUDY 11        // the first ones are also tested on the website: it gets years of their history, once
+#define DEEP_FRAMES 3
+#define DEEP_BARS 1500  // how many bars of it go with each message
 
 string ids[MARKETS]   = {"XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","USOIL","US500","NAS100","US30",
                          "BTCUSD","ETHUSD","SOLUSD","XRPUSD","BNBUSD","AUDUSD","USDCHF","USDCAD","NZDUSD"};
@@ -42,6 +45,14 @@ bool   sent[CHARTS][FRAMES];   // the website has the full history of this chart
 int    nextChart = 0;
 long   lastShift = 0;
 datetime calendarAt = 0;       // when the calendar was last sent
+//--- the history upload: hourly bars for 3 years, daily for over 10, 5-minute for 12 weeks
+ENUM_TIMEFRAMES deepFrames[DEEP_FRAMES] = {PERIOD_H1, PERIOD_D1, PERIOD_M5};
+string deepNames[DEEP_FRAMES] = {"H1", "D1", "M5"};
+int    deepWant[DEEP_FRAMES]  = {19500, 2900, 18500};
+int    deepAt = -1;            // market * DEEP_FRAMES + frame, -1 when there is nothing to upload
+int    deepFrom = 0, deepTries = 0, deepCount = -1;
+datetime deepEnded = 0;
+MqlRates deep[];
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -138,10 +149,9 @@ string ChartLines(const int i, const int f, const bool full)
    if(n <= 0)
       return("");
    int d = (int)SymbolInfoInteger(symbols[i], SYMBOL_DIGITS);
-   long shift = frames[f] == PERIOD_D1 ? 0 : OffsetSeconds();
    string out = "", head = (full ? "H|" : "B|") + ids[i] + "|" + frameNames[f] + "|";
    for(int k = 0; k < n; k++)
-      out += head + IntegerToString(((long)bars[k].time - shift) * 1000) + "|" + DoubleToString(bars[k].open, d) + "|"
+      out += head + IntegerToString(((long)bars[k].time - (frames[f] == PERIOD_D1 ? 0 : ShiftAt(bars[k].time))) * 1000) + "|" + DoubleToString(bars[k].open, d) + "|"
              + DoubleToString(bars[k].high, d) + "|" + DoubleToString(bars[k].low, d) + "|" + DoubleToString(bars[k].close, d) + "\n";
    return(out);
   }
@@ -161,7 +171,6 @@ string CalendarLines()
   {
    string list[] = {"USD","EUR","GBP","JPY","CHF","AUD","CAD","NZD"};
    datetime from = TimeTradeServer() - 86400, to = TimeTradeServer() + 7 * 86400;
-   long shift = OffsetSeconds();
    string out = "";
    for(int c = 0; c < ArraySize(list); c++)
      {
@@ -175,12 +184,79 @@ string CalendarLines()
             continue;
          string name = e.name;
          StringReplace(name, "|", "/");
-         out += "E|" + IntegerToString((long)v[k].id) + "|" + IntegerToString(((long)v[k].time - shift) * 1000) + "|" + list[c] + "|"
+         out += "E|" + IntegerToString((long)v[k].id) + "|" + IntegerToString(((long)v[k].time - ShiftAt(v[k].time)) * 1000) + "|" + list[c] + "|"
                 + (e.importance == CALENDAR_IMPORTANCE_HIGH ? "3" : "2") + "|" + Figure(v[k].GetActualValue(), e) + "|"
                 + Figure(v[k].GetForecastValue(), e) + "|" + Figure(v[k].GetPreviousValue(), e) + "|" + name + "\n";
         }
      }
    return(out == "" ? "" : out + "Z\n");
+  }
+
+//--- American summer time, which this broker's clock follows (checked on 2024-2026): second Sunday of March to first Sunday of November
+bool Summer(const datetime t)
+  {
+   MqlDateTime d;
+   TimeToStruct(t, d);
+   if(d.mon < 3 || d.mon > 11) return(false);
+   if(d.mon > 3 && d.mon < 11) return(true);
+   int sunday = d.day - d.day_of_week;             // the last Sunday, today included; 0 or less: none yet this month
+   return(d.mon == 3 ? sunday >= 8 : sunday < 1);
+  }
+//--- what the clock was ahead of UTC at the time of a bar
+long ShiftAt(const datetime t)
+  {
+   return(OffsetSeconds() + ((Summer(t) ? 1 : 0) - (Summer(TimeTradeServer()) ? 1 : 0)) * 3600);
+  }
+
+//--- the next piece of the history, or "" while MetaTrader is still downloading it
+string DeepLines(bool &last)
+  {
+   last = false;
+   int i = deepAt / DEEP_FRAMES, f = deepAt % DEEP_FRAMES;
+   if(deepFrom == 0)
+     {
+      int n = symbols[i] == "" ? 0 : CopyRates(symbols[i], deepFrames[f], 0, deepWant[f], deep);
+      // the count grows while the history is being downloaded: wait until it stops, at most half a minute
+      if(symbols[i] != "" && n < deepWant[f] && deepTries < 30 && (n <= 0 || n != deepCount || deepTries < 3))
+        {
+         deepTries++;
+         deepCount = n;
+         return("");
+        }
+      if(n <= 0)
+        {
+         last = true;
+         return("");
+        }
+     }
+   int d = (int)SymbolInfoInteger(symbols[i], SYMBOL_DIGITS), size = ArraySize(deep);
+   int to = MathMin(size, deepFrom + DEEP_BARS);
+   string out = "", head = "D|" + ids[i] + "|" + deepNames[f] + "|";
+   for(int k = deepFrom; k < to; k++)
+      out += head + IntegerToString(((long)deep[k].time - (deepFrames[f] == PERIOD_D1 ? 0 : ShiftAt(deep[k].time))) * 1000) + "|"
+             + DoubleToString(deep[k].open, d) + "|" + DoubleToString(deep[k].high, d) + "|" + DoubleToString(deep[k].low, d) + "|" + DoubleToString(deep[k].close, d) + "\n";
+   if(to >= size)
+     {
+      last = true;
+      out += "Y|" + ids[i] + "|" + deepNames[f] + "\n";
+     }
+   return(out);
+  }
+void DeepNext(const bool last)
+  {
+   deepFrom += DEEP_BARS;
+   if(!last)
+      return;
+   deepFrom = 0;
+   deepTries = 0;
+   deepCount = -1;
+   if(++deepAt >= STUDY * DEEP_FRAMES)
+     {
+      deepAt = -1;
+      deepEnded = TimeLocal();
+      ArrayFree(deep);
+      Print("AlgoQuant Feed: history uploaded.");
+     }
   }
 
 string Lines(const int i, const int bars)
@@ -255,6 +331,13 @@ void OnTimer()
             calendarAt = TimeLocal() - CALENDAR_SECONDS + 30;
         }
      }
+   bool deepLast = false, deepSent = false;
+   if(!needHistory && deepAt >= 0)
+     {
+      string piece = DeepLines(deepLast);
+      deepSent = piece != "" || deepLast;
+      body += piece;
+     }
    char data[], answer[];
    string headers;
    int n = StringToCharArray(body, data, 0, WHOLE_ARRAY, CP_UTF8);
@@ -269,10 +352,15 @@ void OnTimer()
          sent[took[k] / FRAMES][took[k] % FRAMES] = true;
       if(calendar)
          calendarAt = TimeLocal();
+      if(deepSent)
+         DeepNext(deepLast);
+      // the website asks for the history; when some of it doesn't exist here, it isn't sent again and again
+      if(reply == "DEEP" && deepAt < 0 && (deepEnded == 0 || TimeLocal() - deepEnded > 3600))
+         deepAt = 0;
       // the website restarted and lost the charts
       if(reply == "BARS" || needHistory)
          ForgetCharts();
-      Note(needHistory ? "Sending history..." : "Live. Sending prices to the website.");
+      Note(needHistory ? "Sending history..." : deepAt >= 0 ? "Live. Uploading the price history, " + IntegerToString(100 * deepAt / (STUDY * DEEP_FRAMES)) + "%." : "Live. Sending prices to the website.");
       return;
      }
    needHistory = true;

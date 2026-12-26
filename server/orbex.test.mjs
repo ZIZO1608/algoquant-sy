@@ -1,7 +1,11 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Hono } from "hono";
 
+process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "aq-orbex-"));
 const KEY = "test-key-that-is-long-enough";
 process.env.MT5_FEED_KEY = KEY;
 const { addOrbexRoutes, orbexCalendar, orbexCandles, orbexChart, orbexLive, orbexPrice, orbexTicker, readFeed } = await import("./orbex.mjs");
@@ -50,7 +54,7 @@ test("only the right key gets in", async () => {
   const r = await send(KEY);
   assert.equal(await r.text(), "OK");
   assert.equal(orbexPrice("EURUSD"), 1.1);
-  assert.equal((await send(KEY, "x".repeat(200_001))).status, 413);
+  assert.equal((await send(KEY, "x".repeat(400_001))).status, 413);
 });
 
 const bars = (kind, tf, step, n, end = minute(), p = 100) => Array.from({ length: n }, (_, i) => `${kind}|XAUUSD|${tf}|${end - (n - 1 - i) * step}|${p}|${p + 1}|${p - 1}|${p}`).join("\n");

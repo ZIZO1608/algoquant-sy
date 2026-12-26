@@ -11,6 +11,7 @@
 // switching period or timeframe never waits for the server.
 
 import { db } from "./db.mjs";
+import { barsOf, sourceOf } from "./history.mjs";
 import { ema, rsi, signals, sma } from "./indicator-math.mjs";
 import { regimes, regimeNow, REGIMES } from "./regime.mjs";
 
@@ -27,11 +28,12 @@ CREATE TABLE IF NOT EXISTS indicator_study (
 
 /**
  * Markets in the study. `y`: the Yahoo Finance symbol. Yahoo has no spot gold, silver or oil, so those use the
- * front-month futures, which follow spot closely. `cost`: a typical round-trip spread, as a fraction of the price.
+ * front-month futures, which follow spot closely. `cost`: a typical round-trip spread, as a fraction of the price, never
+ * below what Orbex charged over the last year (checked December 2026).
  */
 export const INSTRUMENTS = [
   { id: "XAUUSD", y: "GC=F", cost: 0.0003 },
-  { id: "XAGUSD", y: "SI=F", cost: 0.0008 },
+  { id: "XAGUSD", y: "SI=F", cost: 0.0012 },
   { id: "EURUSD", y: "EURUSD=X", cost: 0.0001 },
   { id: "GBPUSD", y: "GBPUSD=X", cost: 0.00015 },
   { id: "USDJPY", y: "JPY=X", cost: 0.00015 },
@@ -65,6 +67,7 @@ export const SETTINGS = {
 };
 
 // ---------- price history ----------
+// Orbex first (server/history.mjs), Yahoo when Orbex doesn't have the market.
 
 const UA = "Mozilla/5.0 (compatible; AlgoQuant/1.0)";
 const HOUR = 3600_000;
@@ -236,14 +239,16 @@ const state = { running: false, startedAt: null, finishedAt: null, errors: {} };
 const cache = new Map();
 
 async function runOne(inst) {
-  const [h1, d1] = await Promise.all([yahoo(inst.y, "1h", "730d", HOUR), yahoo(inst.y, "1d", "10y", DAY)]);
+  const px = sourceOf(inst.id);
+  const [h1, d1] = await Promise.all([barsOf(inst, "H1", { px }), barsOf(inst, "D1", { px })]);
   // a fast chart that can't be fetched keeps its last results and doesn't stop the others
   const fast = [];
-  for (const [tf, interval, min] of [["M5", "5m", 5], ["M30", "30m", 30]])
-    await yahoo(inst.y, interval, "60d", min * 60_000).then((b) => fast.push([tf, b])).catch((e) => console.error(`[indicators] ${inst.id} ${tf}:`, String(e?.message || e).slice(0, 200)));
+  for (const tf of FAST_TFS)
+    await barsOf(inst, tf, { px }).then((b) => fast.push([tf, b])).catch((e) => console.error(`[indicators] ${inst.id} ${tf}:`, String(e?.message || e).slice(0, 200)));
   const at = new Date().toISOString();
   for (const [tf, bars] of [...fast, ["H1", h1], ["H4", toH4(h1)], ["D1", d1]]) {
     const { summary, trades } = await study(bars, inst.cost);
+    summary.px = px;
     save.run(inst.id, tf, JSON.stringify(summary), JSON.stringify(trades), at);
   }
   cache.delete(inst.id);
@@ -283,6 +288,7 @@ const lastUpdate = () => db.prepare("SELECT max(updated_at) AS at FROM indicator
 export function startIndicatorStudy() {
   if (process.env.INDICATOR_STUDY === "off") return;
   let redone = false;
+  let wasOrbex = "";
   const due = () => {
     const last = lastUpdate();
     if (!last) return true;
@@ -291,6 +297,13 @@ export function startIndicatorStudy() {
     if (!redone && db.prepare(`SELECT 1 FROM indicator_study WHERE summary NOT LIKE '%"regime":%' LIMIT 1`).get()) return (redone = true);
     // the same once for results from before the 5 and 30 minute charts
     if (!redone && !db.prepare("SELECT 1 FROM indicator_study WHERE tf = 'M5' LIMIT 1").get()) return (redone = true);
+    // Orbex's history just arrived for a market tested on Yahoo's prices (or the other way round): test it again.
+    // Once per change, not on every check.
+    const orbex = INSTRUMENTS.filter((i) => sourceOf(i.id) === "orbex").map((i) => i.id);
+    if (orbex.join() !== wasOrbex) {
+      wasOrbex = orbex.join();
+      if (orbex.some((id) => summaryOf(id)?.tf?.H1?.px !== "orbex")) return true;
+    }
     const lastMs = new Date(last).getTime();
     if (Date.now() - lastMs > DAY + HOUR) return true;
     const today22 = new Date();
@@ -312,7 +325,7 @@ export function studyStatus() {
     startedAt: state.startedAt,
     finishedAt: state.finishedAt,
     lastUpdate: lastUpdate(),
-    markets: INSTRUMENTS.map((i) => ({ id: i.id, updatedAt: at[i.id] || null, error: state.errors[i.id] || null })),
+    markets: INSTRUMENTS.map((i) => ({ id: i.id, updatedAt: at[i.id] || null, error: state.errors[i.id] || null, source: sourceOf(i.id) })),
   };
 }
 

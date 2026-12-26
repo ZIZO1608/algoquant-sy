@@ -1,26 +1,28 @@
-// "Find the best numbers": GET /api/optimize/:symbol. Downloads the market's real price history (kept for an hour),
+// "Find the best numbers": GET /api/optimize/:symbol. Takes the market's real price history (kept for an hour),
 // runs the search in a worker thread (server/optimizer.mjs) and keeps each answer until new prices come.
 import { Worker } from "node:worker_threads";
-import { INSTRUMENTS, TFS, toH4, yahoo } from "./indicators.mjs";
+import { barsOf as pricesOf, sourceOf } from "./history.mjs";
+import { INSTRUMENTS, TFS, toH4 } from "./indicators.mjs";
 import { EXITS, GRID, LIMITS, SOURCES, validExit, validParams, VOLS } from "./optimizer.mjs";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
 // ---------- price history ----------
-/** `${symbol}:${tf}` -> { at, bars } */
+/** `${symbol}:${tf}` -> { at, px, bars } */
 const history = new Map();
 const loading = new Map();
 async function barsOf(inst, tf) {
   const src = tf === "D1" ? "D1" : "H1";
   const key = `${inst.id}:${src}`;
   const had = history.get(key);
-  if (!had || Date.now() - had.at > HOUR) {
+  const px = sourceOf(inst.id);
+  if (!had || Date.now() - had.at > HOUR || had.px !== px) {
     if (!loading.has(key))
       loading.set(
         key,
-        (src === "D1" ? yahoo(inst.y, "1d", "10y", DAY) : yahoo(inst.y, "1h", "730d", HOUR))
-          .then((bars) => history.set(key, { at: Date.now(), bars }))
+        pricesOf(inst, src, { px })
+          .then((bars) => history.set(key, { at: Date.now(), px, bars }))
           .finally(() => loading.delete(key)),
       );
     // an hour-old history is better than none when the price source is down
