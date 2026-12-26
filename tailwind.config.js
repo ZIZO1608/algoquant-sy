@@ -14,7 +14,7 @@ export default {
         arhead: ['"IBM Plex Sans Arabic"', "system-ui", "sans-serif"],
         mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
       },
-      // the only motion left: overlays (menus, chat panel) fade in, the chat typing dots and the home page's price strip
+      // small motion used as utility classes (the rest is in src/index.css): overlays (menus, chat panel) fade in, the chat typing dots and the home page's price strip
       keyframes: {
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
         // the price strip: its two copies move by one copy

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { endIntro } from "../lib/intro";
 
 declare global {
   interface Window {
@@ -19,6 +20,7 @@ export class ErrorBoundary extends Component<Props, { state: "" | "updating" | "
     return { state: "broken" as const };
   }
   componentDidCatch(error: unknown) {
+    if (!this.props.quiet) endIntro(true);
     if (!this.props.quiet && missingPart(error) && window.__aqReload?.()) this.setState({ state: "updating" });
   }
   render() {

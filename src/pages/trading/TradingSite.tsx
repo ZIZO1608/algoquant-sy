@@ -7,6 +7,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Fav } from "../../components/Fav";
 import { TextCycle } from "../../components/TextCycle";
+import { CountUp } from "../../components/CountUp";
+import { usePageLocation } from "../../components/PageTransition";
 import { Shell, type NavItem } from "../../components/Shell";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
 import { OrbexLogoLink, PageHero, Reveal, SectionHead } from "../../components/ui";
@@ -15,6 +17,7 @@ import { EventCalendar } from "./EventCalendar";
 import { FxHeatmap } from "./FxHeatmap";
 import { LiveBoard } from "./LiveBoard";
 import { MarketChart } from "./MarketChart";
+import { JourneyPath } from "./JourneyPath";
 import { PriceStrip } from "./PriceStrip";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
@@ -27,16 +30,28 @@ import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
 import { orbexLink, track } from "../../lib/track";
 
-const OpportunitiesPage = lazy(() => import("./Opportunities"));
-const AccountPage = lazy(() => import("./Account"));
+/** Pages in their own files, by address. Their code starts loading on the click, while the curtain closes. */
+const PAGES = {
+  "/opportunities": () => import("./Opportunities"),
+  "/my": () => import("./Desk"),
+  "/connect": () => import("./Connect"),
+  "/submit": () => import("./Submit"),
+  "/academy": () => import("./Academy"),
+  "/regimes": () => import("./Regimes"),
+  "/account": () => import("./Account"),
+};
+const preload = (path: string) => void (PAGES as Record<string, (() => Promise<unknown>) | undefined>)[path]?.().catch(() => undefined); // the page itself reports a failed load
+
+const OpportunitiesPage = lazy(PAGES["/opportunities"]);
+const AccountPage = lazy(PAGES["/account"]);
 const ResetPage = lazy(() => import("./Account").then((m) => ({ default: m.ResetPage })));
-const DeskPage = lazy(() => import("./Desk"));
-const ConnectPage = lazy(() => import("./Connect"));
-const SubmitPage = lazy(() => import("./Submit"));
+const DeskPage = lazy(PAGES["/my"]);
+const ConnectPage = lazy(PAGES["/connect"]);
+const SubmitPage = lazy(PAGES["/submit"]);
 const PortalPage = lazy(() => import("./Portal"));
 const LegalPage = lazy(() => import("./Legal"));
-const AcademyPage = lazy(() => import("./Academy"));
-const RegimesPage = lazy(() => import("./Regimes"));
+const AcademyPage = lazy(PAGES["/academy"]);
+const RegimesPage = lazy(PAGES["/regimes"]);
 
 /** The menu, without the sections the admin has switched off. */
 function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean }): NavItem[] {
@@ -89,7 +104,7 @@ function Journey() {
   const { t } = useI18n();
   return (
     <section className="mt-28">
-      <HorizontalScroll header={<SectionHead kicker={l("Your path", "طريقك")} title={l("From first look to first trade", "من أول نظرة لأول صفقة")} />}>
+      <HorizontalScroll header={<><SectionHead kicker={l("Your path", "طريقك")} title={l("From first look to first trade", "من أول نظرة لأول صفقة")} /><JourneyPath /></>}>
         {journey.map((s, i) => {
           const Icon = s.icon;
           return (
@@ -304,7 +319,7 @@ function Home() {
               <Reveal key={i} delay={i * 0.08} className="h-full">
                 <SpotCard className="h-full">
                   <Icon size={24} className="mb-4 text-aq-light" />
-                  <p className="mb-1 text-xl font-extrabold">{t(x.v)}</p>
+                  <p className="mb-1 text-xl font-extrabold"><CountUp text={t(x.v)} /></p>
                   <p className="text-sm text-mute">{t(x.d)}</p>
                 </SpotCard>
               </Reveal>
@@ -497,13 +512,12 @@ function Bots() {
                       <div>
                         <dt className="text-[12px] sm:text-[11px] text-mute">{t(l("Profit", "الربح"))}</dt>
                         <dd className={`font-extrabold tabular-nums ${b.profit_pct >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-                          {b.profit_pct > 0 ? "+" : ""}
-                          {b.profit_pct}%
+                          <CountUp text={`${b.profit_pct > 0 ? "+" : ""}${b.profit_pct}%`} />
                         </dd>
                       </div>
                       <div>
                         <dt className="text-[12px] sm:text-[11px] text-mute">{t(l("Win rate", "نسبة الربح"))}</dt>
-                        <dd className="font-extrabold tabular-nums">{b.win_rate != null ? `${b.win_rate}%` : "–"}</dd>
+                        <dd className="font-extrabold tabular-nums">{b.win_rate != null ? <CountUp text={`${b.win_rate}%`} /> : "–"}</dd>
                       </div>
                       <div>
                         <dt className="text-[12px] sm:text-[11px] text-mute">{t(l("Max drawdown", "أقصى تراجع"))}</dt>
@@ -610,7 +624,9 @@ function Risk() {
 
 export default function TradingSite() {
   const { t } = useI18n();
-  const location = useLocation();
+  const next = useLocation().pathname;
+  useEffect(() => preload(next), [next]);
+  const location = usePageLocation();
   const { features } = useConfig();
   useScrollReveal(location.pathname);
   useSpotlight();

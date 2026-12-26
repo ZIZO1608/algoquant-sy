@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 // What fades up as it scrolls into view. The hero has its own load animation, so it is left out.
-const TARGETS = "main section:not([data-hero]) :is(.card, h2, ol > li, .lead)";
+const TARGETS = "main section:not([data-hero]) :is(.card, h2, ol > li, .lead, .zoom-in)";
 const STEP_MS = 70;
 const MAX_STEPS = 5;
 
@@ -11,10 +11,12 @@ export function useScrollReveal(routeKey: string) {
     if (typeof IntersectionObserver === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const els = Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter(
-      // a card inside a card moves with its parent
-      (el) => !el.parentElement?.closest(".card") && !el.classList.contains("rv-done"),
-    );
+    const targets = () =>
+      Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter(
+        // a card inside a card moves with its parent
+        (el) => !el.parentElement?.closest(".card") && !el.classList.contains("rv-done"),
+      );
+    const els = targets();
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -38,15 +40,35 @@ export function useScrollReveal(routeKey: string) {
       { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
     );
 
-    for (const el of els) {
+    const prepare = (el: HTMLElement) => {
       // siblings in the same grid come in one after another
       const siblings = Array.from(el.parentElement?.children ?? []);
       const i = Math.min(siblings.indexOf(el), MAX_STEPS);
       el.style.setProperty("--rv-d", `${Math.max(i, 0) * STEP_MS}ms`);
       el.classList.add("rv");
       io.observe(el);
-    }
-    return () => io.disconnect();
+    };
+    els.forEach(prepare);
+
+    // Sections that arrive later (a page's own file, live data) join in, but only from below the screen: what the
+    // visitor can already see never disappears to come back.
+    let raf = 0;
+    const late = new MutationObserver((changes) => {
+      if (!raf && changes.some((c) => Array.from(c.addedNodes).some((n) => n instanceof HTMLElement))) raf = requestAnimationFrame(addLate);
+    });
+    const addLate = () => {
+      raf = 0;
+      targets()
+        .filter((el) => !el.classList.contains("rv") && el.getBoundingClientRect().top > window.innerHeight)
+        .forEach(prepare);
+    };
+    const main = document.querySelector("main");
+    if (main) late.observe(main, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      late.disconnect();
+      io.disconnect();
+    };
   }, [routeKey]);
 }
 

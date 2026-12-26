@@ -18,6 +18,14 @@ The site picks what to show from the hostname, so all three domains point to the
 - SQLite (database file in `/data`, keep it on a volume)
 - OpenRouter for the Algo guide agent
 
+## Motion
+
+Everything is off with the system's reduced motion setting, and the admin has none of it.
+
+- **Opening screen** (`index.html`, ended by `src/lib/intro.ts`): once per visit; leaves by itself after 5 seconds at most.
+- **Between pages** (`src/components/PageTransition.tsx`): the candle curtain. Pages must read their address with `usePageLocation()` where the old page should stay until the curtain is closed. Back, redirects and the guided tour change the page at once.
+- **With the scroll**: `src/lib/reveal.ts` (sections and cards come up), `src/lib/scrollProgress.ts` (lines and words that follow the scroll).
+
 ## Run locally
 
 ```bash

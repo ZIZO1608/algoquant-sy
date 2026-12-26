@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, useLocation } from "react-router-dom";
+import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { PageTransition, usePageLocation } from "./components/PageTransition";
 import { ConfigProvider } from "./lib/config";
 import { I18nProvider } from "./lib/i18n";
 import { detectSite } from "./lib/site";
@@ -10,7 +11,7 @@ const TradingSite = lazy(() => import("./pages/trading/TradingSite"));
 const Admin = lazy(() => import("./pages/admin/Admin"));
 
 function Router() {
-  const { pathname } = useLocation();
+  const { pathname } = usePageLocation();
   if (pathname.startsWith("/admin")) return <Admin />;
   return detectSite() === "trading" ? <TradingSite /> : <AiSite />;
 }
@@ -21,9 +22,11 @@ export default function App() {
       <ConfigProvider>
         <BrowserRouter>
           <ErrorBoundary>
-            <Suspense fallback={<div className="min-h-dvh bg-ink" />}>
-              <Router />
-            </Suspense>
+            <PageTransition>
+              <Suspense fallback={<div className="min-h-dvh bg-ink" />}>
+                <Router />
+              </Suspense>
+            </PageTransition>
           </ErrorBoundary>
         </BrowserRouter>
       </ConfigProvider>

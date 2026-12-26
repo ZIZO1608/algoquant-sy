@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { GlideThumb } from "../../components/GlideThumb";
-import { GlowText } from "../../components/GlowText";
 import { Magnetic } from "../../components/motion";
 import { RollText } from "../../components/RollText";
 import { SearchBar } from "../../components/Search";
@@ -375,13 +374,13 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t(l("Live prices · 11 markets", "أسعار مباشرة · 11 سوق"))}
           </motion.span>
           <h1 className="h-display mb-3 max-w-3xl sm:mb-4">
-            <Words load delay={80} text={t(l("Understand the market.", "افهم الحالة."))} />{" "}
-            <span className="text-aq-light"><Words load delay={380} text={t(l("Then judge the trade.", "بعدين قيّم الفرصة."))} /></span>
+            <Words load shine delay={80} text={t(l("Understand the market.", "افهم الحالة."))} />{" "}
+            <span className="text-aq-light"><Words load shine delay={380} text={t(l("Then judge the trade.", "بعدين قيّم الفرصة."))} /></span>
           </h1>
-          <GlowText as="p" className="lead mb-5 max-w-xl sm:mb-6" delay={0.9} text={t(l(
+          <p className="lead rise mb-5 max-w-xl sm:mb-6" style={{ "--i": 4 } as CSSProperties}>{t(l(
             "The chart is live. Pick a market, see its state and what the test says, then trade with our partner Orbex when you're ready.",
             "الشارت مباشر. اختار سوق، شوف حالته وشو بيقول الاختبار عنه، وتداول مع شريكنا Orbex لما تكون جاهز.",
-          ))} />
+          ))}</p>
           {/* on a phone the header has the search */}
           <div className="rise mb-5 hidden max-w-xl sm:block" style={{ "--i": 5 } as CSSProperties}><SearchBar /></div>
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="flex flex-wrap items-center gap-2 sm:gap-3">

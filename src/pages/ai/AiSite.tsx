@@ -1,6 +1,9 @@
 import { ArrowRight, ArrowUpRight, Check, Sparkles } from "lucide-react";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import type { CSSProperties } from "react";
+import { Link, Route, Routes } from "react-router-dom";
 import { Shell, type NavItem } from "../../components/Shell";
+import { CountUp } from "../../components/CountUp";
+import { usePageLocation } from "../../components/PageTransition";
 import { PageHero, PriceTag, SectionHead } from "../../components/ui";
 import { AiHero } from "./AiHero";
 import { ProcessTimeline } from "./ProcessTimeline";
@@ -281,13 +284,13 @@ function DashboardMock() {
             {[["Sales", "$48.2k"], ["Orders", "1,284"], ["Customers", "3,910"]].map(([k, v]) => (
               <div key={k} className="min-w-0 rounded-[10px] border border-ink-line bg-ink p-2.5 sm:p-3">
                 <p className="truncate text-xs text-mute">{k}</p>
-                <p className="num text-base font-medium sm:text-lg max-[359px]:text-sm">{v}</p>
+                <p className="num text-base font-medium sm:text-lg max-[359px]:text-sm"><CountUp text={v} /></p>
               </div>
             ))}
           </div>
           <div className="flex h-40 items-end gap-2 rounded-[10px] border border-ink-line bg-ink p-4">
             {bars.map((h, i) => (
-              <div key={i} className="flex-1 rounded-t bg-aq/70 transition-colors duration-150 hover:bg-aq" style={{ height: `${h}%` }} />
+              <div key={i} className="bar-grow flex-1 rounded-t bg-aq/70 hover:bg-aq" style={{ height: `${h}%`, "--i": i } as CSSProperties} />
             ))}
           </div>
         </div>
@@ -418,7 +421,7 @@ function Contact() {
 
 export default function AiSite() {
   const { t } = useI18n();
-  const location = useLocation();
+  const location = usePageLocation();
   useScrollReveal(location.pathname);
   useSpotlight();
   return (

@@ -2,6 +2,8 @@ import { ArrowRight, Building2, ChefHat, HeartPulse, MessageCircle, RotateCcw, S
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { TypingDots } from "../../components/AlgoChat";
+import { reducedMotion } from "../../lib/chartMotion";
+import { afterIntro } from "../../lib/intro";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { track } from "../../lib/track";
 import { useConfig } from "../../lib/config";
@@ -55,6 +57,8 @@ const demoAgents: DemoAgent[] = [
 ];
 
 const MAX_TURNS = 8;
+/** How long the agent "types" before its first hello when the page opens. */
+const HELLO_MS = 1300;
 
 /** A real chat with a demo agent. The visitor picks a business and writes anything. */
 export function AgentDemo() {
@@ -65,6 +69,15 @@ export function AgentDemo() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const [greeted, setGreeted] = useState(reducedMotion);
+  useEffect(() => {
+    let id = 0;
+    const cancel = afterIntro(() => (id = window.setTimeout(() => setGreeted(true), HELLO_MS)));
+    return () => {
+      cancel();
+      clearTimeout(id);
+    };
+  }, []);
   const cfg = useConfig();
   const quota = useQuota(demoAgents.map((a) => a.key));
   // free questions left with this agent (null = no limit); 0 shows the "get it for your business" box
@@ -176,7 +189,7 @@ export function AgentDemo() {
         </div>
 
         <div ref={scroller} className="flex h-[300px] flex-col gap-2.5 overflow-y-auto overscroll-contain pe-1 text-sm" aria-live="polite">
-          <div className="max-w-[85%] self-start rounded-[14px] rounded-es-sm bg-ink-3 px-3.5 py-2.5">{t(active.hello)}</div>
+          <div key={`${active.key}-${greeted}`} className="animate-msg-in max-w-[85%] self-start rounded-[14px] rounded-es-sm bg-ink-3 px-3.5 py-2.5">{greeted || msgs.length > 0 ? t(active.hello) : <TypingDots />}</div>
           {msgs.map((m, i) => (
             <div
               key={`${active.key}-${i}`}

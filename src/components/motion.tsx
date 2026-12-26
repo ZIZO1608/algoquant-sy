@@ -1,8 +1,9 @@
-import type { ElementType, ReactNode } from "react";
+import { useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
+import { useScrollProgress } from "../lib/scrollProgress";
 
 /*
- * Layout helpers that used to animate. They now render plain, still elements with the same props,
- * so every page shows all of its content on first paint and nothing moves on scroll.
+ * Layout helpers. ScrollText and ZoomReveal move with the scroll; the others are plain, still elements that keep
+ * the props they had when they used to animate.
  */
 
 /** A heading or paragraph. A phrase in *asterisks* is shown as normal text. */
@@ -41,12 +42,24 @@ export function HorizontalScroll({ children, header }: { children: ReactNode; he
   );
 }
 
-/** A statement paragraph. */
-export function ScrollText({ text, className = "" }: { text: string; className?: string; total?: number; blur?: boolean }) {
-  return <p className={className}>{text}</p>;
+/** A statement paragraph: its words light up one after another as it is scrolled up the screen. */
+export function ScrollText({ text, className = "" }: { text: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useScrollProgress(ref);
+  // whole words, so Arabic letters stay joined
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <p ref={ref} className={`lit ${className}`} style={{ "--n": words.length } as CSSProperties}>
+      {words.map((w, i) => (
+        <span key={i} style={{ "--wi": i } as CSSProperties}>
+          {w}{" "}
+        </span>
+      ))}
+    </p>
+  );
 }
 
-/** A plain block. */
+/** A block that grows into place when it scrolls into view (src/lib/reveal.ts). */
 export function ZoomReveal({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[14px] ${className}`}>{children}</div>;
+  return <div className={`zoom-in rounded-[14px] ${className}`}>{children}</div>;
 }

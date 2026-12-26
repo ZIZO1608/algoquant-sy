@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { candlePct, DIMMED, dimStep, enterAt, ENTER_MS, fmtPct, reducedMotion } from "../../lib/chartMotion";
+import { introPlaying } from "../../lib/intro";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { candles as allCandles, fmtPrice, useMarket, type Candle, type Status } from "../../lib/market";
 const UP = "#34d399";
@@ -56,7 +57,8 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
         const y = (v: number) => bottom - ((v - view.lo) / (view.hi - view.lo)) * (bottom - top);
         const x0 = plotW - data.length * step;
         const xc = (i: number) => x0 + i * step + step / 2;
-        opened ||= performance.now();
+        // the candles wait for the opening screen, or nobody would see them grow
+        if (!opened || introPlaying()) opened = performance.now();
         const elapsed = still ? ENTER_MS : performance.now() - opened;
         const picked = mouse.on && mouse.x < plotW && mouse.x > x0 ? Math.min(data.length - 1, Math.floor((mouse.x - x0) / step)) : -1;
         dim = still ? (picked >= 0 ? 1 : 0) : dimStep(dim, picked >= 0 ? 1 : 0);

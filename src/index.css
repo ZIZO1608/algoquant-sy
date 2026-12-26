@@ -57,6 +57,9 @@
 }
 .rv.rv-in, a.card.rv.rv-in, .card-hover.rv.rv-in { opacity: 1; transform: none; }
 
+/* behind the opening screen (index.html) the page waits, and starts moving when it opens */
+.intro-wait :is(.rise, .words .w, .panel-in) { animation-play-state: paused !important; }
+
 /* ---- hover details: colour and short lines, no glow ---- */
 
 /* candle charts (timings in src/lib/chartMotion.ts): each candle grows out of its middle, then the trade levels appear.
@@ -93,12 +96,13 @@ a:hover .link-u, a.link-u:hover { background-size: 100% 1px; }
 /* process steps: the top line fills in blue */
 .step { position: relative; }
 .step::before {
+  --lit: clamp(0, var(--p, 0) * 5 - var(--i, 0), 1);
   content: ""; position: absolute; inset-inline: 0; top: -1px; height: 1px;
-  background: #089bfb; transform: scaleX(0); transform-origin: left; transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  background: #089bfb; transform: scaleX(var(--lit)); transform-origin: left; transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 [dir="rtl"] .step::before { transform-origin: right; }
 .step:hover::before { transform: scaleX(1); }
-.step .num { transition: color 200ms ease-out; }
+.step .num { color: color-mix(in srgb, #4cb8ff calc(clamp(0, var(--p, 0) * 5 - var(--i, 0), 1) * 100%), #8ea6c7); transition: color 200ms ease-out; }
 .step:hover .num { color: #089bfb; }
 
 /* portfolio images: slow, small zoom inside the frame */
@@ -113,11 +117,88 @@ a:hover .shot img { transform: scale(1.03); }
   animation: word-up 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--wd, 0ms) + var(--wi, 0) * 55ms);
 }
-@keyframes word-up { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
+@keyframes word-up { from { opacity: 0; transform: translateY(0.6em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+/* hero titles: once the words are in, a light passes over them. The padding keeps letters that hang below the line whole */
+.words-shine .w {
+  padding-block: 0.25em; margin-block: -0.25em;
+  background: linear-gradient(100deg, currentColor 42%, #089bfb 50%, currentColor 58%) 0 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.words-shine.words-load .w {
+  animation: word-up 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both, word-shine 1100ms ease-in-out backwards;
+  animation-delay: calc(var(--wd, 0ms) + var(--wi, 0) * 55ms), calc(var(--wd, 0ms) + 650ms + var(--wi, 0) * 90ms);
+}
+@keyframes word-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+::selection { -webkit-text-fill-color: #fff; }
 /* section titles wait for the scroll reveal; the title itself stays put and only its words move */
 .rv[data-words] { opacity: 1; transform: none; transition: none; }
 .rv[data-words] .w { transition: opacity 550ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 550ms cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: calc(var(--wi, 0) * 45ms); }
 .rv[data-words]:not(.rv-in) .w { opacity: 0; transform: translateY(0.45em); }
+
+/* ---- between pages: the candle curtain (components/PageTransition.tsx) ---- */
+.curtain { position: fixed; inset: 65px 0 0; z-index: 35; display: flex; overflow: hidden; pointer-events: none; }
+.curtain-candle { position: relative; flex: 1; margin-inline: -0.5px; background: #0b2a50; transform: translateY(122%); will-change: transform; }
+.curtain-candle:nth-child(3n + 2) { background: #0670d0; }
+.curtain-candle:nth-child(4n + 3) { background: #10407a; }
+/* the wicks */
+.curtain-candle::before, .curtain-candle::after { content: ""; position: absolute; left: calc(50% - 1.5px); width: 3px; height: 16%; background: #4cb8ff; }
+.curtain-candle::before { bottom: 100%; }
+.curtain-candle::after { top: 100%; }
+@media (max-width: 639px) { .curtain-candle:nth-child(n + 7) { display: none; } }
+
+/* ---- moving with the scroll: --p goes from 0 to 1 (lib/scrollProgress.ts), and is 1 when motion is off ---- */
+
+/* a statement whose words light up */
+.lit > span { opacity: clamp(0.25, 0.25 + (var(--p, 1) * (var(--n) + 3) - var(--wi)) / 3, 1); }
+
+/* the chart line through the steps of "Your path" (pages/trading/JourneyPath.tsx) */
+.journey-drawn { clip-path: inset(-10% calc((1 - var(--p, 1)) * 100%) 0 0); }
+.journey-step {
+  --lit: clamp(0, (var(--p, 1) - var(--at)) * 24 + 1, 1);
+  position: absolute; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  border-radius: 50%; border: 1.5px solid #1b3456; background: #050b18; color: #8ea6c7; font-size: 13px;
+}
+.journey-step::before {
+  content: ""; position: absolute; inset: -1.5px; border-radius: 50%; background: #0670d0;
+  opacity: var(--lit); transform: scale(calc(0.4 + 0.6 * var(--lit)));
+}
+.journey-step > span { position: relative; color: #fff; opacity: calc(0.6 + 0.4 * var(--lit)); }
+.journey-head {
+  position: absolute; left: calc(var(--p, 1) * 100%); top: var(--y, 12%); width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(76, 184, 255, 0.3);
+}
+
+/* the picture of a dashboard: its bars grow when it comes into view */
+.bar-grow { transform-origin: bottom; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(250ms + var(--i, 0) * 60ms), background-color 150ms ease-out; }
+.rv:not(.rv-in) .bar-grow { transform: scaleY(0); }
+
+/* a block that grows into place */
+.zoom-in.rv { transform: translateY(24px) scale(0.95); }
+.zoom-in.rv.rv-in { transform: none; }
+
+/* the live demo on the AI home turns to face the visitor */
+.panel-in { --turn: -16deg; animation: panel-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards; }
+[dir="rtl"] .panel-in { --turn: 16deg; }
+@keyframes panel-in { from { opacity: 0; transform: perspective(1200px) translateY(32px) rotateX(8deg) rotateY(var(--turn)) scale(0.96); } }
+
+/* menus: their lines come in one after another */
+.menu-in > * { animation: menu-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.menu-in > :nth-child(2) { animation-delay: 25ms; }
+.menu-in > :nth-child(3) { animation-delay: 50ms; }
+.menu-in > :nth-child(4) { animation-delay: 75ms; }
+.menu-in > :nth-child(5) { animation-delay: 100ms; }
+.menu-in > :nth-child(6) { animation-delay: 125ms; }
+.menu-in > :nth-child(n + 7) { animation-delay: 150ms; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* main buttons: a light crosses them on hover */
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary {
+    background-image: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
+    background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
+  }
+  .btn-primary:hover:not(:disabled) { background-position: 0 0; transition: background-position 700ms ease-out, background-color 150ms ease-out, transform 150ms ease-out; }
+}
 
 /* cards: a soft blue light follows the pointer along the border (pointer position from useSpotlight) */
 @media (hover: hover) and (pointer: fine) {
@@ -176,7 +257,7 @@ svg.nudge { transition: translate 200ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .words .w, .rise, .candle-in, .level-in { animation: none !important; }
+  .words .w, .words-shine.words-load .w, .rise, .candle-in, .level-in, .panel-in, .menu-in > * { animation: none !important; }
 }
 
 /* Quote form choice tiles */

@@ -36,10 +36,10 @@ export function OrbexLogoLink({ site, from, className = "h-5", tone = "white" }:
  * Splits a heading into words that come up one after another. Whole words only, so Arabic letters stay joined.
  * `load`: plays on page load (heroes). Otherwise it waits for the scroll reveal (src/lib/reveal.ts) to add .rv-in.
  */
-export function Words({ text, load = false, delay = 0 }: { text: string; load?: boolean; delay?: number }) {
+export function Words({ text, load = false, shine = false, delay = 0 }: { text: string; load?: boolean; /** a light passes over the words once they are in */ shine?: boolean; delay?: number }) {
   const words = text.split(/\s+/).filter(Boolean);
   return (
-    <span className={load ? "words words-load" : "words"} style={{ "--wd": `${delay}ms` } as CSSProperties}>
+    <span className={`words ${load ? "words-load" : ""} ${shine ? "words-shine" : ""}`} style={{ "--wd": `${delay}ms` } as CSSProperties}>
       {words.map((w, i) => (
         <span key={i} className="w" style={{ "--wi": i } as CSSProperties}>
           {w}
@@ -96,7 +96,7 @@ export function PageHero({ kicker, title, lead, children }: { kicker?: L; title:
     <section data-hero className="wrap pb-12 pt-32">
       {kicker && <p className="kicker rise mb-3">{t(kicker)}</p>}
       <h1 className="h-display mb-5 max-w-4xl">
-        <Words text={t(title).replace(/\*/g, "")} load delay={80} />
+        <Words text={t(title).replace(/\*/g, "")} load shine delay={80} />
       </h1>
       <p className="lead rise" style={{ "--i": 2 } as CSSProperties}>{t(lead)}</p>
       {children && <div className="rise mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as CSSProperties}>{children}</div>}

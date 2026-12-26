@@ -13,7 +13,7 @@ export function AiHero() {
       <div>
         <p className="kicker rise mb-4">{t(l("AI agents · Systems · Websites", "وكلاء ذكاء اصطناعي · أنظمة · مواقع"))}</p>
         <h1 className="h-display mb-5 max-w-xl">
-          <Words text={t(l("AI that answers your customers in their dialect.", "ذكاء اصطناعي بيرد على زباينك بلهجتهم."))} load delay={80} />
+          <Words text={t(l("AI that answers your customers in their dialect.", "ذكاء اصطناعي بيرد على زباينك بلهجتهم."))} load shine delay={80} />
         </h1>
         <p className="lead rise mb-8 max-w-xl" style={{ "--i": 2 } as CSSProperties}>
           {t(
@@ -33,7 +33,7 @@ export function AiHero() {
         </div>
         <p className="rise mt-8 text-sm text-mute" style={{ "--i": 4 } as CSSProperties}>{t(l("Arabic & English · WhatsApp, Instagram, web · From Aleppo", "عربي وإنكليزي · واتساب، إنستغرام، ويب · من حلب"))}</p>
       </div>
-      <div className="rise" data-tour="ai-demo" style={{ "--i": 3 } as CSSProperties}>
+      <div className="panel-in" data-tour="ai-demo">
         <AgentDemo />
       </div>
     </section>

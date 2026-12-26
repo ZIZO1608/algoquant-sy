@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
+import { endIntro } from "../lib/intro";
 import type { Site } from "../lib/site";
 import { useAccount } from "../lib/account";
 import { SIGN_IN, useUnread } from "../lib/my";
@@ -13,6 +14,7 @@ import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
 import { NotifyButton } from "./NotifyButton";
 import { openSearch, SearchDialog } from "./Search";
+import { useCurtain, usePageLocation } from "./PageTransition";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Logo, OrbexLogoLink } from "./ui";
 
@@ -25,9 +27,10 @@ const navLink = "inline-flex min-h-[44px] items-center whitespace-nowrap rounded
 
 function LangToggle() {
   const { lang, setLang } = useI18n();
+  const behindCurtain = useCurtain();
   return (
     <button
-      onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+      onClick={() => behindCurtain(() => setLang(lang === "ar" ? "en" : "ar"))}
       className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5"
       aria-label={lang === "ar" ? "Switch to English" : "التبديل للعربي"}
     >
@@ -110,9 +113,9 @@ function Dropdown({ item }: { item: NavItem }) {
       </button>
       {open && (
           <div
-            className="animate-fade-in absolute start-0 top-full z-50 mt-1 w-[440px] rounded-[14px] border border-ink-line bg-ink-2 p-2 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+            className="animate-pop-in absolute start-0 top-full z-50 mt-1 w-[440px] rounded-[14px] border border-ink-line bg-ink-2 p-2 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
           >
-            <div className="grid grid-cols-2 gap-1">
+            <div className="menu-in grid grid-cols-2 gap-1">
               {item.children!.map((c) => (
                 <Link key={c.to} to={c.to} onClick={() => setOpen(false)} className="rounded-[10px] p-3 transition-colors duration-150 hover:bg-white/5">
                   <span className="block text-sm font-medium text-white">{t(c.label)}</span>
@@ -168,7 +171,7 @@ function Header({ site, nav, cta }: { site: Site; nav: NavItem[]; cta: ReactNode
       </div>
       {mobile && (
         <div className="animate-fade-in border-t border-ink-line bg-ink lg:hidden">
-          <div className="wrap flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto py-3">
+          <div className="menu-in wrap flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto py-3">
             {nav.flatMap((n) => (n.children ? n.children : [n])).map((n) => (
               <NavLink
                 key={n.to}
@@ -390,7 +393,7 @@ function SignInGate() {
 
 /** Tracks page views, scrolls to top and sets the tab title on route change. */
 function RouteEffects({ site }: { site: Site }) {
-  const loc = useLocation();
+  const loc = usePageLocation();
   const { lang } = useI18n();
   useEffect(() => {
     track(site, "pageview", loc.pathname);
@@ -408,6 +411,7 @@ function RouteEffects({ site }: { site: Site }) {
 }
 
 export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]; cta: ReactNode; children: ReactNode }) {
+  useEffect(() => endIntro(), []);
   return (
     <div className="relative min-h-dvh overflow-x-clip">
       <RouteEffects site={site} />
