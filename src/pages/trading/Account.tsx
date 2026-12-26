@@ -26,7 +26,6 @@ const ERR: Record<string, L> = {
   code: l("Wrong or old code. Check the last email, or ask for a new code.", "الرمز غلط أو قديم. شوف آخر إيميل، أو اطلب رمز جديد."),
   sign_in: l("You were signed out. Sign in again.", "انتهت الجلسة. سجّل دخول من جديد."),
   terms_due: l("Accept the new terms first.", "وافق على الشروط الجديدة أول."),
-  verify: l("Confirm your email first.", "أكّد إيميلك أول."),
   gone: l("This bot isn't available any more.", "هالبوت ما عاد متوفّر."),
   revoked: l("This bot was taken off your account. Write to us.", "هالبوت انشال من حسابك. راسلنا."),
   paid: l("This is a paid bot. Order it from the Bots page and we'll add it here.", "هاد بوت مدفوع. اطلبه من صفحة البوتات ومنضيفه هون."),
@@ -119,9 +118,10 @@ function SignForm({ first, bot, next }: { first: "login" | "signup"; bot: string
     e.preventDefault();
     if (forgot) return void ((await run(() => accountCall("forgot", { email: f.email }))) && setSent(true));
     if (tab === "signup" && !terms) return setReading(true);
-    const ok = await run(() => signIn(tab, tab === "signup" ? { ...f, terms: LEGAL_UPDATED, lang } : { email: f.email, password: f.password }));
+    let inside = false;
+    await run(async () => void (inside = await signIn(tab, tab === "signup" ? { ...f, terms: LEGAL_UPDATED, lang } : { email: f.email, password: f.password })));
     // back to where the visitor was saving something; a bot waits right here
-    if (ok && next && !bot) go(next);
+    if (inside && next && !bot) go(next);
   };
   const swap = (x: typeof tab) => {
     setTab(x);
@@ -175,20 +175,22 @@ function SignForm({ first, bot, next }: { first: "login" | "signup"; bot: string
   );
 }
 
-function CodeBox({ email }: { email: string }) {
+/** Between the password and the account: nobody is in before they type the code from their email. */
+function CodeStep({ email, bot, next }: { email: string; bot: string | null; next: string | null }) {
   const { t } = useI18n();
+  const go = useNavigate();
   const [code, setCode] = useState("");
   const [again, setAgain] = useState(false);
   const { busy, err, run } = useSubmit();
   return (
     <form
-      className="rounded-[14px] border border-amber-300/40 bg-amber-300/5 p-5"
+      className="card mx-auto max-w-md p-6"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(() => accountDo("verify", { code }));
+        void run(() => signIn("verify", { code })).then((ok) => ok && next && !bot && go(next));
       }}
     >
-      <h2 className="flex items-center gap-2 font-bold"><MailCheck size={18} className="text-amber-200" /> {t(l("Confirm your email", "أكّد إيميلك"))}</h2>
+      <h2 className="flex items-center gap-2 font-bold"><MailCheck size={18} className="text-aq-light" /> {t(l("One step left: the code from your email", "ضل خطوة: الرمز من إيميلك"))}</h2>
       <p className="mt-1.5 text-sm text-mute">{t(l("We sent a 6-digit code to", "بعتنالك رمز من 6 أرقام على"))} <bdi dir="ltr" className="text-white">{email}</bdi></p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input className="input num !w-40 text-center text-xl tracking-[0.3em]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" aria-label={t(l("Code", "الرمز"))} maxLength={6} required pattern="\d{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
@@ -196,6 +198,8 @@ function CodeBox({ email }: { email: string }) {
         <button type="button" disabled={busy || again} className="min-h-[44px] px-2 text-sm font-semibold text-aq-light disabled:text-mute" onClick={() => void run(() => accountCall("resend", {})).then((ok) => ok && setAgain(true))}>{again ? t(l("Sent again", "انبعت من جديد")) : t(l("Send a new code", "ابعت رمز جديد"))}</button>
       </div>
       <div className="mt-2"><Err e={err} /></div>
+      <p className="mt-2 text-xs leading-relaxed text-mute">{t(l("It can take a minute. Check the spam folder too.", "ممكن ياخد دقيقة. شوف كمان مجلد السبام."))}</p>
+      <button type="button" disabled={busy} className="mt-1 min-h-[44px] text-sm font-semibold text-aq-light" onClick={() => void run(signOut)}>{t(l("Wrong email? Go back", "الإيميل غلط؟ ارجع"))}</button>
     </form>
   );
 }
@@ -275,7 +279,7 @@ function BotList({ me, wanted }: { me: Account; wanted: string | null }) {
   const { t } = useI18n();
   const [data, setData] = useState<MyBots | null>(null);
   const { err, run } = useSubmit();
-  const ready = !me.termsDue && (me.verified || !me.mail);
+  const ready = !me.termsDue;
   const asked = useRef("");
   useEffect(() => {
     void run(async () => setData(await accountCall<MyBots>("bots")));
@@ -294,7 +298,7 @@ function BotList({ me, wanted }: { me: Account; wanted: string | null }) {
         <div className="space-y-4">{data.bots.map((b) => <BotCard key={b.id} b={b} swapDays={data.swapDays} onChange={setData} />)}</div>
       ) : (
         <div className="card py-10 text-center">
-          <p className="mb-5 text-sm text-mute">{wanted && !ready ? t(l("Confirm your email above and your bot shows here.", "أكّد إيميلك فوق وبيطلع البوت هون.")) : t(l("No bots yet.", "ما عندك بوتات لسا."))}</p>
+          <p className="mb-5 text-sm text-mute">{wanted && !ready ? t(l("Accept the terms above and your bot shows here.", "وافق على الشروط فوق وبيطلع البوت هون.")) : t(l("No bots yet.", "ما عندك بوتات لسا."))}</p>
           <Link to="/bots" className="btn-primary">{t(l("See the bots", "شوف البوتات"))}</Link>
         </div>
       )}
@@ -355,7 +359,6 @@ function Home({ me, wanted }: { me: Account; wanted: string | null }) {
             <Err e={err} />
           </div>
         )}
-        {!me.verified && me.mail && <CodeBox email={me.email!} />}
         <BotList me={me} wanted={wanted} />
       </div>
       <aside className="card space-y-1 p-5">
@@ -415,7 +418,7 @@ export default function AccountPage() {
         lead={me?.signedIn ? l("Your bots, and the MetaTrader accounts they run on.", "بوتاتك، وحسابات MetaTrader اللي بتشتغل عليها.") : l("For bots, favourites and alerts. Looking around the site needs no account.", "للبوتات والمفضلة والتنبيهات. تصفّح الموقع ما بدو حساب.")}
       />
       <div className="wrap" aria-label={t(l("Account", "الحساب"))}>
-        {!me ? <Loading /> : me.signedIn ? <Home key={me.email} me={me} wanted={wanted} /> : <SignForm first={q.get("in") ? "login" : "signup"} bot={wanted} next={safeNext(q.get("next"))} />}
+        {!me ? <Loading /> : me.signedIn ? <Home key={me.email} me={me} wanted={wanted} /> : me.pending ? <CodeStep email={me.email!} bot={wanted} next={safeNext(q.get("next"))} /> : <SignForm first={q.get("in") ? "login" : "signup"} bot={wanted} next={safeNext(q.get("next"))} />}
       </div>
     </>
   );

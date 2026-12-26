@@ -14,7 +14,6 @@ import { join } from "node:path";
 import { bodyLimit } from "hono/body-limit";
 import { accountOf, termsDue } from "./accounts.mjs";
 import { db, getSettings } from "./db.mjs";
-import { mailEnabled } from "./mail.mjs";
 import { notifyProfile } from "./profile.mjs";
 import { zip } from "./zip.mjs";
 
@@ -157,8 +156,6 @@ export function addBotFileRoutes(app, { limited, ipOf }) {
     const a = accountOf(c);
     if (!a) return { res: c.json({ error: "sign_in" }, 401) };
     if (termsDue(a)) return { res: c.json({ error: "terms_due" }, 403) };
-    // a bot goes to a confirmed email only, as soon as the server can send the code
-    if (mailEnabled && !a.verified_at) return { res: c.json({ error: "verify" }, 403) };
     return { a };
   };
   const grantOf = (a, botId) => db.prepare("SELECT * FROM bot_grants WHERE account_id = ? AND bot_id = ?").get(a.id, Number(botId));

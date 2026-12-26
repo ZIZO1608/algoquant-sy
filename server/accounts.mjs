@@ -54,8 +54,15 @@ const SITE = `https://trading.${(process.env.ROOT_DOMAIN || "algoquant-sy.com").
 const secure = (c) => new URL(c.req.url).protocol === "https:" || (c.req.header("x-forwarded-proto") || "").startsWith("https");
 const cookie = (c, name, value, maxAge) => setCookie(c, name, value, { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/", maxAge });
 
+/** Until the emailed code is typed, the visitor isn't in: the session only lets them type it. Without SMTP there is no code. */
+const needsCode = (a) => mailEnabled && !a.verified_at;
 /** The signed-in account of this request, or null. */
 export function accountOf(c) {
+  const a = sessionOf(c);
+  return a && !needsCode(a) ? a : null;
+}
+/** Whoever typed the right password, also while their code is still due. */
+function sessionOf(c) {
   const token = getCookie(c, COOKIE);
   if (!token || !/^[\w-]{40,60}$/.test(token)) return null;
   const a = db.prepare("SELECT a.* FROM account_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ? AND s.expires_at > ? AND a.blocked_at IS NULL").get(hash(token), now());
@@ -91,11 +98,27 @@ function moveProfile(from, to) {
   db.prepare("DELETE FROM profiles WHERE id = ?").run(from);
 }
 
+/** The account's desk: the one this browser already has (with its free days), or a new one. */
+function giveDesk(a, here) {
+  if (a.profile_id) {
+    if (here && here.id !== a.profile_id) moveProfile(here.id, a.profile_id);
+    return;
+  }
+  const own = here && !db.prepare("SELECT 1 FROM accounts WHERE profile_id = ?").get(here.id);
+  const id = own ? here.id : newProfile(a.lang);
+  // the old browser cookie must not open the account's desk any more
+  if (own) db.prepare("UPDATE profiles SET token_hash = ? WHERE id = ?").run(hash(randomBytes(32).toString("hex")), id);
+  db.prepare("UPDATE accounts SET profile_id = ? WHERE id = ?").run(id, a.id);
+}
 function startSession(c, a) {
   const token = randomBytes(32).toString("base64url");
   db.prepare("DELETE FROM account_sessions WHERE expires_at < ?").run(now());
   db.prepare("INSERT INTO account_sessions (token_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(hash(token), a.id, now(), later(SESSION_DAYS * DAY));
   cookie(c, COOKIE, token, SESSION_DAYS * 24 * 3600);
+}
+/** Lets the visitor in: this browser's desk joins the account's. `here` is that desk, read before signing in. */
+function enter(c, a, here) {
+  giveDesk(a, here);
   cookie(c, "aq_p", "", 0);
 }
 const endSessions = (id) => db.prepare("DELETE FROM account_sessions WHERE account_id = ?").run(id);
@@ -126,7 +149,7 @@ function sendVerify(a) {
   });
 }
 
-const view = (a) => (a ? { signedIn: true, email: a.email, name: a.name, verified: Boolean(a.verified_at), termsDue: termsDue(a), mail: mailEnabled, since: a.created_at } : { signedIn: false, mail: mailEnabled });
+const view = (a) => (a && needsCode(a) ? { signedIn: false, pending: true, email: a.email, mail: true } : a ? { signedIn: true, email: a.email, name: a.name, verified: Boolean(a.verified_at), termsDue: termsDue(a), mail: mailEnabled, since: a.created_at } : { signedIn: false, mail: mailEnabled });
 const byId = (id) => db.prepare("SELECT * FROM accounts WHERE id = ?").get(id);
 
 export function addAccountRoutes(app, { limited, ipOf, clean }) {
@@ -138,10 +161,12 @@ export function addAccountRoutes(app, { limited, ipOf, clean }) {
     if (limited(`acc:${ipOf(c)}`, 120, 60_000)) return c.json({ error: "slow_down" }, 429);
     await next();
   });
+  // one address gets a few codes an hour at most, whoever asks for them
+  const sendCode = (a) => !limited(`acc-code-to:${a.email}`, 6, 60 * 60_000) && (sendVerify(a), true);
   const body = async (c) => (await c.req.json().catch(() => null)) || {};
   const badPassword = (pw) => typeof pw !== "string" || pw.length < MIN_PASSWORD || pw.length > 200;
 
-  app.get("/api/account/me", (c) => c.json(view(accountOf(c))));
+  app.get("/api/account/me", (c) => c.json(view(sessionOf(c))));
 
   app.post("/api/account/signup", async (c) => {
     if (slow(c, "signup", 8, 60 * 60_000)) return c.json({ error: "slow_down" }, 429);
@@ -153,24 +178,27 @@ export function addAccountRoutes(app, { limited, ipOf, clean }) {
     if (!isEmail(email)) return c.json({ error: "email" }, 400);
     if (badPassword(b.password)) return c.json({ error: "password" }, 400);
     if (b.terms !== TERMS_VERSION) return c.json({ error: "terms" }, 400);
-    if (db.prepare("SELECT 1 FROM accounts WHERE email = ?").get(email)) return c.json({ error: "taken" }, 409);
     const pw = await hashPassword(b.password);
-    // keep what this browser already saved, and its free days
+    // An address nobody confirmed is still free: signing up again starts over, so a stranger can't hold someone's email.
+    const old = db.prepare("SELECT * FROM accounts WHERE email = ?").get(email);
+    if (old && (old.blocked_at || !needsCode(old))) return c.json({ error: "taken" }, 409);
     const here = accountOf(c) ? null : profileOf(c);
-    const profile = here && !db.prepare("SELECT 1 FROM accounts WHERE profile_id = ?").get(here.id) ? here.id : newProfile(lang);
     const r = db
       .prepare(
-        `INSERT INTO accounts (email, name, password_hash, profile_id, lang, terms_version, terms_at, terms_ip, created_at, seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+        `INSERT INTO accounts (email, name, password_hash, lang, terms_version, terms_at, terms_ip, created_at, seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (email) DO UPDATE SET name = excluded.name, password_hash = excluded.password_hash, lang = excluded.lang,
+           terms_version = excluded.terms_version, terms_at = excluded.terms_at, terms_ip = excluded.terms_ip
+         WHERE verified_at IS NULL AND ?`,
       )
-      .run(email, name, pw, profile, lang, TERMS_VERSION, now(), ipOf(c), now(), now());
+      .run(email, name, pw, lang, TERMS_VERSION, now(), ipOf(c), now(), now(), old ? 1 : 0);
     if (!r.changes) return c.json({ error: "taken" }, 409);
-    // the old browser cookie must not open the account's desk any more
-    db.prepare("UPDATE profiles SET token_hash = ? WHERE id = ?").run(hash(randomBytes(32).toString("hex")), profile);
-    const a = byId(r.lastInsertRowid);
+    const a = db.prepare("SELECT * FROM accounts WHERE email = ?").get(email);
+    endSessions(a.id);
     startSession(c, a);
-    if (mailEnabled) sendVerify(a);
-    return c.json(view(a));
+    if (needsCode(a)) sendCode(a);
+    else enter(c, a, here);
+    return c.json(view(byId(a.id)));
   });
 
   app.post("/api/account/login", async (c) => {
@@ -182,13 +210,10 @@ export function addAccountRoutes(app, { limited, ipOf, clean }) {
     if (a.blocked_at) return c.json({ error: "blocked" }, 403);
     const here = accountOf(c) ? null : profileOf(c);
     db.transaction(() => {
-      if (!a.profile_id) {
-        a.profile_id = newProfile(a.lang);
-        db.prepare("UPDATE accounts SET profile_id = ? WHERE id = ?").run(a.profile_id, a.id);
-      }
-      if (here && here.id !== a.profile_id) moveProfile(here.id, a.profile_id);
       startSession(c, a);
+      if (!needsCode(a)) enter(c, a, here);
     })();
+    if (needsCode(a)) sendCode(a);
     return c.json(view(a));
   });
 
@@ -254,7 +279,7 @@ export function addAccountRoutes(app, { limited, ipOf, clean }) {
   });
 
   app.post("/api/account/verify", async (c) => {
-    const a = accountOf(c);
+    const a = sessionOf(c);
     if (!a) return c.json({ error: "sign_in" }, 401);
     if (a.verified_at) return c.json(view(a));
     // a million codes and 8 tries in 15 minutes for one account, from any number of addresses
@@ -262,16 +287,20 @@ export function addAccountRoutes(app, { limited, ipOf, clean }) {
     const code = String((await body(c)).code || "").replace(/\D/g, "");
     const ok = code.length === 6 && db.prepare("DELETE FROM account_tokens WHERE token_hash = ? AND account_id = ? AND kind = 'verify' AND expires_at > ?").run(codeHash(a.id, code), a.id, now()).changes;
     if (!ok) return c.json({ error: "code" }, 400);
-    db.prepare("UPDATE accounts SET verified_at = ? WHERE id = ?").run(now(), a.id);
+    const here = accountOf(c) ? null : profileOf(c);
+    db.transaction(() => {
+      db.prepare("UPDATE accounts SET verified_at = ? WHERE id = ?").run(now(), a.id);
+      enter(c, a, here);
+    })();
     return c.json(view(byId(a.id)));
   });
   app.post("/api/account/resend", (c) => {
-    const a = accountOf(c);
+    const a = sessionOf(c);
     if (!a) return c.json({ error: "sign_in" }, 401);
     if (!mailEnabled) return c.json({ error: "no_mail" }, 503);
     if (a.verified_at) return c.json(view(a));
     if (limited(`acc-resend:${a.id}`, 1, 45_000) || slow(c, "resend", 6, 60 * 60_000)) return c.json({ error: "slow_down" }, 429);
-    sendVerify(a);
+    if (!sendCode(a)) return c.json({ error: "slow_down" }, 429);
     return c.json({ ok: true });
   });
 
