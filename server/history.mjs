@@ -20,6 +20,8 @@ export const HISTORY_TFS = Object.keys(SPAN);
 const SILENT_MS = 6 * HOUR;
 /** The newest hourly bar may be this old: a long holiday weekend. Older means Orbex isn't trading the market. */
 const OLD_MS = 5 * DAY;
+/** The longest a market is ever shut is four days (Christmas and New Year weekends). A longer silence is a missing piece. */
+const HOLE_MS = 5 * DAY;
 const YAHOO = { M5: ["5m", "60d"], M30: ["30m", "60d"], H1: ["1h", "730d"], D1: ["1d", "10y"] };
 
 let store = null;
@@ -49,10 +51,17 @@ function open() {
     full: db.prepare("INSERT OR REPLACE INTO complete VALUES (?, ?, ?)"),
     hole: db.prepare("DELETE FROM complete WHERE symbol = ? AND tf = ?"),
     prune: db.prepare("DELETE FROM bars WHERE tf = ? AND t < ?"),
-    complete: new Set(db.prepare("SELECT symbol, tf FROM complete").all().map((r) => `${r.symbol}|${r.tf}`)),
+    widest: db.prepare("SELECT max(t - before) AS ms FROM (SELECT t, lag(t) OVER (ORDER BY t) AS before FROM bars WHERE symbol = ? AND tf = ? AND t >= ?)"),
+    complete: new Map(),
   };
+  for (const r of db.prepare("SELECT * FROM complete").all())
+    if (hasHole(r.symbol, r.tf)) store.hole.run(r.symbol, r.tf);
+    else store.complete.set(`${r.symbol}|${r.tf}`, r.at);
   return store;
 }
+
+/** While a new version of the site goes live, a piece of the upload can land on the old copy of the server and be lost. */
+const hasHole = (symbol, tf) => store.widest.get(symbol, tf, Date.now() - SPAN[tf]).ms > HOLE_MS;
 
 /** Study market -> when the sender last wrote about it. In memory: after a restart it is known again within seconds. */
 const heard = new Map();
@@ -77,15 +86,19 @@ export function keepBars(symbol, tf, rows, whole) {
 }
 /** A piece of the full history. */
 export const keepHistory = (symbol, tf, rows) => SPAN[tf] && rows.length && write(symbol, tf, rows);
-/** The sender has uploaded all of it. */
+/** The sender has uploaded all of it. With a hole in it, it stays wanted and is sent again. */
 export function historyDone(symbol, tf) {
   const s = open();
   if (!SPAN[tf] || s.last.get(symbol, tf).t === null) return;
-  s.full.run(symbol, tf, new Date().toISOString());
-  s.complete.add(`${symbol}|${tf}`);
+  if (hasHole(symbol, tf)) return console.error(`[history] ${symbol} ${tf} arrived with a hole: waiting for it again`);
+  const at = new Date().toISOString();
+  s.full.run(symbol, tf, at);
+  s.complete.set(`${symbol}|${tf}`, at);
   s.prune.run(tf, Date.now() - SPAN[tf] - 30 * DAY);
 }
 const complete = (symbol) => HISTORY_TFS.every((tf) => open().complete.has(`${symbol}|${tf}`));
+/** When the last piece of a market's history was in place. Tests older than that ran on something else. */
+export const completeSince = (symbol) => HISTORY_TFS.map((tf) => open().complete.get(`${symbol}|${tf}`) ?? "").sort().at(-1);
 /** Is the history of a market that is being sent still missing? */
 export const historyMissing = () => [...heard.keys()].some((s) => !complete(s));
 

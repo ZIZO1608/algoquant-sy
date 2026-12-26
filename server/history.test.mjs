@@ -42,6 +42,17 @@ test("only closed bars, and longer ones built from shorter", async () => {
   assert.ok((await barsOf(gold, "H4")).t.every((t) => t % (4 * H) === 0));
 });
 
+test("a history that arrived with a piece missing isn't used", () => {
+  const silver = (s) => s.replaceAll("XAUUSD", "XAGUSD");
+  for (const tf of ["D1", "M5"]) readFeed(silver(`${lines("H", tf, 300)}\n${lines("D", tf, 1500)}\nY|XAUUSD|${tf}`));
+  readFeed(silver(`${lines("H", "H1", 300)}\n${lines("D", "H1", 1500, { back: 1500 })}\nY|XAUUSD|H1`));
+  assert.equal(sourceOf("XAGUSD"), "yahoo");
+  assert.equal(historyMissing(), true);
+  readFeed(silver(`${lines("D", "H1", 3000)}\nY|XAUUSD|H1`));
+  assert.equal(sourceOf("XAGUSD"), "orbex");
+  assert.equal(historyMissing(), false);
+});
+
 test("the last bars keep it current; a hole asks for the history again", () => {
   readFeed(lines("B", "H1", 3, { p: 105 }));
   assert.equal(historyMissing(), false);

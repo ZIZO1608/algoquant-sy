@@ -11,7 +11,7 @@
 // switching period or timeframe never waits for the server.
 
 import { db } from "./db.mjs";
-import { barsOf, sourceOf } from "./history.mjs";
+import { barsOf, completeSince, sourceOf } from "./history.mjs";
 import { ema, rsi, signals, sma } from "./indicator-math.mjs";
 import { regimes, regimeNow, REGIMES } from "./regime.mjs";
 
@@ -297,12 +297,12 @@ export function startIndicatorStudy() {
     if (!redone && db.prepare(`SELECT 1 FROM indicator_study WHERE summary NOT LIKE '%"regime":%' LIMIT 1`).get()) return (redone = true);
     // the same once for results from before the 5 and 30 minute charts
     if (!redone && !db.prepare("SELECT 1 FROM indicator_study WHERE tf = 'M5' LIMIT 1").get()) return (redone = true);
-    // Orbex's history just arrived for a market tested on Yahoo's prices (or the other way round): test it again.
+    // Orbex's history arrived (or was repaired) after a market was last tested: test it again.
     // Once per change, not on every check.
     const orbex = INSTRUMENTS.filter((i) => sourceOf(i.id) === "orbex").map((i) => i.id);
     if (orbex.join() !== wasOrbex) {
       wasOrbex = orbex.join();
-      if (orbex.some((id) => summaryOf(id)?.tf?.H1?.px !== "orbex")) return true;
+      if (orbex.some((id) => summaryOf(id)?.tf?.H1?.px !== "orbex" || summaryOf(id).updatedAt < completeSince(id))) return true;
     }
     const lastMs = new Date(last).getTime();
     if (Date.now() - lastMs > DAY + HOUR) return true;
