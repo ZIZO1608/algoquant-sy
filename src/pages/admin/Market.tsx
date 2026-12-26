@@ -1,5 +1,6 @@
 import { FlaskConical, NotebookPen, Pencil, Plus, RefreshCw, Save, Sparkles, Target, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { ago, api, fmt, send, type Json } from "./lib";
@@ -84,7 +85,7 @@ export function Opportunities({ go }: { go: Go }) {
         {form && (
           <form className="space-y-4" onSubmit={create}>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Market"><Select value={form.symbol} onChange={(value) => set("symbol")({ target: { value } })} options={d.markets.map((m: Json) => ({ value: m.id, label: m.id }))} /></Field>
+              <Field label="Market"><Select withIcon value={form.symbol} onChange={(value) => set("symbol")({ target: { value } })} options={d.markets.map((m: Json) => ({ value: m.id, label: m.id, icon: <MarketIcon id={m.id} /> }))} /></Field>
               <Field label="Timeframe"><Select value={form.tf} onChange={(value) => set("tf")({ target: { value } })} options={["H1", "H4", "D1"].map((x) => ({ value: x, label: x }))} /></Field>
               <Field label="Side"><Select value={form.side} onChange={(value) => set("side")({ target: { value } })} options={[{ value: "buy", label: "Buy" }, { value: "sell", label: "Sell" }]} /></Field>
             </div>

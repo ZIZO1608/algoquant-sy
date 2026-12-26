@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { MarketIcon } from "../../components/MarketIcon";
 import { RollText } from "../../components/RollText";
 import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Lock, ShoppingBag } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
@@ -198,6 +199,7 @@ function RightNow() {
               {open.map((o) => (
                 <li key={o.id} className="border-b border-ink-line last:border-0">
                   <Link to={`/opportunities#o${o.id}`} className="flex min-h-[52px] items-center gap-3 text-sm hover:text-aq-light">
+                    <MarketIcon id={o.symbol} />
                     <b className="min-w-0 flex-1 truncate">{t(marketName(o.symbol))}</b>
                     <Side side={o.side} />
                     <span dir="ltr" className="num w-24 text-end text-mute">{o.entry != null ? fmtPx(o.entry) : <Lock size={14} className="ms-auto text-aq-light" aria-label={t(l("Locked", "مقفول"))} />}</span>
