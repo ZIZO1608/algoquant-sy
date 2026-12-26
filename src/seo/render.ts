@@ -1,6 +1,7 @@
 // Server-only: built with `vite build --ssr` into dist-seo/render.js and used by server/index.mjs.
 // It writes the head tags and a plain-HTML copy of each page, so search engines, AI assistants
 // (ChatGPT, Claude, Perplexity) and link previews (WhatsApp, Facebook) can read the site without JavaScript.
+import { TRADING_SOCIAL } from "../content/social";
 import { agents, core, launch, reach, serviceGroups, socialPoints, steps, type Item } from "../content/ai";
 import { realProjects } from "../content/projects";
 import { faq, journey, orbexSteps, partnerPoints, riskLine } from "../content/trading";
@@ -228,6 +229,7 @@ function structuredData(input: SeoInput, url: string): object[] {
   const home = origins[site]; // each site stands alone: the trading pages never point at the AI site
   const org = `${home}/#org`;
   const ig = cfg.instagram ? (cfg.instagram.startsWith("http") ? cfg.instagram : `https://instagram.com/${cfg.instagram.replace("@", "")}`) : null;
+  const sameAs = [...(ig ? [ig] : []), ...(site === "trading" ? TRADING_SOCIAL.map((s) => s.url) : [])];
   const graph: object[] = [
     {
       "@type": "Organization",
@@ -236,7 +238,7 @@ function structuredData(input: SeoInput, url: string): object[] {
       url: home,
       logo: `${home}/brand/algoquant-icon.png`,
       email: cfg.email || undefined,
-      ...(ig ? { sameAs: [ig] } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
       areaServed: areaServed(lang),
       contactPoint: cfg.whatsapp
         ? [{ "@type": "ContactPoint", telephone: cfg.whatsapp, contactType: "customer service", areaServed: "SY", availableLanguage: ["Arabic", "English"] }]

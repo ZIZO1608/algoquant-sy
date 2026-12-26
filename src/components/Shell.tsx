@@ -1,3 +1,4 @@
+import { TRADING_SOCIAL } from "../content/social";
 import { ChevronDown, Compass, Globe, Menu, Search, Star, UserRound, Volume2, VolumeX, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -262,6 +263,9 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
             {cfg.email && <li><a href={`mailto:${cfg.email}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.email}</span></a></li>}
             {cfg.whatsapp && <li><a href={`https://wa.me/${cfg.whatsapp.replace(/\D/g, "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">WhatsApp {cfg.whatsapp}</span></a></li>}
             {cfg.instagram && <li><a href={`https://instagram.com/${cfg.instagram.replace("@", "")}`} dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">{cfg.instagram}</span></a></li>}
+            {site === "trading" && TRADING_SOCIAL.map((s) => (
+              <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.name}: ${s.label}`} className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u" dir="ltr">{s.name === "Facebook" ? `Facebook · ${s.label}` : s.label}</span></a></li>
+            ))}
             {site === "trading" && cfg.instagram.replace("@", "") !== "algoquant_academy" && (
               <li><a href="https://www.instagram.com/algoquant_academy" target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-block py-2.5 transition-colors duration-150 hover:text-white sm:py-1.5"><span className="link-u">@algoquant_academy</span></a></li>
             )}
