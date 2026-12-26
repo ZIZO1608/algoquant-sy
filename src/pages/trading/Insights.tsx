@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Bell, MessageCircle, Minus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { SectionHead } from "../../components/ui";
 import { INSTRUMENTS } from "../../content/indicators";
@@ -26,7 +27,8 @@ function MarketCard({ m, note, onAlert }: { m: Row; note?: L; onAlert: () => voi
   const name = t(marketName(m.symbol));
   return (
     <article id={`m-${m.symbol}`} className="card card-hover flex scroll-mt-24 flex-col p-5">
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-3">
+        <MarketIcon id={m.symbol} size={44} />
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-bold">{name}</h3>
           <p className={`mt-0.5 flex items-center gap-1 text-sm font-semibold ${lean.c}`}><lean.icon size={16} aria-hidden /> {t(lean.text)}</p>

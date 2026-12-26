@@ -1,6 +1,7 @@
 import { Check, Copy, Download, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
 import { PageHero } from "../../components/ui";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -124,7 +125,7 @@ export default function ConnectPage() {
                   <ul>
                     {data.orders.map((o) => (
                       <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-line py-3 text-sm last:border-0">
-                        <span className="font-semibold">{t(marketName(o.symbol))}</span><Side side={o.side} />
+                        <MarketIcon id={o.symbol} /><span className="font-semibold">{t(marketName(o.symbol))}</span><Side side={o.side} />
                         <span className={STATUS[o.status].c}>{t(STATUS[o.status].t)}</span>
                         {o.price ? <bdi dir="ltr" className="num text-mute">{fmtPx(o.price)}</bdi> : null}
                         <span className="ms-auto text-xs text-mute">{fmtWhen(o.createdAt, lang)}</span>

@@ -1,6 +1,7 @@
 import { Activity, ArrowDownRight, ArrowUpRight, Gauge, Minus, Search, Target, Trophy } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { favFirst, useDesk } from "../../lib/my";
@@ -161,9 +162,12 @@ export function Observatory({ rows, updatedAt, onPick }: { rows: Row[]; updatedA
                   return (
                     <tr key={m.symbol} className="border-t border-ink-line hover:bg-white/[0.03]">
                       <td className="px-4 py-2">
-                        <button type="button" onClick={() => onPick(m.symbol)} className="min-h-[44px] text-start">
-                          <span className="block whitespace-nowrap font-bold">{name}</span>
-                          <span className="block text-xs text-mute" dir="ltr">{m.symbol}</span>
+                        <button type="button" onClick={() => onPick(m.symbol)} className="flex min-h-[44px] items-center gap-2.5 text-start">
+                          <MarketIcon id={m.symbol} size={32} />
+                          <span>
+                            <span className="block whitespace-nowrap font-bold">{name}</span>
+                            <span className="block text-xs text-mute" dir="ltr">{m.symbol}</span>
+                          </span>
                         </button>
                       </td>
                       <td className="num px-4 py-2" dir="ltr">{fmtPx(m.last)}</td>

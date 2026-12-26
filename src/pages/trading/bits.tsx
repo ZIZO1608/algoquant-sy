@@ -2,6 +2,7 @@ import { ArrowDown, ArrowDownUp, ArrowUp, Bell, BellRing, Check, X, type LucideI
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { IndicatorIcon } from "../../components/IndicatorIcon";
 import { Select } from "../../components/Select";
 import { FORMULA, INDICATORS, INSTRUMENTS, TF_LABEL, TFS, type IndicatorId, type Tf } from "../../content/indicators";
@@ -237,7 +238,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
       </div>
       {!fixed && (
         <Field label={t(l("Market", "السوق"))}>
-          <Select value={sym} onChange={setSym} options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name) }))} />
+          <Select withIcon value={sym} onChange={setSym} options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name), icon: <MarketIcon id={i.id} /> }))} />
         </Field>
       )}
       {kind === "signal" && (
@@ -257,7 +258,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
       {kind === "price" && (
         <div className="grid grid-cols-2 gap-3">
           <Field label={t(l("When it goes", "لما يصير"))}>
-            <Select value={dir} onChange={setDir} options={[{ value: "above", label: t(l("Above", "أعلى من")) }, { value: "below", label: t(l("Below", "أدنى من")) }]} />
+            <Select withIcon value={dir} onChange={setDir} options={[{ value: "above", label: t(l("Above", "أعلى من")), icon: <ArrowUp size={16} className="my-1.5 text-emerald-300" aria-hidden /> }, { value: "below", label: t(l("Below", "أدنى من")), icon: <ArrowDown size={16} className="my-1.5 text-rose-300" aria-hidden /> }]} />
           </Field>
           <Field label={t(l("Price", "السعر"))} hint={last && sym === symbol ? `${t(l("Now", "هلق"))} ${fmtPx(last)}` : undefined}>
             <input className="input num" dir="ltr" inputMode="decimal" required value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} />

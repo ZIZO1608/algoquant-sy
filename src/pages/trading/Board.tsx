@@ -1,5 +1,6 @@
 import { Calculator, Check, ChevronDown, Minus, X } from "lucide-react";
 import { useState } from "react";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
 import { TF_LABEL, type Tf } from "../../content/indicators";
 import { CHECKS, REGIME, WHY, WHY_SHORT, type Regime } from "../../content/regimes";
@@ -215,7 +216,7 @@ export function MarketBoard({ mode }: { mode: Mode }) {
             <li key={id}>
               <div className={`grid items-center gap-3 px-4 py-3 ${list.length === 2 ? "grid-cols-2 sm:grid-cols-[1.1fr_1fr_1fr_auto]" : "grid-cols-[1fr_auto] sm:grid-cols-[1.1fr_2fr_auto]"}`}>
                 <div className={`min-w-0 ${list.length === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
-                  <p className="font-semibold">{t(marketName(id))}</p>
+                  <p className="flex items-center gap-2 font-semibold"><MarketIcon id={id} /> {t(marketName(id))}</p>
                   {rows[0].last != null && <p dir="ltr" className="num text-xs text-mute rtl:text-right">{fmtPx(rows[0].last)}</p>}
                 </div>
                 {rows.map((r, i) => (

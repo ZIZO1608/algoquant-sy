@@ -1,6 +1,7 @@
 import { ChevronDown, ExternalLink, FlaskConical, Info, Sparkles, Trophy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { IndicatorIcon } from "../../components/IndicatorIcon";
 import { SectionHead } from "../../components/ui";
@@ -420,9 +421,9 @@ export function IndicatorLab() {
                   type="button"
                   onClick={() => set("s", i.id)}
                   aria-pressed={symbol === i.id}
-                  className={`min-h-[40px] rounded-xl border px-3.5 text-sm font-semibold transition ${symbol === i.id ? "border-aq bg-aq/15 text-white" : "border-ink-line text-[#c4d4ea] hover:text-white"}`}
+                  className={`flex min-h-[40px] items-center gap-2 rounded-xl border pe-3.5 ps-1.5 text-sm font-semibold transition ${symbol === i.id ? "border-aq bg-aq/15 text-white" : "border-ink-line text-[#c4d4ea] hover:text-white"}`}
                 >
-                  {t(i.name)}
+                  <MarketIcon id={i.id} /> {t(i.name)}
                 </button>
               ))}
               </div>

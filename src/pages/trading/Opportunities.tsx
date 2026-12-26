@@ -1,6 +1,7 @@
 import { ArrowRight, Bell, Check, ChevronDown, Clock, Zap } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { PageHero, SectionHead } from "../../components/ui";
 import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
@@ -78,6 +79,7 @@ export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean })
   return (
     <article id={`o${o.id}`} data-tour={tour ? "opp-card" : undefined} className="card card-hover flex scroll-mt-24 flex-col p-5">
       <div className="mb-4 flex items-start gap-3">
+        <MarketIcon id={o.symbol} size={44} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold">{name}</h3>
@@ -306,6 +308,7 @@ export default function OpportunitiesPage() {
           <ul className="divide-y divide-ink-line rounded-[14px] border border-ink-line bg-ink-2">
             {data!.past.map((o) => (
               <li key={o.id} id={`o${o.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
+                <MarketIcon id={o.symbol} />
                 <span className="font-semibold">{t(marketName(o.symbol))}</span>
                 <Side side={o.side} />
                 <span className="text-mute">{t(OUTCOME[o.status])}</span>

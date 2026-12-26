@@ -101,7 +101,11 @@ const ART: Record<IndicatorId, { c: string; art: ReactNode }> = {
 };
 
 export function IndicatorIcon({ id, size = 44, className = "" }: { id: IndicatorId; size?: number; className?: string }) {
-  const { c, art } = ART[id];
+  return <IconTile {...ART[id]} size={size} className={className} />;
+}
+
+/** The tile every drawing sits on, for indicators and markets alike. */
+export function IconTile({ c, art, size, className = "" }: { c: string; art: ReactNode; size: number; className?: string }) {
   return (
     <span aria-hidden style={{ width: size, height: size }} className={`grid shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br to-ink-3 ${c} ${className}`}>
       <svg viewBox="0 0 40 40" width={size * 0.78} height={size * 0.78} fill="none" strokeLinecap="round" strokeLinejoin="round">{art}</svg>

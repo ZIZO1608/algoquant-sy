@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { GlideThumb } from "../../components/GlideThumb";
 import { GlowText } from "../../components/GlowText";
 import { Magnetic } from "../../components/motion";
@@ -50,17 +51,6 @@ function Spark({ v }: { v: number[] }) {
     </svg>
   );
 }
-
-const AVATAR: Record<string, string> = {
-  up: "bg-emerald-400/15 text-emerald-300",
-  down: "bg-rose-400/15 text-rose-300",
-  range: "bg-sky-400/15 text-sky-300",
-  volatile: "bg-amber-400/15 text-amber-300",
-  unclear: "bg-white/10 text-[#c4d4ea]",
-};
-const Avatar = ({ r, id, big }: { r: BoardRow; id: string; big?: boolean }) => (
-  <span className={`grid shrink-0 place-items-center rounded-xl font-bold ${big ? "h-12 w-12 text-lg" : "h-9 w-9 text-sm"} ${AVATAR[r.regime?.id ?? "unclear"]}`} aria-hidden>{id.slice(0, 1)}</span>
-);
 
 /** One market in one style: why the board says what it says, the chart, and the levels or the reason there are none. */
 function Detail({ r, mode, tf, compact }: { r: BoardRow; mode: Mode; tf: Tf; compact?: boolean }) {
@@ -182,7 +172,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
       {/* market, timeframe, account and risk */}
       <div className="mt-4 grid grid-cols-2 gap-3 rounded-[14px] border border-ink-line bg-ink-2 p-4 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.2fr] lg:items-end">
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Market", "الأداة المالية"))}
-          <Select value={active} onChange={setActive} className={field} options={(board?.rows ?? []).map((r) => ({ value: r.id, label: `${t(marketName(r.id))} · ${r.id}` }))} />
+          <Select withIcon value={active} onChange={setActive} className={field} options={(board?.rows ?? []).map((r) => ({ value: r.id, label: `${t(marketName(r.id))} · ${r.id}`, icon: <MarketIcon id={r.id} /> }))} />
         </label>
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Timeframe", "الإطار الزمني"))}
           <Select value={tf} onChange={setTf} disabled={MODE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={MODE_TFS[mode].map((x) => ({ value: x, label: t(TF_LABEL[x]) }))} />
@@ -252,7 +242,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
                 <li key={r.id} className={`flex items-center gap-2 py-2 ${r.id === active ? "rounded-xl bg-aq/10" : ""}`}>
                   <button type="button" onClick={() => void toggleFavorite("market", r.id)} aria-pressed={favs.includes(r.id)} aria-label={t(l(`Favourite ${r.id}`, `مفضلة ${t(marketName(r.id))}`))} className={`grid h-9 w-8 shrink-0 place-items-center ${favs.includes(r.id) ? "text-amber-300" : "text-mute hover:text-white"}`}><Star size={14} fill={favs.includes(r.id) ? "currentColor" : "none"} /></button>
                   <button type="button" onClick={() => pickFromList(r.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
-                    <Avatar r={r} id={r.id} />
+                    <MarketIcon id={r.id} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{t(marketName(r.id))}</span>
                       <span className="block truncate text-xs text-mute"><bdi dir="ltr">{r.id}</bdi> · {t(REGIME[r.regime?.id ?? "unclear"].name)}</span>
@@ -273,7 +263,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
               <>
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <Avatar r={row} id={row.id} big />
+                    <MarketIcon id={row.id} size={48} />
                     <div className="min-w-0">
                       <h3 className="truncate text-xl font-bold">{t(marketName(row.id))} <bdi dir="ltr" className="text-sm font-normal text-mute">{row.id}</bdi></h3>
                       <p className="text-xs text-mute">{t(mode === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(TF_LABEL[row.opp?.tf ?? tf])}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
@@ -329,8 +319,9 @@ function StripCell({ id, on, onPick }: { id: string; on: boolean; onPick: () => 
   const closes = (allCandles.get(m.pair) ?? []).slice(-60).map((c) => c.c);
   return (
     <button type="button" onClick={onPick} aria-pressed={on} className={`relative min-w-[150px] flex-1 px-4 py-3 text-start transition-colors ${on ? "bg-aq/15" : "hover:bg-white/5"}`}>
-      <span className="flex items-baseline justify-between gap-2">
-        <bdi dir="ltr" className="text-xs font-bold">{m.label}</bdi>
+      <span className="flex items-center justify-between gap-2">
+        <MarketIcon id={id} size={24} />
+        <bdi dir="ltr" className="me-auto text-xs font-bold">{m.label}</bdi>
         <span className="truncate text-[11px] text-mute">{t(marketName(id))}</span>
       </span>
       <span className="mt-1 flex items-baseline justify-between gap-2" dir="ltr">
@@ -406,7 +397,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
         <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col lg:items-end">
           <div data-tour="trade-price-panel" className="w-full max-w-sm rounded-2xl border border-ink-line bg-ink-2/80 p-4 backdrop-blur-xl">
             <div className="flex items-center justify-between gap-2 text-xs text-mute" dir="ltr">
-              <span className="font-semibold">{m.label} <span className="font-normal">· {t(marketName(active))}</span></span>
+              <span className="flex items-center gap-2 font-semibold"><MarketIcon id={active} size={26} />{m.label} <span className="font-normal">· {t(marketName(active))}</span></span>
               <span className="inline-flex items-center gap-1.5 font-semibold" aria-live="polite">
                 <span className={`h-1.5 w-1.5 rounded-full ${closed ? "bg-amber-400" : st.dot}`} />
                 {closed ? t(l("MARKET CLOSED", "السوق مسكّر")) : t(st.text)}

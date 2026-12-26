@@ -1,6 +1,7 @@
-import { ArrowRight, Bell, BellRing, Bot, FlaskConical, LineChart, Star, Target, Trash2, Volume2, VolumeX, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, BellRing, Bot, FlaskConical, Star, Trash2, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { SearchBar } from "../../components/Search";
 import { PageHero } from "../../components/ui";
@@ -100,7 +101,7 @@ export default function DeskPage() {
                     const p = ins?.markets.find((x) => x.symbol === m);
                     return (
                       <li key={m} className={row}>
-                        <LineChart size={17} className="text-mute" aria-hidden />
+                        <MarketIcon id={m} size={30} />
                         <Link to={`/indicators?s=${m}`} className="min-w-0 flex-1 truncate py-3 font-semibold hover:text-aq-light">{t(marketName(m))}</Link>
                         {p && <span dir="ltr" className="num text-end">{fmtPx(p.last)} {p.d1 != null && <span className={`ms-1 ${tone(p.d1)}`}>{pct(p.d1)}</span>}</span>}
                         <Fav kind="market" id={m} name={t(marketName(m))} />
@@ -109,7 +110,7 @@ export default function DeskPage() {
                   })}
                   {favOpps.map((o) => (
                     <li key={o.id} className={row}>
-                      <Target size={17} className="text-mute" aria-hidden />
+                      <MarketIcon id={o.symbol} size={30} />
                       <Link to={`/opportunities#o${o.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-3 font-semibold hover:text-aq-light"><span className="truncate">{t(marketName(o.symbol))}</span> <Side side={o.side} /></Link>
                       <span className="text-xs text-mute">{o.status === "open" ? t(l("Open", "مفتوحة")) : <bdi dir="ltr" className={`num ${tone(o.result ?? 0)}`}>{pct(o.result ?? 0)}</bdi>}</span>
                       <Fav kind="opportunity" id={o.id} name={t(marketName(o.symbol))} />
@@ -152,6 +153,7 @@ export default function DeskPage() {
                   <ul>
                     {desk.alerts.map((a) => (
                       <li key={a.id} className={`${row} ${a.active ? "" : "opacity-60"}`}>
+                        <MarketIcon id={a.symbol} size={30} />
                         <span className="min-w-0 flex-1 py-2.5 text-mute">
                           <b className="font-semibold text-white">{t(marketName(a.symbol))}</b>: {alertText(a)}
                           {a.firedAt && <span className="block text-xs">{t(l("Last time:", "آخر مرة:"))} {fmtWhen(a.firedAt, lang)}</span>}

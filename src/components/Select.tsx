@@ -3,13 +3,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from "react-dom";
 
 export type Option<T extends string> = { value: T; label: string; icon?: ReactNode; disabled?: boolean };
-type Props<T extends string> = { value: T; onChange: (v: T) => void; options: Option<T>[]; className?: string; disabled?: boolean; /** sends the value along with a form */ name?: string; "aria-label"?: string };
+type Props<T extends string> = { value: T; onChange: (v: T) => void; options: Option<T>[]; className?: string; disabled?: boolean; /** sends the value along with a form */ name?: string; /** the chosen option's icon on the button too; for short names */ withIcon?: boolean; "aria-label"?: string };
 
 const GAP = 6;
 const MAX_H = 372; // eight options without scrolling
 
 /** A dropdown in the site's own look. The focus stays on the button; the list floats above everything, windows included. */
-export function Select<T extends string>({ value, onChange, options, className = "input", disabled, name, "aria-label": label }: Props<T>) {
+export function Select<T extends string>({ value, onChange, options, className = "input", disabled, name, withIcon, "aria-label": label }: Props<T>) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -102,6 +102,7 @@ export function Select<T extends string>({ value, onChange, options, className =
         onBlur={() => setOpen(false)}
         className={`${className} flex items-center gap-2 text-start transition-colors enabled:hover:border-aq/60 ${open ? "!border-aq" : ""}`}
       >
+        {withIcon && options[chosen]?.icon && <span className="-my-1.5 shrink-0">{options[chosen].icon}</span>}
         <span className="min-w-0 flex-1 truncate">{options[chosen]?.label ?? "\u00a0"}</span>
         <ChevronDown size={16} aria-hidden className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180 text-aq-light" : "text-mute"}`} />
       </button>

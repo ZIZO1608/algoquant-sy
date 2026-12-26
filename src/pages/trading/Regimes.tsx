@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
 import { PageHero, SectionHead } from "../../components/ui";
 import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
@@ -34,7 +35,7 @@ function NowTable() {
           <tbody className="divide-y divide-ink-line">
             {day.data.rows.map((r) => (
               <tr key={r.id}>
-                <td className="px-4 py-3 font-semibold">{t(marketName(r.id))}</td>
+                <td className="px-4 py-3 font-semibold"><span className="flex items-center gap-2.5"><MarketIcon id={r.id} /> {t(marketName(r.id))}</span></td>
                 {tfs.map((tf) => {
                   const g = of(r.id, tf);
                   return (
@@ -78,7 +79,7 @@ function FitTable() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Select aria-label={t(l("Market", "السوق"))} value={symbol} onChange={setSymbol} className="min-h-[44px] w-48 rounded-xl border border-ink-line bg-ink-2 px-3 text-sm outline-none focus:border-aq" options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name) }))} />
+        <Select aria-label={t(l("Market", "السوق"))} withIcon value={symbol} onChange={setSymbol} className="min-h-[44px] w-48 rounded-xl border border-ink-line bg-ink-2 px-3 text-sm outline-none focus:border-aq" options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name), icon: <MarketIcon id={i.id} /> }))} />
         <div className="inline-flex gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
           {(["H1", "H4", "D1"] as Tf[]).map((x) => (
             <button key={x} type="button" aria-pressed={tf === x} onClick={() => setTf(x)} className={`min-h-[36px] rounded-lg px-3 text-sm font-bold ${tf === x ? "bg-aq text-white" : "text-mute hover:text-white"}`}>{t(TF_LABEL[x])}</button>

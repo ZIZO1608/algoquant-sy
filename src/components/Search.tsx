@@ -7,10 +7,11 @@ import { faq } from "../content/trading";
 import { useConfig } from "../lib/config";
 import { l, useI18n, type L } from "../lib/i18n";
 import { IndicatorIcon } from "./IndicatorIcon";
+import { MarketIcon } from "./MarketIcon";
 import { play } from "../lib/sound";
 import { track } from "../lib/track";
 
-type Hit = { key: string; icon: LucideIcon; ind?: IndicatorId; group: L; title: string; sub: string; to: string; words: string };
+type Hit = { key: string; icon: LucideIcon; ind?: IndicatorId; market?: string; group: L; title: string; sub: string; to: string; words: string };
 
 const PAGES: { to: string; title: L; words: string; feature?: "opportunities" | "insights" | "submissions" }[] = [
   { to: "/opportunities", title: l("Opportunities", "قائمة الفرص"), words: "signals setups buy sell فرص إشارات شراء بيع توصيات", feature: "opportunities" },
@@ -37,7 +38,7 @@ function useHits(q: string): Hit[] {
   const all = useMemo<Hit[]>(() => {
     const G = { page: l("Pages", "الصفحات"), market: l("Markets", "الأسواق"), ind: l("Indicators", "المؤشرات"), bot: l("Bots", "البوتات"), faq: l("Questions", "الأسئلة") };
     return [
-      ...INSTRUMENTS.map((i) => ({ key: `m${i.id}`, icon: LineChart, group: G.market, title: t(i.name), sub: i.id, to: `/indicators?s=${i.id}`, words: `${i.id} ${i.name.en} ${i.name.ar} ${i.group.en} ${i.group.ar}` })),
+      ...INSTRUMENTS.map((i) => ({ key: `m${i.id}`, icon: LineChart, market: i.id, group: G.market, title: t(i.name), sub: i.id, to: `/indicators?s=${i.id}`, words: `${i.id} ${i.name.en} ${i.name.ar} ${i.group.en} ${i.group.ar}` })),
       ...INDICATORS.map((i) => ({ key: `i${i.id}`, icon: FlaskConical, ind: i.id, group: G.ind, title: t(i.name), sub: t(i.rule), to: `/indicators#ind-${i.id}`, words: `${i.id} ${i.name.en} ${i.name.ar}` })),
       ...indicators.map((i) => ({ key: `c${i.id}`, icon: FlaskConical, group: G.ind, title: t(l(i.name_en || i.name_ar, i.name_ar || i.name_en)), sub: [i.source, i.market].filter(Boolean).join(" · "), to: "/indicators#catalog", words: `${i.name_en} ${i.name_ar} ${i.source} ${i.market}` })),
       ...bots.map((b) => ({ key: `b${b.id}`, icon: Bot, group: G.bot, title: b.name, sub: [b.platform === "MQL4" ? "MT4" : "MT5", b.market].filter(Boolean).join(" · "), to: `/bots#bot-${b.id}`, words: `${b.name} ${b.market} ${b.developer} ${b.desc_en} ${b.desc_ar}` })),
@@ -151,7 +152,7 @@ export function SearchDialog() {
           {hits.map((h, i) => (
             <li key={h.key} id={`aq-hit-${i}`} role="option" aria-selected={i === at}>
               <button type="button" tabIndex={-1} onMouseMove={() => setAt(i)} onClick={() => pick(h)} className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 py-2 text-start ${i === at ? "bg-aq/15" : ""}`}>
-                {h.ind ? <IndicatorIcon id={h.ind} size={30} className="-mx-1.5" /> : <h.icon size={18} className="shrink-0 text-aq-light" aria-hidden />}
+                {h.ind ? <IndicatorIcon id={h.ind} size={30} className="-mx-1.5" /> : h.market ? <MarketIcon id={h.market} size={30} className="-mx-1.5" /> : <h.icon size={18} className="shrink-0 text-aq-light" aria-hidden />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-white">{h.title}</span>
                   {h.sub && <span className="block truncate text-xs text-mute">{h.sub}</span>}
