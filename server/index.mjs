@@ -31,7 +31,10 @@ import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, pr
 import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
 import { addSubmissionAdminRoutes, addSubmissionRoutes, TERMS_VERSION } from "./submissions.mjs";
 import { addAccountAdminRoutes, addAccountRoutes } from "./accounts.mjs";
-import { addAdminRoutes, endSiteSessions, mayOpen, setSitePassword, settingsFor, siteByPassword, siteEpoch, SITES } from "./admins.mjs";
+import {
+  addAdminRoutes, cleanUsername, endSiteSessions, mayOpen, mayUseHost, ownerUsername, setSitePassword, settingsFor, signedIn,
+  siteByLogin, siteEpoch, sitePasswordOk, SITES, usernameOf,
+} from "./admins.mjs";
 import { addBotFileAdminRoutes, addBotFileRoutes, beforeBotDelete, botExtras, isFree } from "./botfiles.mjs";
 import { addOptimizeRoutes } from "./optimize.mjs";
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
@@ -53,8 +56,9 @@ const MIN_PASSWORD = 16;
 
 // A password set in the admin (Settings → Security) is kept as a scrypt hash and replaces ADMIN_PASSWORD.
 // Forgotten? Restart once with ADMIN_PASSWORD_RESET=1: the stored one is dropped and ADMIN_PASSWORD works again.
-if (process.env.ADMIN_PASSWORD_RESET === "1" && getSettings().admin_password_hash) {
+if (process.env.ADMIN_PASSWORD_RESET === "1" && (getSettings().admin_password_hash || getSettings().admin_username)) {
   setSetting("admin_password_hash", "");
+  setSetting("admin_username", ""); // back to "owner"
   console.warn("[warn] ADMIN_PASSWORD_RESET=1: the password set in the admin was removed; ADMIN_PASSWORD works again. Remove the variable now.");
 }
 const storedPasswordHash = () => getSettings().admin_password_hash || "";
@@ -205,7 +209,7 @@ function roleOf(token) {
 }
 const requireAdmin = async (c, next) => {
   const role = roleOf(getCookie(c, "aq_admin"));
-  if (!role) return c.json({ error: "unauthorized" }, 401);
+  if (!role || !mayUseHost(role, c.req.header("host"))) return c.json({ error: "unauthorized" }, 401);
   if (!mayOpen(role, c.req.path)) return c.json({ error: "This page belongs to another admin." }, 403);
   c.set("role", role);
   await next();
@@ -684,14 +688,17 @@ app.post("/api/admin/login", async (c) => {
   if (limited(`login:${ipOf(c)}`, 8, 15 * 60_000)) return c.json({ error: "too many attempts" }, 429);
   if (!ADMIN_PASSWORD && !storedPasswordHash()) return c.json({ error: "ADMIN_PASSWORD is not set on the server" }, 503);
   if (loginBlocked()) return c.json({ error: `Login is off: set ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and SESSION_SECRET on the server.` }, 503);
-  const { password } = await c.req.json().catch(() => ({}));
-  const who = passwordMatches(password) ? "admin" : await siteByPassword(password);
+  const { username, password } = await c.req.json().catch(() => ({}));
+  const who = cleanUsername(username) === ownerUsername() ? (passwordMatches(password) ? "admin" : null) : await siteByLogin(username, password);
   if (!who) {
     audit(c, "login.failed");
     loginFailed(c);
-    return c.json({ error: "wrong password" }, 401);
+    return c.json({ error: "wrong username or password" }, 401);
   }
   const role = who === "admin" ? "owner" : who;
+  // said only after the right password, so it tells a stranger nothing
+  if (!mayUseHost(role, c.req.header("host"))) return c.json({ error: "This account belongs to the other site. Sign in there.", site: role }, 403);
+  if (role !== "owner") signedIn(role);
   audit(c, "login", "", role);
   setCookie(c, "aq_admin", makeToken(who), COOKIE_OPTS);
   return c.json({ ok: true, role });
@@ -703,7 +710,7 @@ app.post("/api/admin/logout", (c) => {
 
 const admin = new Hono();
 admin.use("*", requireAdmin);
-admin.get("/me", (c) => c.json({ ok: true, role: c.get("role") }));
+admin.get("/me", (c) => c.json({ ok: true, role: c.get("role"), username: usernameOf(c.get("role")) }));
 addAdminRoutes(admin, { audit, clean, minPassword: MIN_PASSWORD, ownerPassword: passwordMatches });
 addAccountAdminRoutes(admin, { audit, clean });
 addAiAdminRoutes(admin, { audit, model: aiModel });
@@ -744,15 +751,14 @@ admin.post("/password", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const next = typeof b.next === "string" ? b.next : "";
   const site = scopeOf(c);
-  const right = site ? (await siteByPassword(b.current)) === site : passwordMatches(b.current);
+  const right = site ? await sitePasswordOk(site, b.current) : passwordMatches(b.current);
   if (!right) {
     audit(c, "password.failed");
     return c.json({ error: "Your current password is wrong." }, 400);
   }
   if (next.length < MIN_PASSWORD) return c.json({ error: `The new password needs at least ${MIN_PASSWORD} characters.` }, 400);
   if (next.length > 200) return c.json({ error: "The new password is too long (200 characters at most)." }, 400);
-  // the password alone says who signs in, so it can't be one that is already in use here
-  if (passwordMatches(next) || (await siteByPassword(next))) return c.json({ error: "Choose a different password." }, 400);
+  if (next === b.current) return c.json({ error: "Choose a different password." }, 400);
   if (site) await setSitePassword(site, next);
   else {
     setSetting("admin_password_hash", hashPassword(next));

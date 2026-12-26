@@ -8,16 +8,27 @@
 @tailwind utilities;
 
 @layer base {
-  html { -webkit-font-smoothing: antialiased; background: #050b18; }
+  /* the colours behind tailwind's ink, aq and mute, as r g b */
+  :root {
+    --ink: 5 11 24; --ink-2: 8 31 59; --ink-3: 13 26 49; --ink-line: 27 52 86; --aq: 8 155 251; --aq-light: 76 184 255; --aq-soft: 119 199 250; --aq-strong: 6 112 208; --aq-deep: 5 102 196; --aq-navy: 16 64 122; --mute: 142 166 199;
+  }
+  /* each site's admin has its own look (src/pages/admin/look.ts): green for trading, violet for AI */
+  :root[data-admin="trading"] {
+    --ink: 5 18 14; --ink-2: 8 39 29; --ink-3: 12 33 26; --ink-line: 28 69 55; --aq: 16 185 129; --aq-light: 79 224 172; --aq-soft: 138 240 203; --aq-strong: 4 120 87; --aq-deep: 6 95 70; --aq-navy: 11 74 56; --mute: 143 184 168;
+  }
+  :root[data-admin="ai"] {
+    --ink: 12 8 24; --ink-2: 28 17 56; --ink-3: 23 16 44; --ink-line: 58 42 99; --aq: 139 92 246; --aq-light: 183 155 255; --aq-soft: 205 185 255; --aq-strong: 109 63 224; --aq-deep: 91 47 199; --aq-navy: 59 36 128; --mute: 169 160 201;
+  }
+  html { -webkit-font-smoothing: antialiased; background: rgb(var(--ink)); }
   body { @apply bg-ink font-sans text-white; min-height: 100dvh; }
   [dir="rtl"] body { @apply font-ar; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
   [dir="rtl"] :is(h1, h2, h3, .h-display, .h-section) { line-height: 1.35; letter-spacing: 0; }
   [dir="rtl"] :is(p, li) { line-height: 1.8; }
-  ::selection { background: #089bfb; color: #fff; }
-  * { scrollbar-width: thin; scrollbar-color: #1b3456 #050b18; }
-  :focus-visible { outline: 2px solid #089bfb; outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: rgb(var(--aq)); color: #fff; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--ink-line)) rgb(var(--ink)); }
+  :focus-visible { outline: 2px solid rgb(var(--aq)); outline-offset: 3px; border-radius: 6px; }
 }
 
 @layer components {
@@ -235,7 +246,7 @@ a:hover .shot img { transform: scale(1.03); }
   /* the logo in the header turns once */
   .logo-link img { transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   .logo-link:hover img { transform: rotate(360deg); }
-  .btn-ghost:hover:not(:disabled, :active) { box-shadow: 0 0 0 3px rgba(8, 155, 251, 0.12); }
+  .btn-ghost:hover:not(:disabled, :active) { box-shadow: 0 0 0 3px rgb(var(--aq) / 0.12); }
 }
 
 /* service cards: the corner arrow lifts out toward its point */

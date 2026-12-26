@@ -1,12 +1,12 @@
 import type { TourConfig } from "./site-tour";
 
-/** Brand colours from tailwind.config.js: the primary button blue on the ink cards. */
+/** The colours of the page (src/index.css), so the tour follows each admin's look. */
 export const theme: TourConfig["theme"] = {
-  accent: "#0670d0", // aq.strong, same as .btn-primary
-  surface: "#0d1a31", // ink.3
-  soft: "#1b3456", // ink.line
+  accent: "rgb(var(--aq-strong))", // aq.strong, same as .btn-primary
+  surface: "rgb(var(--ink-3))", // ink.3
+  soft: "rgb(var(--ink-line))", // ink.line
   text: "#ffffff",
-  muted: "#8ea6c7", // mute
+  muted: "rgb(var(--mute))", // mute
   radius: "14px",
   mode: "dark",
 };

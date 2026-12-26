@@ -58,7 +58,7 @@ For live editing: `npm run dev` and open `http://localhost:5173/?site=ai`.
 5. **Storage:** add a persistent volume mounted at `/data`. This keeps the database (bots, prices, leads, chats, stats) across deploys.
    The server runs as the unprivileged `node` user. On start, `scripts/start.sh` hands `/data` to that user (a volume from an older deploy belongs to root). If it can't, it logs `[start] /data is not writable for the node user` and runs as root like before. If you see that line, run `chown -R 1000:1000` on the volume's folder on the server once (Coolify → the app → Storages shows the path).
 6. **DNS at your domain provider:** create `A` records pointing to the VPS IP for `@`, `ai` and `trading`. Coolify issues the SSL certificates.
-7. Deploy, then open `https://algoquant-sy.com/admin`, sign in, and add the Orbex referral link under **Settings & Orbex link**.
+7. Deploy, then open `https://algoquant-sy.com/admin`, sign in with the username `owner` and your `ADMIN_PASSWORD`, and add the Orbex referral link under **Settings & Orbex link**.
 
 ## Admin panel
 
@@ -67,7 +67,7 @@ Open `/admin` on any of the sites. On a phone it installs as its own app (“AQ 
 - **Overview:** page views, visitors, leads, chats, Orbex clicks and practice trades, each compared with the previous period; traffic chart; conversion rates; latest leads; top pages, sites, referrers, countries, devices and languages
 - **Leads:** a small CRM. Status (New → Contacted → Qualified → Won / Lost), private notes, search, filters, WhatsApp / email / call buttons, CSV export (opens in Excel with Arabic intact)
 - **Algo chats:** search every conversation, read it, delete it
-- **Site admins:** the owner's password opens everything. Under **Settings → Site admins** each site can get one admin of its own, with their own password (same sign-in page). They see only their site's pages, leads, chats, numbers and notifications. The server checks this on every request (`server/admins.mjs`); a new admin route is the owner's only until it is listed there.
+- **Site admins:** everyone signs in with a username and a password. The owner's username is `owner` until you change it, and works on both addresses. Under **Settings → Site admins** each site can get one admin of its own: the trading admin signs in only on `trading.<domain>/admin` (green look), the AI admin only on `ai.<domain>/admin` (violet look). They see only their site's pages, leads, chats, numbers and notifications. The server checks this on every request (`server/admins.mjs`); a new admin route is the owner's only until it is listed there.
 - **Customers:** accounts on the trading site: search, block, make a new-password link, give a paid bot for a number of days and MetaTrader accounts, take it back
 - **Bots:** upload the bot as files or as a whole folder, choose which files customers get, lock it to Orbex (see *Bot files and the lock*); cards with image preview (the Bot Vault filters by MT4/MT5 and by market, and marks bots added in the last 30 days as New), show/hide in one click, edit in a dialog, optional results (profit, win rate, drawdown)
 - **AI services:** add new services to the AI site pages (shown with a "New" tag for 30 days)

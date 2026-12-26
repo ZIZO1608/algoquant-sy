@@ -213,7 +213,7 @@ export const adminTours: TourDefinition[] = [
         roles: ["owner"],
         optional: true,
         title: "One admin for each site",
-        text: "Set a password for the trading admin and another for the AI admin. Each sees only their own site.",
+        text: "Give the trading admin and the AI admin a username and password. Each signs in on their own site's address and sees only that site.",
       },
       {
         target: '[data-tour="settings-backup"]',

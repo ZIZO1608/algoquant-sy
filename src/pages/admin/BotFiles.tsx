@@ -96,7 +96,7 @@ export function BotFiles({ bot, onChange }: { bot: Json; onChange: () => void })
                   </a>
                   <span className="text-xs tabular-nums text-mute">{size(f.size)}</span>
                   <label className={`inline-flex min-h-10 items-center gap-2 text-xs font-semibold sm:min-h-0 ${closed ? "text-mute" : "cursor-pointer text-[#c9d7ea]"}`}>
-                    <input type="checkbox" className="h-4 w-4 accent-[#089bfb]" checked={!!f.deliver && !closed} disabled={busy || closed} onChange={() => deliver(f)} />
+                    <input type="checkbox" className="h-4 w-4 accent-aq" checked={!!f.deliver && !closed} disabled={busy || closed} onChange={() => deliver(f)} />
                     {closed ? "Source code: stays here" : "Customers get it"}
                   </label>
                   <button type="button" onClick={() => remove(f)} disabled={busy} className="grid h-10 w-10 place-items-center rounded-lg text-mute hover:text-rose-300 sm:h-8 sm:w-8" aria-label={`Delete ${f.path}`}>

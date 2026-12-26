@@ -117,7 +117,7 @@ export function Bots() {
                 )}
                 <div className="mt-auto flex items-center gap-1 pt-4">
                   <label className="me-auto inline-flex min-h-10 cursor-pointer sm:min-h-0 items-center gap-2 text-xs font-semibold text-mute">
-                    <input type="checkbox" checked={!!b.visible} onChange={() => toggle(b)} className="h-4 w-4 accent-[#089bfb]" /> Show on site
+                    <input type="checkbox" checked={!!b.visible} onChange={() => toggle(b)} className="h-4 w-4 accent-aq" /> Show on site
                   </label>
                   {b.file_url && (
                     <a href={b.file_url} target="_blank" rel="noreferrer" className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-white/5 hover:text-white" aria-label="Download file">

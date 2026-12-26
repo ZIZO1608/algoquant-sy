@@ -109,7 +109,7 @@ export function Select<T extends string>({ value, onChange, options, className =
       {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
       {open &&
         createPortal(
-          <ul ref={list} id={id} role="listbox" aria-label={label} style={place} onMouseDown={(e) => e.preventDefault()} className="animate-fade-in fixed z-[90] overflow-y-auto overscroll-contain rounded-xl border border-ink-line bg-ink-3 p-1.5 shadow-2xl shadow-black/60 [scrollbar-color:#1b3456_transparent] [scrollbar-width:thin]">
+          <ul ref={list} id={id} role="listbox" aria-label={label} style={place} onMouseDown={(e) => e.preventDefault()} className="animate-fade-in fixed z-[90] overflow-y-auto overscroll-contain rounded-xl border border-ink-line bg-ink-3 p-1.5 shadow-2xl shadow-black/60 [scrollbar-color:rgb(var(--ink-line))_transparent] [scrollbar-width:thin]">
             {options.map((o, i) => (
               <li
                 key={o.value}

@@ -73,8 +73,8 @@ export function Overview({ go }: { go: Go }) {
           <AreaChart
             labels={series.map((d) => fmtDay(d.day))}
             series={[
-              { key: "pv", label: "Page views", color: "#089bfb", values: series.map((d) => d.n) },
-              { key: "v", label: "Visitors", color: "#a78bfa", values: series.map((d) => d.visitors) },
+              { key: "pv", label: "Page views", color: "rgb(var(--aq))", values: series.map((d) => d.n) },
+              { key: "v", label: "Visitors", color: role === "ai" ? "#fbbf24" : "#a78bfa", values: series.map((d) => d.visitors) },
             ]}
           />
         </Panel>

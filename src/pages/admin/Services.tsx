@@ -81,7 +81,7 @@ export function Services() {
                       <p className="line-clamp-2 text-xs text-mute sm:block sm:truncate">{[s.price_en && `From ${s.price_en}`, s.desc_en || s.desc_ar].filter(Boolean).join(" · ") || "No description yet."}</p>
                     </div>
                     <label className="me-auto inline-flex min-h-10 cursor-pointer sm:me-0 sm:min-h-0 items-center gap-2 text-xs font-semibold text-mute">
-                      <input type="checkbox" checked={!!s.visible} onChange={() => toggle(s)} className="h-4 w-4 accent-[#089bfb]" /> Show
+                      <input type="checkbox" checked={!!s.visible} onChange={() => toggle(s)} className="h-4 w-4 accent-aq" /> Show
                     </label>
                     <button className="grid h-10 w-10 place-items-center rounded-lg text-aq-light sm:h-9 sm:w-9 hover:bg-aq/10" onClick={() => setEdit({ ...s, visible: !!s.visible })} aria-label="Edit">
                       <Pencil size={16} />

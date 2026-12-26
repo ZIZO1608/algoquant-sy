@@ -123,7 +123,7 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
             <label className="flex min-h-10 items-center gap-3 px-1 sm:min-h-0 text-xs font-bold text-mute">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-[#089bfb]"
+                className="h-4 w-4 accent-aq"
                 checked={allOn}
                 onChange={() => setPicked((s) => (allOn ? new Set([...s].filter((id) => !selectable.some((l) => l.id === id))) : new Set([...s, ...selectable.map((l) => l.id)])))}
               />
@@ -135,7 +135,7 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
                 return (
                   <li key={l.id}>
                     <label className={`flex items-center gap-3 px-3 py-2.5 ${added ? "opacity-50" : "cursor-pointer hover:bg-white/[0.03]"}`}>
-                      <input type="checkbox" className="h-4 w-4 shrink-0 accent-[#089bfb]" disabled={added} checked={added || picked.has(l.id)} onChange={() => toggle(l.id)} />
+                      <input type="checkbox" className="h-4 w-4 shrink-0 accent-aq" disabled={added} checked={added || picked.has(l.id)} onChange={() => toggle(l.id)} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-left text-sm font-semibold" dir="auto">{l.name}</span>
                         <span className="block truncate text-xs text-mute" dir="ltr">

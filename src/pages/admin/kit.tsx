@@ -213,12 +213,12 @@ export function Sparkline({ values, className = "" }: { values: number[]; classN
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" className={`h-8 w-full ${className}`} aria-hidden>
       <defs>
         <linearGradient id={`sp${id}`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#089bfb" stopOpacity=".35" />
-          <stop offset="1" stopColor="#089bfb" stopOpacity="0" />
+          <stop offset="0" stopColor="rgb(var(--aq))" stopOpacity=".35" />
+          <stop offset="1" stopColor="rgb(var(--aq))" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${line} L100,30 L0,30 Z`} fill={`url(#sp${id})`} />
-      <path d={line} fill="none" stroke="#4cb8ff" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+      <path d={line} fill="none" stroke="rgb(var(--aq-light))" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -287,7 +287,7 @@ export function AreaChart({ labels, series, height = 220 }: { labels: string[]; 
             ))}
           </defs>
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-            <line key={f} x1="0" x2={W} y1={y(nice * f)} y2={y(nice * f)} stroke="#1b3456" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
+            <line key={f} x1="0" x2={W} y1={y(nice * f)} y2={y(nice * f)} stroke="rgb(var(--ink-line))" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
           ))}
           {series.map((s) => {
             const d = s.values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
@@ -298,7 +298,7 @@ export function AreaChart({ labels, series, height = 220 }: { labels: string[]; 
               </g>
             );
           })}
-          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="#4cb8ff" strokeOpacity=".5" vectorEffect="non-scaling-stroke" />}
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="rgb(var(--aq-light))" strokeOpacity=".5" vectorEffect="non-scaling-stroke" />}
         </svg>
         {/* y-axis max label */}
         <span className="pointer-events-none absolute start-0 top-0 text-[12px] sm:text-[10px] text-mute">{num(nice)}</span>

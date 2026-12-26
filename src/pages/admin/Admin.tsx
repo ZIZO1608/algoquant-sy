@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Compass, ExternalLink, Lock, LogOut, Menu, RefreshCw, X } from "lucide-react";
+import { Bell, CandlestickChart, Compass, ExternalLink, Lock, LogOut, Menu, RefreshCw, Sparkles, User, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
@@ -13,8 +13,9 @@ import { Instagram } from "./Instagram";
 import { ToastProvider, useToast } from "./kit";
 import { Leads } from "./Leads";
 import { api, send, UNAUTHORIZED, type Json } from "./lib";
+import { adminUrl, signInSite, useLook } from "./look";
 import { Catalog, MarketView, Opportunities } from "./Market";
-import { isTab, RoleProvider, SITE_NAME, TABS, tabsFor, useRole, type Go, type Role, type TabId } from "./nav";
+import { isTab, RoleProvider, TABS, tabsFor, useRole, type Go, type Role, type TabId } from "./nav";
 import { InboxList, Notifications } from "./Notifications";
 import { Overview } from "./Overview";
 import { Prices } from "./Prices";
@@ -25,46 +26,102 @@ import { Submissions } from "./Submissions";
 // the tour engine and its text load only after sign-in, in their own chunk
 const AdminTour = lazy(() => import("../../tour/AdminTour"));
 
+const SIGN_IN = {
+  trading: { title: "Trading admin", text: "Bots, customers, opportunities and the market view.", icon: CandlestickChart },
+  ai: { title: "AI admin", text: "AI services, prices, Instagram and customer chats.", icon: Sparkles },
+};
+
 function Login({ onDone }: { onDone: (role: Role) => void }) {
   const [err, setErr] = useState("");
+  const [other, setOther] = useState<"trading" | "ai" | null>(null);
   const [busy, setBusy] = useState(false);
+  const site = signInSite();
+  const { title, text, icon: Icon } = SIGN_IN[site];
+  useLook(site);
+  useEffect(() => {
+    document.title = `${title} · AlgoQuant`;
+  }, [title]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErr("");
+    setOther(null);
     setBusy(true);
+    const form = new FormData(e.currentTarget);
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: new FormData(e.currentTarget).get("password") }),
+      body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
     }).catch(() => null);
     const out = await res?.json().catch(() => ({}));
     setBusy(false);
-    if (res?.ok) onDone(out?.role ?? "owner");
-    else setErr(out?.error || "Login failed");
+    if (res?.ok) return onDone(out?.role ?? "owner");
+    setErr(out?.error || "Login failed");
+    if (out?.site) setOther(out.site);
   };
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden p-5" dir="ltr">
-      <div className="glow absolute inset-0" />
-      <div className="grid-bg absolute inset-0 opacity-60" />
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-ink p-5" dir="ltr">
+      <SignInArt site={site} />
       <motion.form
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         onSubmit={submit}
-        className="relative w-full max-w-sm rounded-3xl border border-ink-line bg-ink-2/80 p-7 shadow-2xl backdrop-blur-xl"
+        className="relative w-full max-w-sm rounded-3xl border border-ink-line bg-ink-2/90 p-7 shadow-2xl backdrop-blur-xl"
       >
         <Logo />
-        <h1 className="mt-6 text-2xl font-extrabold">Admin sign in</h1>
-        <p className="mt-1 text-sm text-mute">Use your own password. It opens the site you manage.</p>
-        <div className="relative mt-6">
-          <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input name="password" type="password" required autoFocus autoComplete="current-password" className="input ps-10" placeholder="Password" />
+        <div className="mt-6 flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-aq/15 text-aq-light">
+            <Icon size={22} />
+          </span>
+          <h1 className="text-2xl font-extrabold">{title}</h1>
         </div>
-        {err && <p className="mt-3 text-sm text-rose-300">{err}</p>}
+        <p className="mt-3 text-sm text-mute">{text}</p>
+        <div className="relative mt-6">
+          <User size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
+          <input name="username" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} className="input ps-10" placeholder="Username" aria-label="Username" />
+        </div>
+        <div className="relative mt-3">
+          <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
+          <input name="password" type="password" required autoComplete="current-password" className="input ps-10" placeholder="Password" aria-label="Password" />
+        </div>
+        {err && (
+          <p role="alert" className="mt-3 text-sm text-rose-300">
+            {err}{" "}
+            {other && (
+              <a href={adminUrl(other)} className="font-semibold text-aq-light underline">
+                Open the {SIGN_IN[other].title.replace("admin", "sign-in page")}
+              </a>
+            )}
+          </p>
+        )}
         <button className="btn-primary mt-5 w-full" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </motion.form>
     </div>
+  );
+}
+
+/** Behind the sign-in form: candles for trading, a network of linked points for AI. */
+function SignInArt({ site }: { site: "trading" | "ai" }) {
+  const candles = [52, 40, 58, 46, 34, 44, 30, 38, 24, 33, 20, 28, 14, 22];
+  const points = [[90, 120], [250, 60], [210, 300], [80, 460], [330, 540], [560, 90], [700, 520], [860, 70], [930, 260], [800, 330], [1080, 130], [1100, 440], [950, 540]];
+  const links = [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [3, 4], [1, 5], [5, 7], [4, 6], [7, 8], [8, 9], [7, 10], [8, 10], [8, 11], [9, 11], [9, 6], [11, 12], [6, 12]];
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full text-aq opacity-25" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      {site === "trading"
+        ? candles.map((y, i) => (
+            <g key={i} fill={i % 2 ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+              <path d={`M${45 + i * 85},${y * 7}V${y * 7 + 190}`} />
+              <rect x={30 + i * 85} y={y * 7 + 40} width="30" height={i % 2 ? 110 : 70} rx="3" />
+            </g>
+          ))
+        : (
+            <g stroke="currentColor" strokeWidth="1.5">
+              {links.map(([a, b]) => <path key={`${a}-${b}`} d={`M${points[a].join()}L${points[b].join()}`} />)}
+              {points.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 7 : 12} fill="currentColor" />)}
+            </g>
+          )}
+    </svg>
   );
 }
 
@@ -91,7 +148,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
       <button data-tour="admin-bell" onClick={() => setOpen((o) => !o)} className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
         <Bell size={17} />
         {unread > 0 && (
-          <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-aq-strong px-1 text-[12px] sm:text-[10px] font-bold tabular-nums shadow-[0_0_12px_rgba(8,155,251,.8)]">
+          <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-aq-strong px-1 text-[12px] sm:text-[10px] font-bold tabular-nums shadow-[0_0_12px_rgb(var(--aq)/0.8)]">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -142,6 +199,7 @@ function siteHref(site: "trading" | "ai") {
 function AdminApp() {
   const [params, setParams] = useSearchParams();
   const role = useRole();
+  useLook(role);
   const tabs = tabsFor(role);
   const asked = params.get("tab");
   // a link to a page of the other site opens the overview
@@ -184,8 +242,8 @@ function AdminApp() {
 
   useEffect(() => {
     const label = TABS.find((t) => t.id === tab)?.label ?? "Admin";
-    document.title = `${summary.unread ? `(${summary.unread}) ` : ""}${label} · AlgoQuant Admin`;
-  }, [tab, summary.unread]);
+    document.title = `${summary.unread ? `(${summary.unread}) ` : ""}${label} · AlgoQuant ${role === "owner" ? "Admin" : SIGN_IN[role].title}`;
+  }, [tab, summary.unread, role]);
 
   /** Opens what a notification points to, and marks it read. */
   const openNotification = (n: Json) => {
@@ -256,7 +314,7 @@ function AdminApp() {
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col gap-6 [@media(max-height:860px)]:gap-4 border-e border-ink-line bg-ink-2/50 p-4 lg:flex">
         <div className="px-2 pt-1">
           <Logo size={30} />
-          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-mute">Admin · {role === "owner" ? "all sites" : SITE_NAME[role]}</p>
+          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-aq-light">{role === "owner" ? "Admin · all sites" : SIGN_IN[role].title}</p>
         </div>
         {nav}
         {sidebarFooter}
@@ -275,7 +333,10 @@ function AdminApp() {
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
             >
               <div className="flex items-center justify-between px-2 pt-1">
-                <Logo size={28} />
+                <div>
+                  <Logo size={28} />
+                  <p className="mt-1 text-[12px] font-semibold uppercase tracking-widest text-aq-light">{role === "owner" ? "Admin · all sites" : SIGN_IN[role].title}</p>
+                </div>
                 <button data-tour="admin-menu-close" onClick={() => setDrawer(false)} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-white/5" aria-label="Close menu">
                   <X size={18} />
                 </button>

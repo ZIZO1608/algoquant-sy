@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "aq-admins-"));
-const { mayOpen, setSitePassword, settingsFor, siteByPassword, siteEpoch } = await import("./admins.mjs");
+const { cleanUsername, mayOpen, mayUseHost, setSitePassword, settingsFor, siteByLogin, siteEpoch, siteOfHost } = await import("./admins.mjs");
 const at = (p) => `/api/admin/${p}`;
 
 test("a path nobody listed is the owner's only", () => {
@@ -39,16 +39,29 @@ test("site admins see only their own settings", () => {
   assert.deepEqual(settingsFor("ai", all), ["openrouter_model"]);
 });
 
-test("a site password opens that site, and changing it ends the older sessions", async () => {
-  assert.equal(await siteByPassword("trading-password-1"), null);
-  await setSitePassword("trading", "trading-password-1", "Test");
-  await setSitePassword("ai", "ai-password-1", "Test");
-  assert.equal(await siteByPassword("trading-password-1"), "trading");
-  assert.equal(await siteByPassword("ai-password-1"), "ai");
-  assert.equal(await siteByPassword("wrong-password-1"), null);
+test("each site's admin works only on their own address, the owner on both", () => {
+  const T = "trading.example.com", A = "ai.example.com";
+  assert.deepEqual([T, "www.AI.example.com", "trading.localhost:3000", "localhost:3000", "example.com", undefined].map(siteOfHost), ["trading", "ai", "trading", "", "", ""]);
+  assert.deepEqual([["trading", T], ["trading", A], ["ai", A], ["ai", T], ["owner", T], ["owner", A]].map(([r, h]) => mayUseHost(r, h)), [true, false, true, false, true, true]);
+  assert.ok(mayUseHost("trading", "localhost:3000"));
+});
+
+test("usernames", () => {
+  assert.equal(cleanUsername("  Sami.AI "), "sami.ai");
+  for (const u of ["", "a", "has space", "x".repeat(33), "-a", "<b>", null, 5, {}]) assert.equal(cleanUsername(u), "", String(u));
+});
+
+test("a username and its password open that site, and changing the password ends the older sessions", async () => {
+  assert.equal(await siteByLogin("trading", "trading-password-1"), null);
+  await setSitePassword("trading", "trading-password-1", "Test", "sami");
+  await setSitePassword("ai", "ai-password-1234", "Test");
+  assert.equal(await siteByLogin("Sami", "trading-password-1"), "trading");
+  assert.equal(await siteByLogin("ai", "ai-password-1234"), "ai");
+  for (const [u, p] of [["ai", "trading-password-1"], ["sami", "ai-password-1234"], ["", "trading-password-1"], [undefined, "trading-password-1"], ["nobody", "trading-password-1"]])
+    assert.equal(await siteByLogin(u, p), null, `${u}`);
   const before = siteEpoch("trading");
   await setSitePassword("trading", "trading-password-2");
   assert.equal(siteEpoch("trading"), before + 1);
-  assert.equal(await siteByPassword("trading-password-1"), null);
-  assert.equal(await siteByPassword("trading-password-2"), "trading");
+  assert.equal(await siteByLogin("sami", "trading-password-1"), null);
+  assert.equal(await siteByLogin("sami", "trading-password-2"), "trading");
 });
