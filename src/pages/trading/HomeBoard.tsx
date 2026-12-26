@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { GlideThumb } from "../../components/GlideThumb";
 import { GlowText } from "../../components/GlowText";
 import { Magnetic } from "../../components/motion";
 import { RollText } from "../../components/RollText";
@@ -17,6 +18,7 @@ import { hasLevels, LockedLevels, TrialBar } from "./Access";
 import { Select } from "../../components/Select";
 import { AlertForm, AlertSaved, LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
 import { CheckList, MODE_TFS, RegimeChip, SignalBadge, SizeButton, savedSize, storeSize, type Board, type BoardRow, type Signal } from "./Board";
+import { CandleChart } from "./CandleChart";
 import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./MarketHero";
 
 // The trading site's first screen: a live hero (the chart, the chosen market's price and what the board says about
@@ -24,7 +26,6 @@ import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./Mar
 // design. Prices are live (/api/market/stream); signals come from the study (/api/board), never from made-up numbers.
 
 type Mode = "day" | "swing";
-type Bar = [number, number, number, number, number];
 
 const FILTERS: { k: "ALL" | Signal; name: L }[] = [
   { k: "ALL", name: l("All", "الكل") },
@@ -47,61 +48,6 @@ function Spark({ v }: { v: number[] }) {
     <svg viewBox="0 0 100 28" preserveAspectRatio="none" className={`h-7 w-full ${up ? "text-emerald-400" : "text-rose-400"}`} aria-hidden>
       <polyline fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" points={v.map((x, i) => `${(i / (v.length - 1)) * 100},${26 - ((x - min) / span) * 24}`).join(" ")} />
     </svg>
-  );
-}
-
-/** Real candles of one market and timeframe, with the levels of an open opportunity. */
-function CandleChart({ id, tf, levels }: { id: string; tf: Tf; levels?: { entry: number; stop: number; target: number } | null }) {
-  const { t } = useI18n();
-  const { data, failed } = useApi<{ candles: Bar[] }>(`/api/board/candles/${id}?tf=${tf}`, 300_000);
-  const [hover, setHover] = useState<number | null>(null);
-  if (!data) return <div className="grid h-[220px] place-items-center">{failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />}</div>;
-  const rows = data.candles.slice(-48);
-  if (rows.length < 5) return <p className="grid h-[220px] place-items-center text-sm text-mute">{t(l("No chart yet: the prices load with the next update.", "ما في شارت لسا: الأسعار بتنزل مع التحديث الجاي."))}</p>;
-  const lv = levels ? [levels.entry, levels.stop, levels.target] : [];
-  const lo = Math.min(...rows.map((r) => r[3]), ...lv), hi = Math.max(...rows.map((r) => r[2]), ...lv);
-  const pad = (hi - lo) * 0.06 || hi * 0.001;
-  const min = lo - pad, max = hi + pad;
-  const W = 640, H = 220, plot = W - 64, step = plot / rows.length;
-  const y = (v: number) => 12 + ((max - v) / (max - min)) * (H - 24);
-  const item = hover == null ? null : rows[hover];
-  const when = (ms: number) => new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-  return (
-    <div className="relative" dir="ltr">
-      <div className="mb-1 flex min-h-[20px] flex-wrap items-center justify-between gap-2 text-[11px] text-mute">
-        <span>{tf} · {t(TF_LABEL[tf])} · UTC</span>
-        {item && <span className="num">{when(item[0])} · O {fmtPx(item[1])} · H {fmtPx(item[2])} · L {fmtPx(item[3])} · C {fmtPx(item[4])}</span>}
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={t(l(`${tf} candles`, `شموع ${tf}`))} onMouseLeave={() => setHover(null)}>
-        {[0, 1, 2, 3, 4].map((i) => {
-          const v = max - ((max - min) * i) / 4;
-          return (
-            <g key={i}>
-              <line x1="0" x2={plot} y1={y(v)} y2={y(v)} stroke="#1b3046" strokeDasharray="3 5" />
-              <text x={plot + 6} y={y(v) + 3} fill="#72889e" fontSize="10">{fmtPx(v)}</text>
-            </g>
-          );
-        })}
-        {rows.map((r, i) => {
-          const up = r[4] >= r[1], c = up ? "#3ed2a3" : "#ed7987", x = i * step + step / 2;
-          return (
-            <g key={r[0]} onMouseEnter={() => setHover(i)} onClick={() => setHover(i)}>
-              <rect x={i * step} y="0" width={step} height={H} fill={hover === i ? "rgba(255,255,255,0.04)" : "transparent"} />
-              <line x1={x} x2={x} y1={y(r[2])} y2={y(r[3])} stroke={c} strokeWidth="1.1" />
-              <rect x={x - step * 0.3} width={step * 0.6} rx="1" y={Math.min(y(r[1]), y(r[4]))} height={Math.max(1.5, Math.abs(y(r[1]) - y(r[4])))} fill={c} />
-            </g>
-          );
-        })}
-        {levels &&
-          ([[levels.entry, t(l("Entry", "الدخول")), "#4bbcf0"], [levels.target, t(l("Target", "الهدف")), "#3ed2a3"], [levels.stop, t(l("Stop", "الوقف")), "#ed7987"]] as const).map(([p, name, c]) => (
-            <g key={name}>
-              <line x1="0" x2={plot} y1={y(p)} y2={y(p)} stroke={c} opacity=".75" strokeDasharray="5 5" />
-              <rect x="2" y={y(p) - 9} width="54" height="18" rx="4" fill="#102a3c" />
-              <text x="29" y={y(p) + 3.5} fill={c} fontSize="9.5" textAnchor="middle">{name}</text>
-            </g>
-          ))}
-      </svg>
-    </div>
   );
 }
 
@@ -254,11 +200,12 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
         </div>
       </div>
       {/* the trading style, right above the markets it changes */}
-      <div role="group" aria-label={t(l("Trading style", "نمط التداول"))} className="mt-4 flex w-fit max-w-full flex-wrap rounded-xl border border-ink-line bg-ink-2 p-1 text-sm">
+      <div role="group" aria-label={t(l("Trading style", "نمط التداول"))} className="relative mt-4 flex w-fit max-w-full flex-wrap rounded-xl border border-ink-line bg-ink-2 p-1 text-sm">
+        <GlideThumb on={compare ? "compare" : mode} />
         {([["day", Clock3, l("Day trading", "تداول يومي")], ["swing", TrendingUp, l("Longer trades", "صفقات ممتدة")]] as const).map(([m, Icon, name]) => (
-          <button key={m} type="button" aria-pressed={mode === m && !compare} onClick={() => pickMode(m)} className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold ${mode === m && !compare ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}><Icon size={15} /> {t(name)}</button>
+          <button key={m} type="button" aria-pressed={mode === m && !compare} onClick={() => pickMode(m)} className={`relative flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold transition-colors ${mode === m && !compare ? "text-white" : "text-mute hover:text-white"}`}><Icon size={15} /> {t(name)}</button>
         ))}
-        <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold ${compare ? "bg-aq/20 text-white" : "text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare", "مقارنة"))}</button>
+        <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} className={`relative flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold transition-colors ${compare ? "text-white" : "text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare", "مقارنة"))}</button>
       </div>
       <p className="mt-2 flex items-start gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" /> {t(MODE_NOTE[compare ? "compare" : mode])}</p>
 

@@ -59,6 +59,16 @@
 
 /* ---- hover details: colour and short lines, no glow ---- */
 
+/* candle charts (timings in src/lib/chartMotion.ts): each candle grows out of its middle, then the trade levels appear.
+   backwards, not both: once done, the candle's own style (the dimming) applies again */
+.candle-in { transform-box: fill-box; transform-origin: center; animation: candle-in 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes candle-in { from { opacity: 0; transform: scaleY(0); } }
+.level-in { animation: level-in 350ms ease-out 550ms backwards; }
+@keyframes level-in { from { opacity: 0; } }
+
+/* the highlight that slides between toggle buttons (components/GlideThumb.tsx) */
+.glide-thumb { transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), width 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+
 /* underline that draws in from the reading start (right on Arabic pages) */
 .link-u {
   background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
@@ -166,7 +176,7 @@ svg.nudge { transition: translate 200ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .words .w, .rise { animation: none !important; }
+  .words .w, .rise, .candle-in, .level-in { animation: none !important; }
 }
 
 /* Quote form choice tiles */

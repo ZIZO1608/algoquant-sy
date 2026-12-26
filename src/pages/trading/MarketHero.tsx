@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { candlePct, DIMMED, dimStep, enterAt, ENTER_MS, fmtPct, reducedMotion } from "../../lib/chartMotion";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { candles as allCandles, fmtPrice, useMarket, type Candle, type Status } from "../../lib/market";
 const UP = "#34d399";
@@ -12,7 +13,7 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = reducedMotion();
     const mouse = { x: -1, y: -1, on: false };
     const view = { lo: 0, hi: 0 };
     let w = 0;
@@ -20,6 +21,8 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
     let raf = 0;
     let visible = true;
     let tick = 0;
+    let opened = 0; // when this market's candles were first drawn
+    let dim = 0; // 0 to 1: how far the candles that aren't under the cursor have stepped back
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -53,6 +56,17 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
         const y = (v: number) => bottom - ((v - view.lo) / (view.hi - view.lo)) * (bottom - top);
         const x0 = plotW - data.length * step;
         const xc = (i: number) => x0 + i * step + step / 2;
+        opened ||= performance.now();
+        const elapsed = still ? ENTER_MS : performance.now() - opened;
+        const picked = mouse.on && mouse.x < plotW && mouse.x > x0 ? Math.min(data.length - 1, Math.floor((mouse.x - x0) / step)) : -1;
+        dim = still ? (picked >= 0 ? 1 : 0) : dimStep(dim, picked >= 0 ? 1 : 0);
+        const others = 1 - (1 - DIMMED) * dim;
+        // the line and the area under it are uncovered from left to right, together with the candles
+        const uncover = () => {
+          ctx.beginPath();
+          ctx.rect(0, 0, x0 + data.length * step * Math.min(1, elapsed / ENTER_MS), h);
+          ctx.clip();
+        };
 
         // grid + axis labels
         ctx.font = "11px 'IBM Plex Mono', ui-monospace, monospace";
@@ -75,6 +89,8 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
         const grad = ctx.createLinearGradient(0, top, 0, bottom);
         grad.addColorStop(0, "rgba(8,155,251,0.22)");
         grad.addColorStop(1, "rgba(8,155,251,0)");
+        ctx.save();
+        uncover();
         ctx.beginPath();
         data.forEach((c, i) => (i ? ctx.lineTo(xc(i), y(c.c)) : ctx.moveTo(xc(i), y(c.c))));
         ctx.lineTo(xc(data.length - 1), bottom);
@@ -82,27 +98,35 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
         ctx.closePath();
         ctx.fillStyle = grad;
         ctx.fill();
+        ctx.restore();
 
         // candles
         const body = Math.max(3, step * 0.58);
         data.forEach((c, i) => {
           const up = c.c >= c.o;
           const x = xc(i);
+          const grown = enterAt(elapsed, i, data.length);
+          const mid = y((c.o + c.c) / 2);
+          const gy = (v: number) => mid + (y(v) - mid) * grown;
+          const shade = grown * (picked < 0 || i !== picked ? others : 1);
+          ctx.globalAlpha = shade;
           ctx.strokeStyle = up ? "rgba(52,211,153,0.75)" : "rgba(251,113,133,0.75)";
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(x, y(c.h));
-          ctx.lineTo(x, y(c.l));
+          ctx.moveTo(x, gy(c.h));
+          ctx.lineTo(x, gy(c.l));
           ctx.stroke();
           ctx.fillStyle = up ? UP : DOWN;
-          ctx.globalAlpha = i === data.length - 1 ? 1 : 0.85;
-          const by = y(Math.max(c.o, c.c));
-          ctx.fillRect(x - body / 2, by, body, Math.max(1.5, y(Math.min(c.o, c.c)) - by));
+          ctx.globalAlpha = shade * (i === data.length - 1 || i === picked ? 1 : 0.85);
+          const by = gy(Math.max(c.o, c.c));
+          ctx.fillRect(x - body / 2, by, body, Math.max(1.5, gy(Math.min(c.o, c.c)) - by));
           ctx.globalAlpha = 1;
         });
 
         // glowing close line
         ctx.save();
+        uncover();
+        ctx.globalAlpha = others;
         ctx.shadowColor = "#089bfb";
         ctx.shadowBlur = 14;
         ctx.strokeStyle = "rgba(119,199,250,0.9)";
@@ -143,8 +167,8 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
         }
 
         // crosshair
-        if (mouse.on && mouse.x < plotW && mouse.x > x0) {
-          const i = Math.min(data.length - 1, Math.max(0, Math.floor((mouse.x - x0) / step)));
+        if (picked >= 0) {
+          const i = picked;
           const c = data[i];
           const cx = xc(i);
           ctx.setLineDash([3, 4]);
@@ -166,11 +190,20 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
             ctx.font = "11px 'IBM Plex Mono', ui-monospace, monospace";
             ctx.fillText(fmt(price, digits), plotW + 10, mouse.y + 0.5);
           }
-          // OHLC card
+          // a dot on the candle's close
+          ctx.fillStyle = c.c >= c.o ? UP : DOWN;
+          ctx.strokeStyle = "#050b18";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, y(c.c), 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.lineWidth = 1;
+          // OHLC card, with the candle's own change
           const time = new Date(c.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          const rows: [string, number][] = [["O", c.o], ["H", c.h], ["L", c.l], ["C", c.c]];
+          const rows: [string, string][] = [["O", fmt(c.o, digits)], ["H", fmt(c.h, digits)], ["L", fmt(c.l, digits)], ["C", fmt(c.c, digits)], ["%", fmtPct(candlePct(c.o, c.c))]];
           const bw = 150;
-          const bh = 104;
+          const bh = 122;
           const bx = cx + 16 + bw > plotW ? cx - 16 - bw : cx + 16;
           const byy = Math.min(Math.max(top, mouse.y - bh / 2), bottom - bh);
           ctx.fillStyle = "rgba(8,31,59,0.92)";
@@ -186,7 +219,7 @@ export function ChartCanvas({ candles, digits }: { candles: { current: Candle[] 
             ctx.fillStyle = "rgba(142,166,199,0.9)";
             ctx.fillText(k2, bx + 12, byy + 38 + r * 18);
             ctx.fillStyle = c.c >= c.o ? UP : DOWN;
-            ctx.fillText(fmt(v, digits), bx + 32, byy + 38 + r * 18);
+            ctx.fillText(v, bx + 32, byy + 38 + r * 18);
           });
         }
       }

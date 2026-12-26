@@ -1,5 +1,7 @@
 import { Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GlideThumb } from "../../components/GlideThumb";
+import { candlePct, DIMMED, dimStep, enterAt, ENTER_MS, fmtPct, reducedMotion } from "../../lib/chartMotion";
 import { l, useI18n } from "../../lib/i18n";
 import { candles as liveCandles, fmtPrice, useMarket, type Candle, type Market } from "../../lib/market";
 
@@ -50,7 +52,7 @@ function applyLive(bars: Candle[], pair: string, tf: Tf, price: number) {
   return true;
 }
 
-/** The big chart: our own drawing of the prices from Orbex. Drag to go back in time, zoom with the buttons, a pinch or Ctrl + wheel. */
+/** The big chart: our own drawing of the prices from Orbex. Drag to go back in time, zoom with the buttons, a pinch or Ctrl + wheel; drag the prices to stretch them. */
 export function MarketChart({ market }: { market: Market }) {
   const { t, lang } = useI18n();
   const { tickers, feed } = useMarket();
@@ -63,8 +65,12 @@ export function MarketChart({ market }: { market: Market }) {
   const [shown, setShown] = useState<Candle | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bars = useRef<Candle[]>([]);
-  /** `off`: how many bars the right edge is behind the newest; `step`: pixels per bar */
-  const view = useRef({ off: 0, step: 9 });
+  /** `off`: how many bars the right edge is behind the newest; `step`: pixels per bar; `tall`: the price range, 1 = fits the candles */
+  const view = useRef({ off: 0, step: 9, tall: 1 });
+  /** `at`: when these candles were first drawn; `dim`: 0 to 1, how far the bars that aren't picked have stepped back */
+  const anim = useRef({ at: 0, dim: 0 });
+  const prices = useRef<HTMLDivElement>(null);
+  const stretch = useRef<{ y: number; tall: number } | null>(null);
   const mouse = useRef<{ x: number; y: number } | null>(null);
   const raf = useRef(0);
   const { pair, digits } = market;
@@ -103,6 +109,7 @@ export function MarketChart({ market }: { market: Market }) {
     const { step } = view.current;
     const axisW = Math.ceil(ctx.measureText(fmtPrice(all[all.length - 1].h, digits)).width) + 18;
     const plotW = w - axisW;
+    if (prices.current) prices.current.style.width = `${axisW}px`;
     const bottom = h - AXIS_H;
     const gap = 3; // empty bars on the right, so the newest candle doesn't touch the axis
     const fits = plotW / step;
@@ -118,10 +125,22 @@ export function MarketChart({ market }: { market: Market }) {
       hi = Math.max(hi, all[i].h);
     }
     const pad = (hi - lo) * 0.08 || hi * 0.001;
-    lo -= pad;
-    hi += pad;
+    const mid = (lo + hi) / 2;
+    const half = ((hi - lo) / 2 + pad) * view.current.tall;
+    lo = mid - half;
+    hi = mid + half;
     const top = 10;
     const y = (v: number) => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+
+    const m = mouse.current;
+    const at = m && m.x < plotW && m.y < bottom ? Math.max(from, Math.min(to, Math.round(right - (plotW - step / 2 - m.x) / step))) : -1;
+    const still = reducedMotion();
+    const a = anim.current;
+    a.at ||= performance.now();
+    const elapsed = still ? ENTER_MS : performance.now() - a.at;
+    const dimTo = at >= 0 ? 1 : 0;
+    a.dim = still ? dimTo : dimStep(a.dim, dimTo);
+    const others = 1 - (1 - DIMMED) * a.dim;
 
     // price lines
     const gridStep = niceStep(hi - lo, Math.max(3, Math.floor((bottom - top) / 60)));
@@ -165,7 +184,14 @@ export function MarketChart({ market }: { market: Market }) {
       ctx.beginPath();
       for (let i = from; i <= to; i++) i === from ? ctx.moveTo(x(i), y(value(i))) : ctx.lineTo(x(i), y(value(i)));
     };
+    // the lines are uncovered from left to right, together with the candles
+    const uncover = () => {
+      ctx.beginPath();
+      ctx.rect(0, 0, plotW * Math.min(1, elapsed / ENTER_MS), bottom);
+      ctx.clip();
+    };
     if (line) {
+      uncover();
       path((i) => all[i].c);
       ctx.strokeStyle = "#4cb8ff";
       ctx.lineWidth = 2;
@@ -182,16 +208,22 @@ export function MarketChart({ market }: { market: Market }) {
       for (let i = from; i <= to; i++) {
         const b = all[i];
         ctx.fillStyle = b.c >= b.o ? UP : DOWN;
-        ctx.fillRect(Math.round(x(i)), y(b.h), 1, Math.max(1, y(b.l) - y(b.h)));
-        const at = y(Math.max(b.o, b.c));
-        ctx.fillRect(Math.round(x(i) - body / 2 + 0.5), at, body, Math.max(1, y(Math.min(b.o, b.c)) - at));
+        const grown = enterAt(elapsed, i - from, to - from + 1);
+        const center = y((b.o + b.c) / 2);
+        const gy = (v: number) => center + (y(v) - center) * grown;
+        ctx.globalAlpha = grown * (i === at ? 1 : others);
+        ctx.fillRect(Math.round(x(i)), gy(b.h), 1, Math.max(1, gy(b.l) - gy(b.h)));
+        const edge = gy(Math.max(b.o, b.c));
+        ctx.fillRect(Math.round(x(i) - body / 2 + 0.5), edge, body, Math.max(1, gy(Math.min(b.o, b.c)) - edge));
       }
+      ctx.globalAlpha = 1;
+      uncover();
     }
     if (avg)
-      for (const a of AVERAGES) {
-        const v = ema(all, a.n);
+      for (const av of AVERAGES) {
+        const v = ema(all, av.n);
         path((i) => v[i]);
-        ctx.strokeStyle = a.color;
+        ctx.strokeStyle = av.color;
         ctx.lineWidth = 1.3;
         ctx.stroke();
       }
@@ -221,9 +253,8 @@ export function MarketChart({ market }: { market: Market }) {
     tag(last.c, color, "#04111f");
 
     let picked = last;
-    const m = mouse.current;
-    if (m && m.x < plotW && m.y < bottom) {
-      const i = Math.max(from, Math.min(to, Math.round(right - (plotW - step / 2 - m.x) / step)));
+    if (m && at >= 0) {
+      const i = at;
       picked = all[i];
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = "rgba(200,240,255,0.45)";
@@ -234,6 +265,17 @@ export function MarketChart({ market }: { market: Market }) {
       ctx.lineTo(plotW, m.y);
       ctx.stroke();
       ctx.setLineDash([]);
+      // a dot on the bar's close
+      if (picked.c > lo && picked.c < hi) {
+        ctx.fillStyle = picked.c >= picked.o ? UP : DOWN;
+        ctx.strokeStyle = "#081f3b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x(i), y(picked.c), 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
       tag(lo + ((bottom - m.y) / (bottom - top)) * (hi - lo), "#1b3456", "#fff");
       const text = tf === "D1" ? date(picked.t) : `${date(picked.t)} ${clock(picked.t)}`;
       const tw = ctx.measureText(text).width + 14;
@@ -247,6 +289,11 @@ export function MarketChart({ market }: { market: Market }) {
     }
     // a copy: the live price changes the bar itself
     setShown((s) => (s && s.t === picked.t && s.c === picked.c && s.h === picked.h && s.l === picked.l && s.o === picked.o ? s : { ...picked }));
+    // keep drawing only while something is still moving
+    if (elapsed < ENTER_MS || a.dim !== dimTo) {
+      cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(draw);
+    }
   }, [avg, digits, lang, line, tf]);
 
   const redraw = useCallback(() => {
@@ -259,6 +306,8 @@ export function MarketChart({ market }: { market: Market }) {
     let off = false;
     bars.current = [];
     view.current.off = 0;
+    view.current.tall = 1;
+    anim.current = { at: 0, dim: 0 };
     mouse.current = null;
     setState("loading");
     setInfo(null);
@@ -357,7 +406,9 @@ export function MarketChart({ market }: { market: Market }) {
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("pointerleave", leave);
-    el.addEventListener("wheel", wheel, { passive: false });
+    // on the frame, so it also works over the prices
+    const frame = el.parentElement!;
+    frame.addEventListener("wheel", wheel, { passive: false });
     return () => {
       size.disconnect();
       cancelAnimationFrame(raf.current);
@@ -366,7 +417,7 @@ export function MarketChart({ market }: { market: Market }) {
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
       el.removeEventListener("pointerleave", leave);
-      el.removeEventListener("wheel", wheel);
+      frame.removeEventListener("wheel", wheel);
     };
   }, [redraw, zoom, full]);
 
@@ -380,6 +431,13 @@ export function MarketChart({ market }: { market: Market }) {
     redraw();
   };
 
+  // drag the prices down to see a wider range, up for a closer one; a double click fits the candles again
+  const setTall = (v: number) => {
+    view.current.tall = Math.max(0.3, Math.min(3, v));
+    redraw();
+  };
+
+  const tfPill = (on: boolean) => `relative h-10 shrink-0 rounded-lg px-3 text-xs font-semibold transition-colors ${on ? "text-white" : "text-mute hover:text-white"}`;
   const pill = (on: boolean) => `h-10 shrink-0 rounded-lg px-3 text-xs font-semibold transition-colors ${on ? "bg-aq/20 text-white" : "text-mute hover:bg-white/5 hover:text-white"}`;
   const icon = "btn-ghost grid h-10 w-10 shrink-0 place-items-center p-0";
   const fullLabel = full ? t(l("Exit full screen", "إغلاق ملء الشاشة")) : t(l("Full screen", "ملء الشاشة"));
@@ -399,8 +457,9 @@ export function MarketChart({ market }: { market: Market }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 px-1">
-        <div dir="ltr" role="group" aria-label={t(l("Timeframe", "الفريم"))} className="flex">
-          {TFS.map((x) => <button key={x.id} type="button" aria-pressed={tf === x.id} onClick={() => setTf(x.id)} className={pill(tf === x.id)}>{x.label}</button>)}
+        <div dir="ltr" role="group" aria-label={t(l("Timeframe", "الفريم"))} className="relative flex">
+          <GlideThumb on={tf} />
+          {TFS.map((x) => <button key={x.id} type="button" aria-pressed={tf === x.id} onClick={() => setTf(x.id)} className={tfPill(tf === x.id)}>{x.label}</button>)}
         </div>
         <div className="flex">
           <button type="button" aria-pressed={line} onClick={() => setLine((v) => !v)} className={pill(line)}>{t(l("Line", "خط"))}</button>
@@ -409,10 +468,11 @@ export function MarketChart({ market }: { market: Market }) {
           </button>
         </div>
       </div>
-      <p dir="ltr" className="num flex min-h-[20px] flex-wrap gap-x-3 px-2 pb-1 text-[11px] text-mute sm:text-xs">
+      <p dir="ltr" className="num flex min-h-[40px] flex-wrap content-start gap-x-3 leading-5 sm:min-h-[20px] px-2 pb-1 text-[11px] text-mute sm:text-xs">
         {shown && ([["O", shown.o], ["H", shown.h], ["L", shown.l], ["C", shown.c]] as const).map(([k, v]) => (
           <span key={k}>{k} <span className={shown.c >= shown.o ? "text-emerald-300" : "text-rose-300"}>{fmtPrice(v, digits)}</span></span>
         ))}
+        {shown && <span className={shown.c >= shown.o ? "text-emerald-300" : "text-rose-300"}>{fmtPct(candlePct(shown.o, shown.c))}</span>}
       </p>
       <div dir="ltr" className={`relative ${full ? "min-h-0 flex-1" : "h-[min(64vh,500px)] min-h-[340px] lg:h-[min(72vh,640px)]"}`}>
         <canvas
@@ -422,6 +482,21 @@ export function MarketChart({ market }: { market: Market }) {
           aria-label={`${market.label}, ${tf}. ${t(l("Arrow keys move, plus and minus zoom.", "الأسهم للتحريك، و+ و- للتكبير والتصغير."))}`}
           onKeyDown={onKey}
           className={`absolute inset-0 h-full w-full cursor-crosshair ${full ? "touch-none" : "touch-pan-y"}`}
+        />
+        <div
+          ref={prices}
+          aria-hidden
+          title={t(l("Drag to stretch, double-click to reset", "اسحب لتكبّر أو تصغّر الأسعار، ودوس مرتين لترجع"))}
+          className="absolute right-0 top-0 cursor-ns-resize touch-none select-none"
+          style={{ bottom: AXIS_H }}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            stretch.current = { y: e.clientY, tall: view.current.tall };
+          }}
+          onPointerMove={(e) => stretch.current && setTall(stretch.current.tall * Math.exp(((e.clientY - stretch.current.y) / e.currentTarget.clientHeight) * 2.2))}
+          onPointerUp={() => (stretch.current = null)}
+          onPointerCancel={() => (stretch.current = null)}
+          onDoubleClick={() => setTall(1)}
         />
         {state !== "ok" && (
           <p dir="auto" className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-sm text-mute">
