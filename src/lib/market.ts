@@ -15,25 +15,25 @@ type Raw = [number, number, number, number, number];
 type State = { status: Status; tickers: Record<string, Ticker | null>; feed: string[] };
 
 /**
- * `tv`: the same market on TradingView, for the big chart on the Markets page. `label`: how the market is written.
+ * `label`: how the market is written.
  * `study`: its symbol in the indicator study and the opportunity board (server/indicators.mjs), if it is in it.
  */
 export const MARKETS = [
-  { pair: "XAU", id: "XAU", label: "XAU/USD", name: "Gold", digits: 2, tv: "OANDA:XAUUSD", study: "XAUUSD" },
-  { pair: "XAG", id: "XAG", label: "XAG/USD", name: "Silver", digits: 3, tv: "OANDA:XAGUSD", study: "XAGUSD" },
-  { pair: "EURUSD", id: "EUR", label: "EUR/USD", name: "Euro", digits: 5, tv: "FX:EURUSD", study: "EURUSD" },
-  { pair: "GBPUSD", id: "GBP", label: "GBP/USD", name: "Pound", digits: 5, tv: "FX:GBPUSD", study: "GBPUSD" },
-  { pair: "USDJPY", id: "JPY", label: "USD/JPY", name: "Yen", digits: 3, tv: "FX:USDJPY", study: "USDJPY" },
-  { pair: "USOIL", id: "OIL", label: "WTI", name: "Oil", digits: 2, tv: "TVC:USOIL", study: "USOIL" },
-  { pair: "US500", id: "SPX", label: "S&P 500", name: "S&P 500", digits: 2, tv: "FOREXCOM:SPXUSD", study: "US500" },
-  { pair: "NAS100", id: "NDX", label: "Nasdaq 100", name: "Nasdaq 100", digits: 2, tv: "FOREXCOM:NSXUSD", study: "NAS100" },
-  { pair: "US30", id: "DJI", label: "Dow 30", name: "Dow Jones 30", digits: 2, tv: "FOREXCOM:DJI", study: "US30" },
-  { pair: "BTCUSDT", id: "BTC", label: "BTC/USD", name: "Bitcoin", digits: 2, tv: "BINANCE:BTCUSDT", study: "BTCUSD" },
-  { pair: "ETHUSDT", id: "ETH", label: "ETH/USD", name: "Ethereum", digits: 2, tv: "BINANCE:ETHUSDT", study: "ETHUSD" },
-  { pair: "SOLUSDT", id: "SOL", label: "SOL/USD", name: "Solana", digits: 2, tv: "BINANCE:SOLUSDT", study: null },
-  { pair: "XRPUSDT", id: "XRP", label: "XRP/USD", name: "XRP", digits: 4, tv: "BINANCE:XRPUSDT", study: null },
-  { pair: "BNBUSDT", id: "BNB", label: "BNB/USD", name: "BNB", digits: 2, tv: "BINANCE:BNBUSDT", study: null },
-  { pair: "PAXGUSDT", id: "PAXG", label: "PAXG/USD", name: "Gold token", digits: 2, tv: "BINANCE:PAXGUSDT", study: null },
+  { pair: "XAU", id: "XAU", label: "XAU/USD", name: "Gold", digits: 2, study: "XAUUSD" },
+  { pair: "XAG", id: "XAG", label: "XAG/USD", name: "Silver", digits: 3, study: "XAGUSD" },
+  { pair: "EURUSD", id: "EUR", label: "EUR/USD", name: "Euro", digits: 5, study: "EURUSD" },
+  { pair: "GBPUSD", id: "GBP", label: "GBP/USD", name: "Pound", digits: 5, study: "GBPUSD" },
+  { pair: "USDJPY", id: "JPY", label: "USD/JPY", name: "Yen", digits: 3, study: "USDJPY" },
+  { pair: "USOIL", id: "OIL", label: "WTI", name: "Oil", digits: 2, study: "USOIL" },
+  { pair: "US500", id: "SPX", label: "S&P 500", name: "S&P 500", digits: 2, study: "US500" },
+  { pair: "NAS100", id: "NDX", label: "Nasdaq 100", name: "Nasdaq 100", digits: 2, study: "NAS100" },
+  { pair: "US30", id: "DJI", label: "Dow 30", name: "Dow Jones 30", digits: 2, study: "US30" },
+  { pair: "BTCUSDT", id: "BTC", label: "BTC/USD", name: "Bitcoin", digits: 2, study: "BTCUSD" },
+  { pair: "ETHUSDT", id: "ETH", label: "ETH/USD", name: "Ethereum", digits: 2, study: "ETHUSD" },
+  { pair: "SOLUSDT", id: "SOL", label: "SOL/USD", name: "Solana", digits: 2, study: null },
+  { pair: "XRPUSDT", id: "XRP", label: "XRP/USD", name: "XRP", digits: 4, study: null },
+  { pair: "BNBUSDT", id: "BNB", label: "BNB/USD", name: "BNB", digits: 2, study: null },
+  { pair: "PAXGUSDT", id: "PAXG", label: "PAXG/USD", name: "Gold token", digits: 2, study: null },
 ] as const;
 /** The live market of a symbol in the study (XAUUSD -> gold), if there is one. */
 export const liveOf = (study: string) => MARKETS.find((m) => m.study === study);

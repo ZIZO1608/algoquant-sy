@@ -90,19 +90,19 @@ function verificationTags() {
 
 /**
  * Content-Security-Policy for the pages, sent as Report-Only for now (violations go to /api/csp-report).
- * Inline scripts must carry this page's nonce. Outside hosts: TradingView's widgets (script + frames). Live prices
+ * Inline scripts must carry this page's nonce. No outside hosts: live prices and charts
  * come through this server (/api/market), so pages connect to nowhere else. Bot images can be any https:// address set in the admin.
  */
 export function contentSecurityPolicy(nonce) {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://s3.tradingview.com`,
-    // React and the TradingView widgets set inline styles
+    `script-src 'self' 'nonce-${nonce}'`,
+    // React sets inline styles
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self'",
-    "frame-src https://*.tradingview.com https://*.tradingview-widget.com",
+    "frame-src 'self'",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

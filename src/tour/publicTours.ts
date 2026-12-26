@@ -362,8 +362,8 @@ export const publicTours: TourDefinition[] = [
         target: '[data-tour="markets-chart"]',
         title: { en: "The full chart", ar: "الشارت الكامل" },
         text: {
-          en: "Draw, change the timeframe or open it full screen. Below it are the currency heatmap and the economic calendar.",
-          ar: "ارسم، غيّر الفريم، أو افتحه ملء الشاشة. وتحته خريطة العملات والتقويم الاقتصادي.",
+          en: "Change the timeframe, drag to go back in time, or open it full screen. Below it are the currency heatmap and the economic calendar.",
+          ar: "غيّر الفريم، اسحب لترجع بالوقت، أو افتحه ملء الشاشة. وتحته خريطة العملات والتقويم الاقتصادي.",
         },
       },
     ],

@@ -36,7 +36,7 @@ export function termsSections({ entity, law, email }: Who): LegalSection[] {
       h: l("4. Orbex and other companies", "4. Orbex والشركات الأخرى"),
       p: [
         l("Orbex is a separate company with its own terms. Your account and your money are with Orbex, never with us. We may earn a commission when you open an account through our link, at no extra cost to you.", "Orbex شركة مستقلة لها شروطها الخاصة. حسابك وأموالك لدى Orbex وليس لدينا أبداً. وقد نحصل على عمولة عند فتح حساب عبر رابطنا، دون أي تكلفة إضافية عليك."),
-        l("Charts and prices come from third parties such as TradingView, Binance, Yahoo Finance and gold-api.com. We don't guarantee that they are complete or always available.", "تأتي الشارتات والأسعار من جهات أخرى مثل TradingView وBinance وYahoo Finance وgold-api.com، ولا نضمن اكتمالها أو توفرها الدائم."),
+        l("Charts and prices come from third parties such as Orbex, Binance, Yahoo Finance and gold-api.com. We don't guarantee that they are complete or always available.", "تأتي الشارتات والأسعار من جهات أخرى مثل Orbex وBinance وYahoo Finance وgold-api.com، ولا نضمن اكتمالها أو توفرها الدائم."),
       ],
     },
     {
@@ -119,12 +119,12 @@ export function privacySections({ entity, email }: Who): LegalSection[] {
     },
     {
       h: l("Cookies and browser storage", "الكوكيز وتخزين المتصفح"),
-      p: [l("Needed for what you asked for: staying signed in (aq_a, up to 60 days), your desk (aq_p), the free question limit (aq_v), and your language, sound and cookie choices. Statistics use a visitor number only after you accept. TradingView charts are loaded from TradingView, which may set its own cookies.", "ضرورية لما طلبته: بقاؤك مسجّل الدخول (aq_a، حتى 60 يوماً)، ومساحتك (aq_p)، وحد الأسئلة المجانية (aq_v)، واختياراتك للغة والصوت والكوكيز. ولا تستخدم الإحصاءات رقم زائر إلا بعد موافقتك. وتُحمَّل شارتات TradingView من TradingView التي قد تضع كوكيز خاصة بها.")],
+      p: [l("Needed for what you asked for: staying signed in (aq_a, up to 60 days), your desk (aq_p), the free question limit (aq_v), and your language, sound and cookie choices. Statistics use a visitor number only after you accept.", "ضرورية لما طلبته: بقاؤك مسجّل الدخول (aq_a، حتى 60 يوماً)، ومساحتك (aq_p)، وحد الأسئلة المجانية (aq_v)، واختياراتك للغة والصوت والكوكيز. ولا تستخدم الإحصاءات رقم زائر إلا بعد موافقتك.")],
     },
     {
       h: l("Who else handles data", "من يعالج البيانات غيرنا"),
       p: [
-        l("Our hosting and email providers; OpenRouter and the AI model behind it, for Algo chat messages; your browser's notification service (Google, Apple, Mozilla or Microsoft); TradingView, for charts. Orbex gets nothing from us about you: pressing an Orbex button opens their site with our partner number.", "مزوّدو الاستضافة والبريد لدينا؛ وOpenRouter ونموذج الذكاء الاصطناعي الذي يعمل خلفه لرسائل محادثة Algo؛ وخدمة الإشعارات في متصفحك (Google أو Apple أو Mozilla أو Microsoft)؛ وTradingView للشارتات. ولا نرسل إلى Orbex أي معلومات عنك: الضغط على زر Orbex يفتح موقعهم مع رقم الشراكة الخاص بنا."),
+        l("Our hosting and email providers; OpenRouter and the AI model behind it, for Algo chat messages; your browser's notification service (Google, Apple, Mozilla or Microsoft). Orbex gets nothing from us about you: pressing an Orbex button opens their site with our partner number.", "مزوّدو الاستضافة والبريد لدينا؛ وOpenRouter ونموذج الذكاء الاصطناعي الذي يعمل خلفه لرسائل محادثة Algo؛ وخدمة الإشعارات في متصفحك (Google أو Apple أو Mozilla أو Microsoft). ولا نرسل إلى Orbex أي معلومات عنك: الضغط على زر Orbex يفتح موقعهم مع رقم الشراكة الخاص بنا."),
         l("These companies can be in other countries. We give data to authorities only when the law requires it.", "قد تكون هذه الشركات في بلدان أخرى. ولا نعطي البيانات للسلطات إلا عندما يفرض القانون ذلك."),
       ],
     },

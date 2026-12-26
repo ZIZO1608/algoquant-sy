@@ -1,17 +1,20 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { RollText } from "../../components/RollText";
-import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Lock, Maximize2, Minimize2, ShoppingBag } from "lucide-react";
+import { ArrowRight, Bell, Bot, ChevronDown, Code2, Download, FlaskConical, Lock, ShoppingBag } from "lucide-react";
 import { faq, journey, MARKET_GROUPS, marketGroup, orbexSteps, partnerPoints, riskLine } from "../../content/trading";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Fav } from "../../components/Fav";
 import { TextCycle } from "../../components/TextCycle";
 import { Shell, type NavItem } from "../../components/Shell";
-import { TradingView } from "../../components/TradingView";
 import { HorizontalScroll, ScrollText, SpotCard, ZoomReveal } from "../../components/motion";
 import { OrbexLogoLink, PageHero, Reveal, SectionHead } from "../../components/ui";
 import { TradingHome } from "./HomeBoard";
+import { EventCalendar } from "./EventCalendar";
+import { FxHeatmap } from "./FxHeatmap";
 import { LiveBoard } from "./LiveBoard";
+import { MarketChart } from "./MarketChart";
+import { PriceStrip } from "./PriceStrip";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
 import { useAccount } from "../../lib/account";
@@ -62,21 +65,6 @@ function navItems(f: { opportunities: boolean; insights: boolean; submissions: b
     { to: "/risk", label: l("FAQ", "الأسئلة") },
   ];
 }
-
-const TICKERS = {
-  symbols: [
-    { proName: "OANDA:XAUUSD", title: "Gold" },
-    { proName: "FX:EURUSD", title: "EUR/USD" },
-    { proName: "FX:GBPUSD", title: "GBP/USD" },
-    { proName: "FX:USDJPY", title: "USD/JPY" },
-    { proName: "BITSTAMP:BTCUSD", title: "Bitcoin" },
-    { proName: "TVC:USOIL", title: "Oil" },
-    { proName: "FOREXCOM:SPXUSD", title: "S&P 500" },
-    { proName: "FOREXCOM:NSXUSD", title: "Nasdaq 100" },
-  ],
-  showSymbolLogo: true,
-  displayMode: "adaptive",
-};
 
 function OrbexCta({ from, label, big = false }: { from: string; label?: L; big?: boolean }) {
   const { t } = useI18n();
@@ -283,8 +271,7 @@ function Home() {
       {/* the moving price strip first, then the opportunity board straight under it (the owner's layout) */}
       {/* the header is fixed (65px tall): the strip starts under it */}
       <div className="mt-[65px] border-b border-ink-line bg-ink-2/40">
-        {/* no fixed height: TradingView draws one row on wide screens and a taller layout on phones */}
-        <TradingView widget="ticker-tape" config={TICKERS} className="min-h-[46px]" />
+        <PriceStrip />
       </div>
       <TradingHome />
 
@@ -335,55 +322,6 @@ function Home() {
   );
 }
 
-/** Big live chart. On phones the drawing toolbar is hidden so the candles get the width; the button opens it full screen. */
-function MarketChart({ market }: { market: Market }) {
-  const { t } = useI18n();
-  const [full, setFull] = useState(false);
-  const [narrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
-
-  useEffect(() => {
-    if (!full) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [full]);
-
-  const label = full ? t(l("Exit full screen", "إغلاق ملء الشاشة")) : t(l("Full screen", "ملء الشاشة"));
-  return (
-    <div data-tour="markets-chart" className={full ? "fixed inset-0 z-[70] flex flex-col bg-ink p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "card overflow-hidden p-2"}>
-      <div className="flex items-center justify-between gap-2 px-2 pb-2">
-        <p className="text-sm font-medium text-[#c4d4ea]">
-          {t(l("Live chart", "الشارت المباشر"))} <span className="text-mute" dir="ltr">· {market.id}/USD</span>
-        </p>
-        <button type="button" onClick={() => setFull((f) => !f)} className="btn-ghost h-10 whitespace-nowrap px-3 text-xs sm:h-9" aria-pressed={full}>
-          {full ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
-          {label}
-        </button>
-      </div>
-      <TradingView
-        widget="advanced-chart"
-        className={full ? "min-h-0 flex-1" : "h-[min(72vh,560px)] min-h-[420px] lg:h-[min(78vh,720px)]"}
-        config={{
-          autosize: true,
-          symbol: market.tv,
-          interval: "60",
-          theme: "dark", // this widget ignores colorTheme
-          style: "1",
-          allow_symbol_change: true,
-          hide_side_toolbar: narrow,
-          hide_volume: narrow,
-          backgroundColor: "rgba(13,26,49,1)",
-        }}
-      />
-    </div>
-  );
-}
-
 function Markets() {
   const { t } = useI18n();
   const [market, setMarket] = useState<Market>(MARKETS[0]);
@@ -402,18 +340,18 @@ function Markets() {
         lead={l("Charts, currency heatmap and the economic calendar, updated in real time.", "شارتات، خريطة العملات، والتقويم الاقتصادي، بتتحدّث لحظياً.")}
       />
       <section className="wrap space-y-6">
-        <LiveBoard selected={market.tv} onPick={pick} />
+        <LiveBoard selected={market.pair} onPick={pick} />
         <div ref={chartRef} className="scroll-mt-24">
           <MarketChart market={market} />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
           <Reveal className="card p-4">
             <h3 className="mb-3 font-bold">{t(l("Currency heatmap", "خريطة العملات"))}</h3>
-            <TradingView widget="forex-heat-map" height={420} config={{ width: "100%", height: 420, currencies: ["EUR", "USD", "JPY", "GBP", "CHF", "AUD", "CAD"] }} />
+            <FxHeatmap />
           </Reveal>
           <Reveal className="card p-4">
             <h3 className="mb-3 font-bold">{t(l("Economic calendar", "التقويم الاقتصادي"))}</h3>
-            <TradingView widget="events" height={420} config={{ width: "100%", height: 420, importanceFilter: "0,1", countryFilter: "us,eu,gb,jp,sa,ae" }} />
+            <EventCalendar />
           </Reveal>
         </div>
         <div className="flex justify-center">

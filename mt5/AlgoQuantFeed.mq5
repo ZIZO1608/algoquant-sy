@@ -1,6 +1,7 @@
 //+------------------------------------------------------------------+
 //| AlgoQuant Feed                                                   |
-//| Sends this broker's live prices to the AlgoQuant website.        |
+//| Sends this broker's live prices, chart history and MetaTrader's  |
+//| economic calendar to the AlgoQuant website.                      |
 //|                                                                  |
 //| It only reads prices. It has no code that opens, changes or      |
 //| closes a trade, and sends nothing about the account.             |
@@ -10,7 +11,7 @@
 //|        then drop this on ONE chart and paste the feed key.       |
 //+------------------------------------------------------------------+
 #property copyright "AlgoQuant"
-#property version   "1.00"
+#property version   "2.00"
 #property strict
 
 input string FeedKey     = "";                                  // Feed key (MT5_FEED_KEY on the server)
@@ -18,15 +19,29 @@ input string SiteUrl     = "https://trading.algoquant-sy.com";  // Website
 input string SymbolNames = "";                                  // Only if one is not found, e.g. USOIL=WTI.,US30=DJ30.
 
 #define HISTORY_BARS 120
-#define MARKETS 9
+#define MARKETS 18
+#define CHARTS 14       // the first ones have charts; the rest are only prices, for the currency heatmap
+#define CHART_BARS 300
+#define FRAMES 6
+#define CHUNKS 4        // how many charts go with each message
+#define CALENDAR_SECONDS 300
 
-string ids[MARKETS]   = {"XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","USOIL","US500","NAS100","US30"};
+string ids[MARKETS]   = {"XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","USOIL","US500","NAS100","US30",
+                         "BTCUSD","ETHUSD","SOLUSD","XRPUSD","BNBUSD","AUDUSD","USDCHF","USDCAD","NZDUSD"};
 string names[MARKETS] = {"XAUUSD,GOLD","XAGUSD,SILVER","EURUSD","GBPUSD","USDJPY",
-                         "USOIL,WTI,XTIUSD,USOUSD,CRUDE","US500,SPX500,SP500,USA500","NAS100,USTEC,US100,NDX100,USA100","US30,DJ30,WS30,DJI30,USA30"};
+                         "USOIL,WTI,XTIUSD,USOUSD,CRUDE","US500,SPX500,SP500,USA500","NAS100,USTEC,US100,NDX100,USA100","US30,DJ30,WS30,DJI30,USA30",
+                         "BTCUSD,BTCUSDT,BITCOIN","ETHUSD,ETHUSDT,ETHEREUM","SOLUSD,SOLUSDT,SOLANA","XRPUSD,XRPUSDT,RIPPLE","BNBUSD,BNBUSDT",
+                         "AUDUSD","USDCHF","USDCAD","NZDUSD"};
+ENUM_TIMEFRAMES frames[FRAMES] = {PERIOD_M1, PERIOD_M5, PERIOD_M15, PERIOD_H1, PERIOD_H4, PERIOD_D1};
+string frameNames[FRAMES]      = {"M1", "M5", "M15", "H1", "H4", "D1"};
 string symbols[MARKETS];
 bool   needHistory = true;
 string found = "", lastNote = "";
 uint   pauseUntil = 0;
+bool   sent[CHARTS][FRAMES];   // the website has the full history of this chart
+int    nextChart = 0;
+long   lastShift = 0;
+datetime calendarAt = 0;       // when the calendar was last sent
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -44,6 +59,7 @@ int OnInit()
       Print("AlgoQuant Feed: ", ids[i], " = ", symbols[i] == "" ? "NOT FOUND" : symbols[i]);
      }
    needHistory = true;
+   ForgetCharts();
    EventSetTimer(1);
    Note("Connecting...");
    return(INIT_SUCCEEDED);
@@ -103,15 +119,82 @@ string FindSymbol(const string id, const string candidates)
 //--- the broker's clock against UTC, to the half hour
 long OffsetSeconds() { return((long)MathRound((double)(TimeTradeServer() - TimeGMT()) / 1800.0) * 1800); }
 
+void ForgetCharts()
+  {
+   for(int i = 0; i < CHARTS; i++)
+      for(int f = 0; f < FRAMES; f++)
+         sent[i][f] = false;
+   nextChart = 0;
+   calendarAt = 0;
+  }
+
+bool IsCrypto(const int i) { return(i >= 9 && i < CHARTS); }
+
+//--- H = a chart's whole history, B = its last bars. A daily bar keeps the broker's date, the others are in UTC.
+string ChartLines(const int i, const int f, const bool full)
+  {
+   MqlRates bars[];
+   int n = symbols[i] == "" ? 0 : CopyRates(symbols[i], frames[f], 0, full ? CHART_BARS : 3, bars);
+   if(n <= 0)
+      return("");
+   int d = (int)SymbolInfoInteger(symbols[i], SYMBOL_DIGITS);
+   long shift = frames[f] == PERIOD_D1 ? 0 : OffsetSeconds();
+   string out = "", head = (full ? "H|" : "B|") + ids[i] + "|" + frameNames[f] + "|";
+   for(int k = 0; k < n; k++)
+      out += head + IntegerToString(((long)bars[k].time - shift) * 1000) + "|" + DoubleToString(bars[k].open, d) + "|"
+             + DoubleToString(bars[k].high, d) + "|" + DoubleToString(bars[k].low, d) + "|" + DoubleToString(bars[k].close, d) + "\n";
+   return(out);
+  }
+
+string Figure(const double v, const MqlCalendarEvent &e)
+  {
+   if(!MathIsValidNumber(v))
+      return("");
+   string m = e.multiplier == CALENDAR_MULTIPLIER_THOUSANDS ? "K" : e.multiplier == CALENDAR_MULTIPLIER_MILLIONS ? "M"
+              : e.multiplier == CALENDAR_MULTIPLIER_BILLIONS ? "B" : e.multiplier == CALENDAR_MULTIPLIER_TRILLIONS ? "T" : "";
+   return(DoubleToString(v, (int)e.digits) + m + (e.unit == CALENDAR_UNIT_PERCENT ? "%" : ""));
+  }
+
+//--- MetaTrader's own economic calendar: medium and high impact, from yesterday to a week ahead.
+//--- E|id|time|currency|impact|actual|forecast|previous|name, then Z, which means the list is complete
+string CalendarLines()
+  {
+   string list[] = {"USD","EUR","GBP","JPY","CHF","AUD","CAD","NZD"};
+   datetime from = TimeTradeServer() - 86400, to = TimeTradeServer() + 7 * 86400;
+   long shift = OffsetSeconds();
+   string out = "";
+   for(int c = 0; c < ArraySize(list); c++)
+     {
+      MqlCalendarValue v[];
+      int n = CalendarValueHistory(v, from, to, NULL, list[c]);
+      for(int k = 0; k < n; k++)
+        {
+         MqlCalendarEvent e;
+         if(!CalendarEventById(v[k].event_id, e) || e.type == CALENDAR_TYPE_HOLIDAY
+            || (e.importance != CALENDAR_IMPORTANCE_MODERATE && e.importance != CALENDAR_IMPORTANCE_HIGH))
+            continue;
+         string name = e.name;
+         StringReplace(name, "|", "/");
+         out += "E|" + IntegerToString((long)v[k].id) + "|" + IntegerToString(((long)v[k].time - shift) * 1000) + "|" + list[c] + "|"
+                + (e.importance == CALENDAR_IMPORTANCE_HIGH ? "3" : "2") + "|" + Figure(v[k].GetActualValue(), e) + "|"
+                + Figure(v[k].GetForecastValue(), e) + "|" + Figure(v[k].GetPreviousValue(), e) + "|" + name + "\n";
+        }
+     }
+   return(out == "" ? "" : out + "Z\n");
+  }
+
 string Lines(const int i, const int bars)
   {
    string s = symbols[i];
    MqlTick tick;
    if(s == "" || !SymbolInfoTick(s, tick) || tick.bid <= 0)
       return("");
+   // crypto that this broker isn't trading right now: the website uses its other source, which never closes
+   if(IsCrypto(i) && TimeTradeServer() - tick.time > 600)
+      return("");
    MqlRates m1[];
-   int n = CopyRates(s, PERIOD_M1, 0, bars, m1);
-   if(n <= 0)
+   int n = i < CHARTS ? CopyRates(s, PERIOD_M1, 0, bars, m1) : 0;
+   if(n <= 0 && i < CHARTS)
       return("");
    int d = (int)SymbolInfoInteger(s, SYMBOL_DIGITS);
    string out = "Q|" + ids[i] + "|" + DoubleToString(tick.bid, d) + "|" + DoubleToString(iClose(s, PERIOD_D1, 1), d) + "|"
@@ -142,6 +225,36 @@ void OnTimer()
       Note("Waiting for prices...");
       return;
      }
+   // the broker's clock changed (summer time): every bar has a new UTC time
+   long shift = OffsetSeconds();
+   if(shift != lastShift)
+      ForgetCharts();
+   lastShift = shift;
+   // charts and the calendar wait until the website has the live prices
+   int took[CHUNKS], count = 0;
+   bool calendar = false;
+   if(!needHistory)
+     {
+      for(int step = 0; step < CHARTS * FRAMES && count < CHUNKS; step++)
+        {
+         int at = nextChart;
+         nextChart = (nextChart + 1) % (CHARTS * FRAMES);
+         string lines = ChartLines(at / FRAMES, at % FRAMES, !sent[at / FRAMES][at % FRAMES]);
+         if(lines == "")
+            continue;
+         body += lines;
+         took[count++] = at;
+        }
+      if(TimeLocal() - calendarAt >= CALENDAR_SECONDS)
+        {
+         string events = CalendarLines();
+         calendar = events != "";
+         body += events;
+         // nothing yet (MetaTrader is still loading it): ask again in half a minute
+         if(!calendar)
+            calendarAt = TimeLocal() - CALENDAR_SECONDS + 30;
+        }
+     }
    char data[], answer[];
    string headers;
    int n = StringToCharArray(body, data, 0, WHOLE_ARRAY, CP_UTF8);
@@ -150,7 +263,15 @@ void OnTimer()
    int code = WebRequest("POST", SiteUrl + "/api/feed/orbex", "Content-Type: text/plain\r\nX-AQ-Feed-Key: " + FeedKey + "\r\n", 5000, data, answer, headers);
    if(code == 200)
      {
-      needHistory = CharArrayToString(answer, 0, WHOLE_ARRAY, CP_UTF8) == "HISTORY";
+      string reply = CharArrayToString(answer, 0, WHOLE_ARRAY, CP_UTF8);
+      needHistory = reply == "HISTORY";
+      for(int k = 0; k < count; k++)
+         sent[took[k] / FRAMES][took[k] % FRAMES] = true;
+      if(calendar)
+         calendarAt = TimeLocal();
+      // the website restarted and lost the charts
+      if(reply == "BARS" || needHistory)
+         ForgetCharts();
       Note(needHistory ? "Sending history..." : "Live. Sending prices to the website.");
       return;
      }

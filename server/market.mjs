@@ -8,10 +8,10 @@
 //   on the first request and stops 5 minutes after the last page closes.
 // - Spot gold and silver: gold-api.com, checked every 15 seconds, all the time. No free source has their history,
 //   so the server builds 1-minute candles itself and keeps 7 days of them in the database (table metal_candles).
-// - Forex, oil and the US indices: Yahoo Finance, all seven in one request every 15 seconds, while someone is
+// - Forex, oil and the US indices: Yahoo Finance, all in one request every 15 seconds, while someone is
 //   watching (same as crypto). Forex and indices are current; oil is the front-month future, about 10 minutes behind.
-// - While an MT5 terminal at Orbex sends its prices (server/orbex.mjs), those replace the last two groups, market by
-//   market. gold-api and Yahoo keep running underneath, so the board falls back to them within seconds.
+// - While an MT5 terminal at Orbex sends its prices (server/orbex.mjs), those replace all of the above, market by
+//   market. The other sources keep running underneath, so the board falls back to them within seconds.
 
 import { db } from "./db.mjs";
 import { orbexCandles, orbexLive, orbexPrice, orbexTicker } from "./orbex.mjs";
@@ -27,7 +27,9 @@ const REST = ["https://data-api.binance.vision", "https://api.binance.com"];
 const WS = ["wss://data-stream.binance.vision/stream", "wss://stream.binance.com:9443/stream"];
 const IDLE_MS = 5 * 60_000;
 /** Our symbol -> Yahoo's. */
-export const QUOTES = { EURUSD: "EURUSD=X", GBPUSD: "GBPUSD=X", USDJPY: "JPY=X", USOIL: "CL=F", US500: "^GSPC", NAS100: "^NDX", US30: "^DJI" };
+export const QUOTES = { EURUSD: "EURUSD=X", GBPUSD: "GBPUSD=X", USDJPY: "JPY=X", USOIL: "CL=F", US500: "^GSPC", NAS100: "^NDX", US30: "^DJI", AUDUSD: "AUDUSD=X", USDCHF: "CHF=X", USDCAD: "CAD=X", NZDUSD: "NZDUSD=X" };
+/** Only for the currency heatmap: a price, no chart. */
+export const FX_ONLY = ["AUDUSD", "USDCHF", "USDCAD", "NZDUSD"];
 const QUOTE_POLL_MS = 15_000;
 const YAHOO_UA = { "User-Agent": "Mozilla/5.0 (compatible; AlgoQuant/1.0)" };
 const MAX_CLIENTS = 400;
@@ -189,7 +191,7 @@ async function pollQuotes() {
 let quoteGen = 0;
 async function startQuotes() {
   const gen = ++quoteGen;
-  await Promise.all(Object.keys(QUOTES).map((id) => loadQuoteHistory(id).catch(() => {})));
+  await Promise.all(Object.keys(QUOTES).filter((id) => !FX_ONLY.includes(id)).map((id) => loadQuoteHistory(id).catch(() => {})));
   await pollQuotes().catch((e) => console.error("[market] yahoo quotes:", e?.message || e));
   // stopped while starting (nobody watching any more): don't leave a timer behind
   if (gen !== quoteGen) return;
@@ -207,7 +209,7 @@ export function quotePrice(id) {
 
 // ---------- crypto (Binance) ----------
 
-async function getJson(path) {
+export async function getJson(path) {
   let last;
   for (const base of REST) {
     try {
@@ -292,6 +294,8 @@ function connect() {
 
 // ---------- to the pages ----------
 
+/** Prices are moving: from Orbex, or from Binance's stream. */
+const isLive = () => wsOpen || orbexLive().length > 0;
 const isMetal = (s) => METALS.includes(s);
 const isQuote = (s) => s in QUOTES;
 const quoteTicker = (s) => {
@@ -311,8 +315,8 @@ function push() {
   const moved = feed.join() !== lastFeed;
   lastFeed = feed.join();
   if (!clients.size || (!moved && !dirty.k.size && !dirty.t.size)) return;
-  const msg = { live: wsOpen, feed };
-  if (dirty.k.size) msg.k = Object.fromEntries([...dirty.k].map((s) => [s, lastCandle(s)]).filter(([, c]) => c));
+  const msg = { live: isLive(), feed };
+  if (dirty.k.size) msg.k = Object.fromEntries([...dirty.k].filter((s) => !FX_ONLY.includes(s)).map((s) => [s, lastCandle(s)]).filter(([, c]) => c));
   if (dirty.t.size) msg.t = Object.fromEntries([...dirty.t].map((s) => [s, tickerOf(s)]));
   dirty.k.clear();
   dirty.t.clear();
@@ -381,9 +385,9 @@ async function ensure() {
 function snapshot() {
   const all = [...PAIRS, ...METALS, ...Object.keys(QUOTES)];
   return {
-    live: wsOpen,
+    live: isLive(),
     feed: orbexLive(),
-    candles: Object.fromEntries(all.map((s) => [s, candlesOf(s)])),
+    candles: Object.fromEntries(all.filter((s) => !FX_ONLY.includes(s)).map((s) => [s, candlesOf(s)])),
     tickers: Object.fromEntries(all.map((s) => [s, tickerOf(s)])),
   };
 }
@@ -430,7 +434,7 @@ export function addMarketRoutes(app, tooMany) {
         clients.add(send);
         ctrl.enqueue(enc.encode("retry: 3000\n\n"));
         // a small message every 20 s keeps proxies from closing a quiet connection
-        beat = setInterval(() => send(JSON.stringify({ live: wsOpen })), 20_000);
+        beat = setInterval(() => send(JSON.stringify({ live: isLive() })), 20_000);
       },
       cancel: drop,
     });

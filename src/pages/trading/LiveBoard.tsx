@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { l, useI18n } from "../../lib/i18n";
+import { l, useI18n, type L } from "../../lib/i18n";
 import { candles, changePct, fmtCompact, fmtPrice, MARKETS, useMarket, type Market } from "../../lib/market";
 import { Change, STATUS } from "./MarketHero";
+
+/** Where each price comes from. Orbex first (`pairs` null: whatever it is sending now), then what covers the rest. */
+const SOURCES: { pairs: readonly string[] | null; text: L }[] = [
+  { pairs: null, text: l("Live from Orbex, change since the previous close:", "مباشر من Orbex، والتغيّر من إغلاق امبارح:") },
+  { pairs: ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "PAXGUSDT"], text: l("From Binance, every second, change over 24 hours:", "من Binance، كل ثانية، والتغيّر خلال 24 ساعة:") },
+  { pairs: ["XAU", "XAG"], text: l("From gold-api.com, every 15 seconds; the 24h figures appear once a full day has been recorded:", "من gold-api.com، كل 15 ثانية؛ أرقام الـ24 ساعة بتظهر بعد ما يتسجّل يوم كامل:") },
+  { pairs: ["EURUSD", "GBPUSD", "USDJPY", "US500", "NAS100", "US30"], text: l("From Yahoo Finance, every 15 seconds, change since the previous close:", "من Yahoo Finance، كل 15 ثانية، والتغيّر من إغلاق امبارح:") },
+  { pairs: ["USOIL"], text: l("From Yahoo Finance, a futures price about 10 minutes behind:", "من Yahoo Finance، سعر عقد آجل متأخر شي 10 دقايق:") },
+];
 
 /** Price that briefly turns green or red when it moves. */
 function FlashPrice({ value, digits }: { value: number; digits: number }) {
@@ -94,7 +103,7 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
           <tbody>
             {MARKETS.map((m) => {
               const tk = tickers[m.pair];
-              const on = m.tv === selected;
+              const on = m.pair === selected;
               return (
                 <tr
                   key={m.pair}
@@ -125,20 +134,17 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
           </tbody>
         </table>
       </div>
-      <p className="border-t border-ink-line px-4 py-3 text-xs leading-relaxed text-mute sm:px-5">
-        {feed.length > 0 && (
-          <>
-            {t(l("Live from Orbex, change since the previous close:", "مباشر من Orbex، والتغيّر من إغلاق امبارح:"))}{" "}
-            <span dir="ltr">{MARKETS.filter((m) => feed.includes(m.pair)).map((m) => m.label).join(", ")}</span>. {t(l("Other markets:", "باقي الأسواق:"))}{" "}
-          </>
-        )}
-        {t(
-          l(
-            "Crypto from Binance, updated every second. Spot gold and silver from gold-api.com, checked every 15 seconds; their 24h figures appear once a full day has been recorded. Forex and indices from Yahoo Finance every 15 seconds, change since the previous close; oil is the front-month future, about 10 minutes behind.",
-            "الكريبتو من Binance، بيتحدّث كل ثانية. الذهب والفضة الفوري من gold-api.com، كل 15 ثانية؛ أرقام الـ24 ساعة إلهم بتظهر بعد ما يتسجّل يوم كامل. العملات والمؤشرات من Yahoo Finance كل 15 ثانية، والتغيّر من إغلاق امبارح؛ النفط عقد آجل ومتأخر شي 10 دقايق.",
-          ),
-        )}
-      </p>
+      <div className="space-y-1 border-t border-ink-line px-4 py-3 text-xs leading-relaxed text-mute sm:px-5">
+        {SOURCES.map((s) => {
+          const from = MARKETS.filter((m) => (s.pairs === null ? feed.includes(m.pair) : s.pairs.includes(m.pair) && !feed.includes(m.pair)));
+          if (!from.length) return null;
+          return (
+            <p key={s.text.en}>
+              {t(s.text)} <bdi dir="ltr">{from.map((m) => m.label).join(", ")}</bdi>
+            </p>
+          );
+        })}
+      </div>
     </div>
   );
 }
