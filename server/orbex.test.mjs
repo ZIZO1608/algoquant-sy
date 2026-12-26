@@ -8,7 +8,7 @@ import { Hono } from "hono";
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "aq-orbex-"));
 const KEY = "test-key-that-is-long-enough";
 process.env.MT5_FEED_KEY = KEY;
-const { addOrbexRoutes, orbexCalendar, orbexCandles, orbexChart, orbexLive, orbexPrice, orbexTicker, readFeed } = await import("./orbex.mjs");
+const { addOrbexRoutes, orbexCalendar, orbexCandles, orbexChart, orbexClosed, orbexLive, orbexPrice, orbexTicker, readFeed } = await import("./orbex.mjs");
 
 const M = 60_000;
 const minute = () => Math.floor(Date.now() / M) * M;
@@ -90,4 +90,18 @@ test("the calendar replaces the old one only when it is complete", () => {
   ]);
   readFeed(`E|9|${at}|USD|3||||Cut off`);
   assert.equal(orbexCalendar().events.length, 2);
+});
+
+test("a market without new candles is closed, and opens with the next one", () => {
+  const old = (n, ago) => Array.from({ length: n }, (_, i) => `K|USOIL|${minute() - (ago + n - 1 - i) * M}|70|71|69|70`).join("\n");
+  readFeed(`Q|USOIL|70|69|71|69\n${old(60, 120)}`);
+  readFeed(`Q|GBPUSD|1.2|1.2|1.3|1.1\n${history("GBPUSD", 60, 2)}`);
+  assert.ok(orbexLive().includes("USOIL"), "its last price still shows");
+  assert.deepEqual(orbexClosed().filter((s) => s === "USOIL" || s === "GBPUSD"), ["USOIL"]);
+  readFeed(`Q|USOIL|70|69|71|69\nK|USOIL|${minute()}|70|71|69|70`);
+  assert.ok(!orbexClosed().includes("USOIL"));
+  // the sender went silent: that is a lost connection, not a closed market
+  mock.timers.enable({ apis: ["Date"], now: Date.now() + 30 * M });
+  assert.deepEqual(orbexClosed(), []);
+  mock.timers.reset();
 });

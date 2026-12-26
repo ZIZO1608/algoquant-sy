@@ -16,6 +16,8 @@ export const CHART_TFS = ["M1", "M5", "M15", "H1", "H4", "D1"];
 const CHART_BARS = 300;
 const CALENDAR_KEEP_MS = 24 * 3600_000;
 const FRESH_MS = 20_000;
+/** An open market gets a new 1-minute candle every minute or two. This long without one: it is closed. */
+const CLOSED_MS = 15 * 60_000;
 const CANDLES = 120;
 const MAX_BODY = 400_000;
 
@@ -28,6 +30,11 @@ const freshOf = (s) => {
 export const orbexTicker = (s) => freshOf(s)?.ticker ?? null;
 export const orbexCandles = (s) => freshOf(s)?.candles ?? null;
 export const orbexPrice = (s) => freshOf(s)?.ticker.p ?? null;
+/** Markets Orbex is sending whose price has stopped: weekend, holiday or the daily break. */
+export const orbexClosed = () => orbexLive().filter((s) => {
+  const last = feed.get(s).candles.at(-1);
+  return last && Date.now() - last[0] > CLOSED_MS;
+});
 /** The same by the name the tests use (XAUUSD). */
 export const orbexPriceOf = (id) => (Object.hasOwn(MARKETS, id) ? orbexPrice(MARKETS[id]) : null);
 /** The markets that show Orbex prices right now. */

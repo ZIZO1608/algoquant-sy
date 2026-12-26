@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GlideThumb } from "../../components/GlideThumb";
 import { candlePct, DIMMED, dimStep, enterAt, ENTER_MS, fmtPct, reducedMotion } from "../../lib/chartMotion";
 import { l, useI18n } from "../../lib/i18n";
+import { ClosedTag } from "./LiveBoard";
 import { candles as liveCandles, fmtPrice, useMarket, type Candle, type Market } from "../../lib/market";
 
 const TF_MS = { M1: 6e4, M5: 3e5, M15: 9e5, H1: 36e5, H4: 144e5, D1: 864e5 };
@@ -55,7 +56,7 @@ function applyLive(bars: Candle[], pair: string, tf: Tf, price: number) {
 /** The big chart: our own drawing of the prices from Orbex. Drag to go back in time, zoom with the buttons, a pinch or Ctrl + wheel; drag the prices to stretch them. */
 export function MarketChart({ market }: { market: Market }) {
   const { t, lang } = useI18n();
-  const { tickers, feed } = useMarket();
+  const { tickers, feed, closed } = useMarket();
   const [tf, setTf] = useState<Tf>("H1");
   const [line, setLine] = useState(false);
   const [avg, setAvg] = useState(true);
@@ -447,6 +448,7 @@ export function MarketChart({ market }: { market: Market }) {
         <p className="min-w-0 text-sm font-medium text-[#c4d4ea]">
           <bdi className="text-base font-bold text-white">{market.label}</bdi>
           {info && <span className="ms-2 text-xs text-mute">{t(l("Prices:", "الأسعار:"))} <bdi>{info.source}</bdi></span>}
+          {closed.includes(market.pair) && <span className="ms-2"><ClosedTag /></span>}
         </p>
         <div className="flex gap-1.5">
           <button type="button" onClick={() => zoom(1 / 1.3)} className={icon} aria-label={t(l("Zoom out", "تصغير"))}><Minus size={15} aria-hidden /></button>

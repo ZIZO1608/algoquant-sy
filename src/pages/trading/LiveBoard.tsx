@@ -5,7 +5,7 @@ import { Change, STATUS } from "./MarketHero";
 
 /** Where each price comes from. Orbex first (`pairs` null: whatever it is sending now), then what covers the rest. */
 const SOURCES: { pairs: readonly string[] | null; text: L }[] = [
-  { pairs: null, text: l("Live from Orbex, change since the previous close:", "مباشر من Orbex، والتغيّر من إغلاق امبارح:") },
+  { pairs: null, text: l("From Orbex, live while the market is open, change since the previous close:", "من Orbex، مباشر طول ما السوق فاتح، والتغيّر من الإغلاق اللي قبله:") },
   { pairs: ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "PAXGUSDT"], text: l("From Binance, every second, change over 24 hours:", "من Binance، كل ثانية، والتغيّر خلال 24 ساعة:") },
   { pairs: ["XAU", "XAG"], text: l("From gold-api.com, every 15 seconds; the 24h figures appear once a full day has been recorded:", "من gold-api.com، كل 15 ثانية؛ أرقام الـ24 ساعة بتظهر بعد ما يتسجّل يوم كامل:") },
   { pairs: ["EURUSD", "GBPUSD", "USDJPY", "US500", "NAS100", "US30"], text: l("From Yahoo Finance, every 15 seconds, change since the previous close:", "من Yahoo Finance، كل 15 ثانية، والتغيّر من إغلاق امبارح:") },
@@ -30,6 +30,12 @@ function FlashPrice({ value, digits }: { value: number; digits: number }) {
   );
 }
 
+/** Next to a market that isn't trading now. */
+export function ClosedTag() {
+  const { t } = useI18n();
+  return <span className="inline-block rounded-md border border-amber-400/30 bg-amber-400/10 px-1.5 text-[11px] font-semibold leading-[18px] text-amber-300">{t(l("Closed", "مسكّر"))}</span>;
+}
+
 /** The last two hours of closes as a small line. */
 function Spark({ pair }: { pair: string }) {
   const data = (candles.get(pair) ?? []).map((c) => c.c);
@@ -51,7 +57,7 @@ function Spark({ pair }: { pair: string }) {
  */
 export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: Market) => void }) {
   const { t } = useI18n();
-  const { status, tickers, feed } = useMarket();
+  const { status, tickers, feed, closed } = useMarket();
   const st = STATUS[status];
 
   // biggest move up and down over 24h, among markets whose change is known
@@ -113,7 +119,10 @@ export function LiveBoard({ selected, onPick }: { selected: string; onPick: (m: 
                   <td className="px-4 py-3 sm:px-5">
                     <button type="button" className="min-h-[40px] text-start" aria-pressed={on} onClick={(e) => (e.stopPropagation(), onPick(m))}>
                       <span className="block font-semibold text-white">{m.label}</span>
-                      <span className="block text-xs text-mute">{m.name}</span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-mute">
+                        {m.name}
+                        {closed.includes(m.pair) && <ClosedTag />}
+                      </span>
                     </button>
                   </td>
                   <td className="px-3 py-3 text-end">{tk ? <FlashPrice value={tk.p} digits={m.digits} /> : <span className="text-mute">–</span>}</td>

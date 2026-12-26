@@ -14,7 +14,7 @@
 //   market. The other sources keep running underneath, so the board falls back to them within seconds.
 
 import { db } from "./db.mjs";
-import { orbexCandles, orbexLive, orbexPrice, orbexTicker } from "./orbex.mjs";
+import { orbexCandles, orbexClosed, orbexLive, orbexPrice, orbexTicker } from "./orbex.mjs";
 
 /** Crypto pairs on the board; each one also has a 1-minute chart. */
 export const PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "PAXGUSDT"];
@@ -315,7 +315,7 @@ function push() {
   const moved = feed.join() !== lastFeed;
   lastFeed = feed.join();
   if (!clients.size || (!moved && !dirty.k.size && !dirty.t.size)) return;
-  const msg = { live: isLive(), feed };
+  const msg = { live: isLive(), feed, closed: orbexClosed() };
   if (dirty.k.size) msg.k = Object.fromEntries([...dirty.k].filter((s) => !FX_ONLY.includes(s)).map((s) => [s, lastCandle(s)]).filter(([, c]) => c));
   if (dirty.t.size) msg.t = Object.fromEntries([...dirty.t].map((s) => [s, tickerOf(s)]));
   dirty.k.clear();
@@ -387,6 +387,7 @@ function snapshot() {
   return {
     live: isLive(),
     feed: orbexLive(),
+    closed: orbexClosed(),
     candles: Object.fromEntries(all.filter((s) => !FX_ONLY.includes(s)).map((s) => [s, candlesOf(s)])),
     tickers: Object.fromEntries(all.map((s) => [s, tickerOf(s)])),
   };

@@ -355,14 +355,15 @@ function Verdict({ day, swing, id }: { day: Board | null; swing: Board | null; i
 
 function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
   const { t } = useI18n();
-  const { status, tickers } = useMarket();
+  const { status, tickers, feed, closed: shut } = useMarket();
   const m = liveOf(active)!;
   const tk = tickers[m.pair];
   const ch = changePct(tk);
   const st = STATUS[status];
   // the chart reads the candles every frame, straight from the live store
   const candles = useMemo(() => ({ get current(): Candle[] { return allCandles.get(m.pair) ?? []; } }), [m.pair]);
-  const closed = day.data?.rows.find((r) => r.id === active)?.dataStatus === "closed";
+  // Orbex tells within minutes; the board's own check runs once an hour
+  const closed = feed.includes(m.pair) ? shut.includes(m.pair) : day.data?.rows.find((r) => r.id === active)?.dataStatus === "closed";
   return (
     <section className="relative overflow-hidden pt-7 sm:pt-14">
       <div className="grid-bg pointer-events-none absolute inset-0" />
