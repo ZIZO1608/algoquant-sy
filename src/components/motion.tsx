@@ -22,9 +22,9 @@ export function SplitWords({
   return <Tag className={className}>{text.replace(/\*/g, "")}</Tag>;
 }
 
-/** A plain card. */
+/** A card with the hover light and tilt (index.css). */
 export function SpotCard({ children, className = "" }: { children: ReactNode; className?: string; tilt?: boolean }) {
-  return <div className={`card ${className}`}>{children}</div>;
+  return <div className={`card card-hover ${className}`}>{children}</div>;
 }
 
 /** Renders its children unchanged. */

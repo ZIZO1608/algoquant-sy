@@ -74,7 +74,7 @@ export function useScrollReveal(routeKey: string) {
 
 /**
  * Hover highlight on cards (.card-hover): passes the pointer position to CSS as --mx/--my, where a soft blue light
- * follows it along the border. Mouse and pen only; one listener for the whole page.
+ * follows it along the border, and as --rx/--ry, a small tilt towards the pointer. Mouse and pen only; one listener for the whole page.
  */
 export function useSpotlight() {
   useEffect(() => {
@@ -85,6 +85,10 @@ export function useSpotlight() {
       const r = card.getBoundingClientRect();
       card.style.setProperty("--mx", `${e.clientX - r.left}px`);
       card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      // the same few pixels of lift on every card: a wide one turns less
+      const tilt = (size: number) => Math.min(3, 600 / size);
+      card.style.setProperty("--ry", `${(((e.clientX - r.left) / r.width - 0.5) * 2 * tilt(r.width)).toFixed(2)}deg`);
+      card.style.setProperty("--rx", `${((0.5 - (e.clientY - r.top) / r.height) * 2 * tilt(r.width)).toFixed(2)}deg`);
     };
     document.addEventListener("pointermove", move, { passive: true });
     return () => document.removeEventListener("pointermove", move);

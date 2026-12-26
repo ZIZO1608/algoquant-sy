@@ -24,6 +24,8 @@ Everything is off with the system's reduced motion setting, and the admin has no
 
 - **Opening screen** (`index.html`, ended by `src/lib/intro.ts`): once per visit; leaves by itself after 5 seconds at most.
 - **Between pages** (`src/components/PageTransition.tsx`): the candle curtain. Pages must read their address with `usePageLocation()` where the old page should stay until the curtain is closed. Back, redirects and the guided tour change the page at once.
+- **Page names** (`src/lib/pageNames.ts`): the name typed on the curtain. Add a line there for every new page; without one it types "AlgoQuant".
+- **Sounds** (`src/lib/sound.ts`): a quiet tick on hover, soft typing and a breath of air between pages. Nothing plays before the visitor's first click, and "Sounds on" in the footer turns them all off.
 - **With the scroll**: `src/lib/reveal.ts` (sections and cards come up), `src/lib/scrollProgress.ts` (lines and words that follow the scroll).
 
 ## Run locally

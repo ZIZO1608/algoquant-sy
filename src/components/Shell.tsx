@@ -8,7 +8,7 @@ import { endIntro } from "../lib/intro";
 import type { Site } from "../lib/site";
 import { useAccount } from "../lib/account";
 import { SIGN_IN, useUnread } from "../lib/my";
-import { setSound, useSound } from "../lib/sound";
+import { setSound, useHoverSound, useSound } from "../lib/sound";
 import { pageTitle } from "../seo/titles";
 import { getConsent, setConsent, track } from "../lib/track";
 import { AlgoChat } from "./AlgoChat";
@@ -30,7 +30,7 @@ function LangToggle() {
   const behindCurtain = useCurtain();
   return (
     <button
-      onClick={() => behindCurtain(() => setLang(lang === "ar" ? "en" : "ar"))}
+      onClick={() => behindCurtain(() => setLang(lang === "ar" ? "en" : "ar"), lang === "ar" ? "English" : "العربية")}
       className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-ink-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-white/5"
       aria-label={lang === "ar" ? "Switch to English" : "التبديل للعربي"}
     >
@@ -236,7 +236,7 @@ function Footer({ site, nav }: { site: Site; nav: NavItem[] }) {
           )}
           <div className="mt-4 flex flex-wrap items-center gap-x-6">
             <NotifyButton site={site} />
-            {site === "trading" && <SoundToggle />}
+            <SoundToggle />
           </div>
         </div>
         <div>
@@ -412,6 +412,7 @@ function RouteEffects({ site }: { site: Site }) {
 
 export function Shell({ site, nav, cta, children }: { site: Site; nav: NavItem[]; cta: ReactNode; children: ReactNode }) {
   useEffect(() => endIntro(), []);
+  useHoverSound();
   return (
     <div className="relative min-h-dvh overflow-x-clip">
       <RouteEffects site={site} />
