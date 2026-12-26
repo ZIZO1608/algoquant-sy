@@ -1,5 +1,6 @@
 import { Ban, Bot, Copy, KeyRound, Plus, RotateCcw, Search, Undo2, Users } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Skeleton, useAction, useToast } from "./kit";
 import { ago, api, fmt, num, send, type Json } from "./lib";
 
@@ -186,14 +187,11 @@ function Customer({ account: a, onChange }: { account: Json; onChange: (patch: J
         <p className="text-sm font-bold">Give a bot, or change one they have</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Bot">
-            <select className="input" required value={f.botId} onChange={set("botId")}>
-              <option value="">Choose…</option>
-              {bots.map((b) => (
-                <option key={b.id} value={b.id} disabled={!b.files}>
-                  {b.name} ({b.platform === "MQL4" ? "MT4" : "MT5"}){b.files ? "" : " · no files yet"}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={f.botId}
+              onChange={(botId) => setF({ ...f, botId })}
+              options={[{ value: "", label: "Choose…" }, ...bots.map((b) => ({ value: String(b.id), label: `${b.name} (${b.platform === "MQL4" ? "MT4" : "MT5"})${b.files ? "" : " · no files yet"}`, disabled: !b.files }))]}
+            />
           </Field>
           <Field label="Note for you" hint="e.g. how they paid. The customer doesn't see it.">
             <input className="input" maxLength={200} value={f.note} onChange={set("note")} />

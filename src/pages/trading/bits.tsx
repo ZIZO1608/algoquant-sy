@@ -2,6 +2,8 @@ import { ArrowDown, ArrowDownUp, ArrowUp, Bell, BellRing, Check, X, type LucideI
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { IndicatorIcon } from "../../components/IndicatorIcon";
+import { Select } from "../../components/Select";
 import { FORMULA, INDICATORS, INSTRUMENTS, TF_LABEL, TFS, type IndicatorId, type Tf } from "../../content/indicators";
 import { riskLine } from "../../content/trading";
 import { useConfig } from "../../lib/config";
@@ -84,7 +86,7 @@ export function Dialog({ title, onClose, wide = false, children }: { title: stri
   close.current = onClose;
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
-    (box.current?.querySelector<HTMLElement>("input, select, textarea") ?? box.current)?.focus();
+    (box.current?.querySelector<HTMLElement>("input, select, textarea, [role=combobox]") ?? box.current)?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
       if (e.key !== "Tab" || !box.current) return;
@@ -235,20 +237,14 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
       </div>
       {!fixed && (
         <Field label={t(l("Market", "السوق"))}>
-          <select className="input" value={sym} onChange={(e) => setSym(e.target.value)}>
-            {INSTRUMENTS.map((i) => <option key={i.id} value={i.id}>{t(i.name)}</option>)}
-          </select>
+          <Select value={sym} onChange={setSym} options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name) }))} />
         </Field>
       )}
       {kind === "signal" && (
         <>
           <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-            <select className="input" aria-label={t(l("Indicator", "المؤشر"))} value={ind} onChange={(e) => setInd(e.target.value as IndicatorId)}>
-              {INDICATORS.map((i) => <option key={i.id} value={i.id}>{t(i.name)}</option>)}
-            </select>
-            <select className="input" aria-label={t(l("Timeframe", "الفريم"))} value={tf} onChange={(e) => setTf(e.target.value as Tf)}>
-              {TFS.map((x) => <option key={x} value={x}>{t(TF_LABEL[x])}</option>)}
-            </select>
+            <Select aria-label={t(l("Indicator", "المؤشر"))} value={ind} onChange={setInd} options={INDICATORS.map((i) => ({ value: i.id, label: t(i.name), icon: <IndicatorIcon id={i.id} size={28} className="shrink-0" /> }))} />
+            <Select aria-label={t(l("Timeframe", "الفريم"))} value={tf} onChange={setTf} options={TFS.map((x) => ({ value: x, label: t(TF_LABEL[x]) }))} />
           </div>
           <SidePicker value={side} onChange={setSide} />
           <p className="text-xs text-mute">
@@ -261,10 +257,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
       {kind === "price" && (
         <div className="grid grid-cols-2 gap-3">
           <Field label={t(l("When it goes", "لما يصير"))}>
-            <select className="input" value={dir} onChange={(e) => setDir(e.target.value as "above" | "below")}>
-              <option value="above">{t(l("Above", "أعلى من"))}</option>
-              <option value="below">{t(l("Below", "أدنى من"))}</option>
-            </select>
+            <Select value={dir} onChange={setDir} options={[{ value: "above", label: t(l("Above", "أعلى من")) }, { value: "below", label: t(l("Below", "أدنى من")) }]} />
           </Field>
           <Field label={t(l("Price", "السعر"))} hint={last && sym === symbol ? `${t(l("Now", "هلق"))} ${fmtPx(last)}` : undefined}>
             <input className="input num" dir="ltr" inputMode="decimal" required value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} />

@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, FlaskConical, Mail, Search, Send, TriangleAlert, UserPlus, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Segmented, Skeleton, useAction, useToast } from "./kit";
 import { ago, api, emailOf, fmt, isEmail, send, type Json } from "./lib";
 
@@ -319,13 +320,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
               />
             </Field>
             <Field label="Template">
-              <select className="input py-2.5" value={template} onChange={(e) => changeTemplate(e.target.value)}>
-                {Object.entries(setup.templates).map(([id, t]) => (
-                  <option key={id} value={id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+              <Select className="input py-2.5" value={template} onChange={changeTemplate} options={Object.entries(setup.templates).map(([id, t]) => ({ value: id, label: t.label }))} />
             </Field>
           </div>
 

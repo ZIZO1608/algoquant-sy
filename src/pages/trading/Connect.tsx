@@ -1,6 +1,7 @@
 import { Check, Copy, Download, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Select } from "../../components/Select";
 import { PageHero } from "../../components/ui";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { play } from "../../lib/sound";
@@ -107,10 +108,10 @@ export default function ConnectPage() {
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label={t(l("Risk per trade", "المخاطرة بالصفقة"))}>
-                      <select className="input" value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })}>{["0.25", "0.5", "1", "2"].map((x) => <option key={x} value={x}>{x}%</option>)}</select>
+                      <Select value={f.risk} onChange={(risk) => setF({ ...f, risk })} options={["0.25", "0.5", "1", "2"].map((x) => ({ value: x, label: `${x}%` }))} />
                     </Field>
                     <Field label={t(l("Open trades at most", "أكتر شي صفقات"))}>
-                      <select className="input" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })}>{["1", "2", "3", "5", "10"].map((x) => <option key={x}>{x}</option>)}</select>
+                      <Select value={f.max} onChange={(max) => setF({ ...f, max })} options={["1", "2", "3", "5", "10"].map((x) => ({ value: x, label: x }))} />
                     </Field>
                   </div>
                   {err && <p role="alert" className="text-sm text-rose-300">{t(l("That didn't work. Check the account number and try again.", "ما زبطت. تأكّد من رقم الحساب وجرّب مرة تانية."))}</p>}

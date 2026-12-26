@@ -1,5 +1,6 @@
 import { Database, Download, ExternalLink, FlaskConical, KeyRound, LogOut, Play, Save, Search, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { Select } from "../../components/Select";
 import { AccessCodes } from "./AccessCodes";
 import { AiKeyPanel } from "./AiKey";
 import { Field, Panel, Skeleton, Toggle, useAction, useToast } from "./kit";
@@ -121,16 +122,10 @@ export function Settings() {
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="New opportunities">
-                <select className="input" value={s.opps_mode || "auto"} onChange={set("opps_mode")}>
-                  <option value="auto">Publish by themselves</option>
-                  <option value="review">Wait for my approval</option>
-                </select>
+                <Select value={s.opps_mode || "auto"} onChange={(value) => set("opps_mode")({ target: { value } })} options={[{ value: "auto", label: "Publish by themselves" }, { value: "review", label: "Wait for my approval" }]} />
               </Field>
               <Field label="New market view">
-                <select className="input" value={s.brief_mode || "auto"} onChange={set("brief_mode")}>
-                  <option value="auto">Publish by itself</option>
-                  <option value="review">Wait for my approval</option>
-                </select>
+                <Select value={s.brief_mode || "auto"} onChange={(value) => set("brief_mode")({ target: { value } })} options={[{ value: "auto", label: "Publish by itself" }, { value: "review", label: "Wait for my approval" }]} />
               </Field>
             </div>
           </div>
@@ -194,10 +189,7 @@ export function Settings() {
               />
             </Field>
             <Field label="Who gets the limit" hint="Phones only: visitors on a computer can ask as much as they like.">
-              <select className="input" value={s.ai_questions_scope || "all"} onChange={set("ai_questions_scope")}>
-                <option value="all">Every visitor</option>
-                <option value="mobile">Only visitors on a phone</option>
-              </select>
+              <Select value={s.ai_questions_scope || "all"} onChange={(value) => set("ai_questions_scope")({ target: { value } })} options={[{ value: "all", label: "Every visitor" }, { value: "mobile", label: "Only visitors on a phone" }]} />
             </Field>
           </div>
           <div className="mt-5">

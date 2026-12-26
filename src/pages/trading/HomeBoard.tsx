@@ -14,6 +14,7 @@ import { candles as allCandles, changePct, fmtPrice, liveOf, useMarket, type Can
 import { favFirst, toggleFavorite, useDesk } from "../../lib/my";
 import { orbexLink } from "../../lib/track";
 import { hasLevels, LockedLevels, TrialBar } from "./Access";
+import { Select } from "../../components/Select";
 import { AlertForm, AlertSaved, LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
 import { CheckList, MODE_TFS, RegimeChip, SignalBadge, SizeButton, savedSize, storeSize, type Board, type BoardRow, type Signal } from "./Board";
 import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./MarketHero";
@@ -235,14 +236,10 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
       {/* market, timeframe, account and risk */}
       <div className="mt-4 grid grid-cols-2 gap-3 rounded-[14px] border border-ink-line bg-ink-2 p-4 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.2fr] lg:items-end">
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Market", "الأداة المالية"))}
-          <select value={active} onChange={(e) => setActive(e.target.value)} className={field}>
-            {(board?.rows ?? []).map((r) => <option key={r.id} value={r.id}>{t(marketName(r.id))} · {r.id}</option>)}
-          </select>
+          <Select value={active} onChange={setActive} className={field} options={(board?.rows ?? []).map((r) => ({ value: r.id, label: `${t(marketName(r.id))} · ${r.id}` }))} />
         </label>
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Timeframe", "الإطار الزمني"))}
-          <select value={tf} onChange={(e) => setTf(e.target.value as Tf)} disabled={MODE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`}>
-            {MODE_TFS[mode].map((x) => <option key={x} value={x}>{t(TF_LABEL[x])}</option>)}
-          </select>
+          <Select value={tf} onChange={setTf} disabled={MODE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={MODE_TFS[mode].map((x) => ({ value: x, label: t(TF_LABEL[x]) }))} />
         </label>
         <label className="text-sm">{t(l("Account", "رأس المال"))} <span className="text-xs text-mute">USD</span>
           <span className="relative block"><Wallet size={15} className="pointer-events-none absolute top-1/2 mt-0.5 -translate-y-1/2 text-mute ltr:left-3 rtl:right-3" /><input type="number" inputMode="decimal" min={1} dir="ltr" value={size.capital} onChange={setNum("capital")} className={`${field} ps-9`} /></span>

@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Select } from "../../components/Select";
 import { PageHero, SectionHead } from "../../components/ui";
 import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
 import { REGIME, REGIME_IDS, type Regime, type RegimeId } from "../../content/regimes";
@@ -74,13 +75,10 @@ function FitTable() {
       })
     : [];
   const hasReg = rows.some((r) => Object.keys(r.sum).length);
-  const select = "min-h-[44px] rounded-xl border border-ink-line bg-ink-2 px-3 text-sm outline-none focus:border-aq";
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select aria-label={t(l("Market", "السوق"))} value={symbol} onChange={(e) => setSymbol(e.target.value)} className={select}>
-          {INSTRUMENTS.map((i) => <option key={i.id} value={i.id}>{t(i.name)}</option>)}
-        </select>
+        <Select aria-label={t(l("Market", "السوق"))} value={symbol} onChange={setSymbol} className="min-h-[44px] w-48 rounded-xl border border-ink-line bg-ink-2 px-3 text-sm outline-none focus:border-aq" options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name) }))} />
         <div className="inline-flex gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
           {(["H1", "H4", "D1"] as Tf[]).map((x) => (
             <button key={x} type="button" aria-pressed={tf === x} onClick={() => setTf(x)} className={`min-h-[36px] rounded-lg px-3 text-sm font-bold ${tf === x ? "bg-aq text-white" : "text-mute hover:text-white"}`}>{t(TF_LABEL[x])}</button>

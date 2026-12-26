@@ -1,5 +1,6 @@
 import { Pencil, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { api, send, type Json } from "./lib";
 import { PushPrompt, type PushDraft } from "./push";
@@ -99,13 +100,7 @@ export function Services() {
         {edit && (
           <form onSubmit={save} className="space-y-4">
             <Field label="Page">
-              <select className="input" value={edit.category} onChange={set("category")}>
-                {CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label} ({c.page})
-                  </option>
-                ))}
-              </select>
+              <Select value={edit.category} onChange={(value) => set("category")({ target: { value } })} options={CATEGORIES.map((c) => ({ value: c.id, label: `${c.label} (${c.page})` }))} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Name (English)">

@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n web,api \"vite\" \"node --watch server/index.mjs\"",
+    "dev": "concurrently -k -n web,api \"vite\" \"node --env-file=.env --watch server/index.mjs\"",
     "build": "tsc -b && vite build && vite build --ssr src/seo/render.ts --outDir dist-seo && node scripts/compress.mjs",
     "start": "node server/index.mjs",
     "typecheck": "tsc -b",

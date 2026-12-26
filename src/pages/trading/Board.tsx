@@ -1,5 +1,6 @@
 import { Calculator, Check, ChevronDown, Minus, X } from "lucide-react";
 import { useState } from "react";
+import { Select } from "../../components/Select";
 import { TF_LABEL, type Tf } from "../../content/indicators";
 import { CHECKS, REGIME, WHY, WHY_SHORT, type Regime } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -107,7 +108,7 @@ const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits
 export function SizeDialog({ o, cost, onClose }: { o: WithLevels; cost?: number; onClose: () => void }) {
   const { t } = useI18n();
   const [v, setV] = useState(savedSize);
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => {
     const next = { ...v, [k]: Number(e.target.value) };
     setV(next);
     storeSize(next);
@@ -124,7 +125,7 @@ export function SizeDialog({ o, cost, onClose }: { o: WithLevels; cost?: number;
         <label className="text-sm">{t(l("Account (USD)", "رأس المال (دولار)"))}<input type="number" inputMode="decimal" min={1} dir="ltr" value={v.capital} onChange={set("capital")} className={input} /></label>
         <label className="text-sm">{t(l("Risk per trade %", "المخاطرة بالصفقة %"))}<input type="number" inputMode="decimal" min={0.1} max={5} step={0.1} dir="ltr" value={v.risk} onChange={set("risk")} className={input} /></label>
         <label className="col-span-2 text-sm">{t(l("Leverage", "الرافعة"))}
-          <select dir="ltr" value={v.leverage} onChange={set("leverage")} className={input}>{[10, 30, 50, 100, 200, 500].map((x) => <option key={x} value={x}>1:{x}</option>)}</select>
+          <Select value={String(v.leverage)} onChange={(value) => set("leverage")({ target: { value } })} className={input} options={[10, 30, 50, 100, 200, 500].map((x) => ({ value: String(x), label: `1:${x}` }))} />
         </label>
       </div>
       {v.risk > 2 && <p className="mt-2 text-xs text-amber-300">{t(l("More than 2% a trade is a lot: a few losses in a row hurt badly.", "أكتر من 2% بالصفقة كتير: كم خسارة ورا بعض بيوجعوا كتير."))}</p>}

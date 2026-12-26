@@ -1,5 +1,6 @@
 import { FlaskConical, NotebookPen, Pencil, Plus, RefreshCw, Save, Sparkles, Target, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { ago, api, fmt, send, type Json } from "./lib";
 import type { Go } from "./nav";
@@ -83,9 +84,9 @@ export function Opportunities({ go }: { go: Go }) {
         {form && (
           <form className="space-y-4" onSubmit={create}>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Market"><select className="input" value={form.symbol} onChange={set("symbol")}>{d.markets.map((m: Json) => <option key={m.id}>{m.id}</option>)}</select></Field>
-              <Field label="Timeframe"><select className="input" value={form.tf} onChange={set("tf")}><option>H1</option><option>H4</option><option>D1</option></select></Field>
-              <Field label="Side"><select className="input" value={form.side} onChange={set("side")}><option value="buy">Buy</option><option value="sell">Sell</option></select></Field>
+              <Field label="Market"><Select value={form.symbol} onChange={(value) => set("symbol")({ target: { value } })} options={d.markets.map((m: Json) => ({ value: m.id, label: m.id }))} /></Field>
+              <Field label="Timeframe"><Select value={form.tf} onChange={(value) => set("tf")({ target: { value } })} options={["H1", "H4", "D1"].map((x) => ({ value: x, label: x }))} /></Field>
+              <Field label="Side"><Select value={form.side} onChange={(value) => set("side")({ target: { value } })} options={[{ value: "buy", label: "Buy" }, { value: "sell", label: "Sell" }]} /></Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
               {["entry", "stop", "target"].map((k) => <Field key={k} label={k}><input className="input" type="number" step="any" min="0" required value={form[k]} onChange={set(k)} /></Field>)}
@@ -224,7 +225,7 @@ export function Catalog() {
               <Field label="الوصف (عربي)"><textarea className="input" dir="rtl" rows={3} maxLength={800} value={edit.desc_ar} onChange={set("desc_ar")} /></Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Platform"><select className="input" value={edit.platform} onChange={set("platform")}><option>MT5</option><option>MT4</option><option>TradingView</option></select></Field>
+              <Field label="Platform"><Select value={edit.platform} onChange={(value) => set("platform")({ target: { value } })} options={["MT5", "MT4", "TradingView"].map((x) => ({ value: x, label: x }))} /></Field>
               <Field label="Source"><input className="input" maxLength={60} value={edit.source} onChange={set("source")} /></Field>
               <Field label="Market"><input className="input" maxLength={80} placeholder="All markets" value={edit.market} onChange={set("market")} /></Field>
             </div>

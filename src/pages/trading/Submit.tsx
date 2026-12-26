@@ -1,6 +1,7 @@
 import { ArrowBigUp, ArrowRight, Check, Code2, Lightbulb, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Select } from "../../components/Select";
 import { PageHero, SectionHead } from "../../components/ui";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -86,6 +87,7 @@ export default function SubmitPage() {
   const bot = kind === "bot";
   const [state, setState] = useState("");
   const [file, setFile] = useState("");
+  const [platform, setPlatform] = useState("MQL5");
   const [sent, setSent] = useState(0);
   if (!features.submissions)
     return (
@@ -108,6 +110,7 @@ export default function SubmitPage() {
     track("trading", bot ? "bot_submit" : "idea_submit", "/submit");
     if (j.token) return go(`/submit/t/${j.token}`, { state: { fresh: true } });
     form.reset();
+    setPlatform("MQL5");
     setState("sent");
     setSent((n) => n + 1);
   };
@@ -186,10 +189,7 @@ export default function SubmitPage() {
                   </Field>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Field label={t(l("Platform", "المنصة"))}>
-                      <select name="platform" className="input" defaultValue="MQL5">
-                        <option value="MQL5">MetaTrader 5</option>
-                        <option value="MQL4">MetaTrader 4</option>
-                      </select>
+                      <Select name="platform" value={platform} onChange={setPlatform} options={[{ value: "MQL5", label: "MetaTrader 5" }, { value: "MQL4", label: "MetaTrader 4" }]} />
                     </Field>
                     <Field label={t(l("Price you suggest", "السعر المقترح"))}>
                       <input name="price" maxLength={60} className="input" placeholder="$99" />

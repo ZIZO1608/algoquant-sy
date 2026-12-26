@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen, CandlestickChart, Check, CheckCircle2, Clock, GraduationCap, Lightbulb, MoveHorizontal, Pause, Play, RotateCcw, Search, ShieldCheck, Target, TriangleAlert, Wallet } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Select } from "../../components/Select";
 import { PageHero } from "../../components/ui";
 import { LESSONS, UNITS, type Lesson, type Workshop } from "../../content/academy";
 import { l, useI18n, type L } from "../../lib/i18n";
@@ -432,10 +433,13 @@ export default function AcademyPage() {
             <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-mute" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l("Search a lesson or idea…", "دوّر على درس أو فكرة…"))} aria-label={t(l("Search lessons", "دوّر بالدروس"))} className="w-full rounded-xl border border-ink-line bg-ink py-2.5 pe-3 ps-9 text-base outline-none focus:border-aq sm:text-sm" />
           </div>
-          <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={t(l("Unit", "الوحدة"))} className="mt-2 min-h-[44px] w-full rounded-xl border border-ink-line bg-ink px-3 text-sm outline-none focus:border-aq">
-            <option value="all">{t(l("All units", "كل الوحدات"))}</option>
-            {UNITS.map((x) => <option key={x.id} value={x.id}>{x.number} · {t(x.title)}</option>)}
-          </select>
+          <Select
+            value={unit}
+            onChange={setUnit}
+            aria-label={t(l("Unit", "الوحدة"))}
+            className="mt-2 min-h-[44px] w-full rounded-xl border border-ink-line bg-ink px-3 text-sm outline-none focus:border-aq"
+            options={[{ value: "all", label: t(l("All units", "كل الوحدات")) }, ...UNITS.map((x) => ({ value: x.id as string, label: `${x.number} · ${t(x.title)}` }))]}
+          />
           <ul className="mt-3 max-h-[60vh] space-y-1 overflow-y-auto pe-1">
             {list.map((x) => {
               const on = x.id === lesson.id;

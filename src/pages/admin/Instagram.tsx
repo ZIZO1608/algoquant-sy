@@ -1,5 +1,6 @@
 import { ArrowLeft, AtSign, Bot, Check, CheckCircle2, Copy, ExternalLink, Pause, Play, RotateCcw, Save, Search, SendHorizontal, Trash2, TriangleAlert, User } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Select } from "../../components/Select";
 import { Empty, Field, Panel, Segmented, Skeleton, Toggle, useAction } from "./kit";
 import { ago, api, send, type Json } from "./lib";
 
@@ -431,11 +432,7 @@ function Setup({ st, setSt }: { st: Json; setSt: (s: Json) => void }) {
           </Field>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Field label="This account is for">
-              <select className="input" value={form.ig_scope} onChange={set("ig_scope")}>
-                <option value="both">Services and trading</option>
-                <option value="ai">AI and business services only</option>
-                <option value="trading">Trading only</option>
-              </select>
+              <Select value={form.ig_scope} onChange={(value) => set("ig_scope")({ target: { value } })} options={[{ value: "both", label: "Services and trading" }, { value: "ai", label: "AI and business services only" }, { value: "trading", label: "Trading only" }]} />
             </Field>
             <Field label="OpenRouter model" hint={`Empty = the website's model. In use: ${st.ai.model}`}>
               <input className="input" dir="ltr" value={form.ig_model} onChange={set("ig_model")} placeholder={st.ai.model} />

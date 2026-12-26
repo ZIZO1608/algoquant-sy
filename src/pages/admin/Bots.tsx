@@ -1,5 +1,6 @@
 import { Bot, Download, FileCode2, ImageOff, Lock, Pencil, Plus, Save, Trash2, TrendingUp, Users } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Select } from "../../components/Select";
 import { BotFiles } from "./BotFiles";
 import { Empty, Field, Modal, Skeleton, Toggle, useAction } from "./kit";
 import { api, send, type Json } from "./lib";
@@ -146,10 +147,7 @@ export function Bots() {
                 <input className="input" required value={edit.name} onChange={set("name")} />
               </Field>
               <Field label="Platform">
-                <select className="input" value={edit.platform} onChange={set("platform")}>
-                  <option value="MQL4">MQL4 (MetaTrader 4)</option>
-                  <option value="MQL5">MQL5 (MetaTrader 5)</option>
-                </select>
+                <Select value={edit.platform} onChange={(value) => set("platform")({ target: { value } })} options={[{ value: "MQL4", label: "MQL4 (MetaTrader 4)" }, { value: "MQL5", label: "MQL5 (MetaTrader 5)" }]} />
               </Field>
               <Field label="Market" hint="e.g. XAUUSD, EURUSD">
                 <input className="input" dir="ltr" value={edit.market} onChange={set("market")} />
