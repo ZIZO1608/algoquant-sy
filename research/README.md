@@ -53,7 +53,8 @@ py -3.13 -m venv .venv
 - W1 and MN1 are off until they have an approved time limit (handbook 4.4).
 - Only gold is switched on, with 12 indicators. Other markets go in `enabled` in `config/default.yaml`. The more
   combinations are studied, the more likely one passes by luck.
-- The cost of holding overnight is 0 in the config, meaning not known. Check `symbols` before approving the costs.
+- Gold's costs come from Orbex's website, and its overnight rate changes over time. For the other markets the overnight
+  cost is 0, meaning not known. Check `symbols` in the config before approving the costs.
 
 ## Choices that differ from the handbook
 

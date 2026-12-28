@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 import httpx
 import numpy as np
 
-from .bars import DAY, HOUR, Path, _shifts, build, clean
+from .bars import DAY, HOUR, Path, _shifts, broker_day, build, clean
 from .config import MIN_MS, TF_MIN, clean_policy, undecided
 from .exits import Exit
 from .indicators import REGISTRY
@@ -351,7 +351,8 @@ class Service:
             if reason == CENSORED:
                 continue
             risk = abs(r["entry_ref"] - r["sl"])
-            gross, net = net_r(r["entry_ref"], px, reason, side, risk, p.spread[k], slip, spec["commission"], spec["swap_per_day"], (p.t[k] - p.t[k0]) // DAY)
+            nights = int(np.diff(broker_day(p.t[[k0, k]]))[0])
+            gross, net = net_r(r["entry_ref"], px, reason, side, risk, p.spread[k], slip, spec["commission"], spec["swap_per_day"], nights)
             mfe, mae = excursion(p.h, p.l, p.spread, side, r["entry_ref"], k0, k)
             self.s.run("INSERT OR IGNORE INTO outcomes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r["id"], STATUS[REASONS[reason]], int(p.t[k]), float(px), float(gross), float(net), float(mfe / risk), float(mae / risk), int(both), iso(self.now()))
 

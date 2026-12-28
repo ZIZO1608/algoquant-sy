@@ -87,8 +87,12 @@ max_minutes_per_study: 20     # past it the study is INCOMPLETE and has no candi
 # spread: a typical round trip as a share of the price, the same numbers the website uses (server/indicators.mjs).
 # swap_per_day: cost of holding over one night, as a share of the price. 0 = not known yet: the owner checks it.
 # fixed_*: distances to try, in units of the price.
+# Gold, from orbex.com on 28 December 2026 (one lot = 100 oz, price about 3,617):
+#   swap_per_day: GOLD long -62.674, read as USD per lot (the page names no unit; as points it is the same amount), = 0.017%.
+#     Sells were paid 22.944, but both sides are charged the buy rate, to stay on the careful side. The rate changes: check it.
+#   commission: 8 USD per lot, the highest one on the account types page. Orbex doesn't say there whether gold pays it.
 symbols:
-  XAUUSD: {tick: 0.01, spread: 0.0003, commission: 0, swap_per_day: 0, fixed_scalp: [3, 6, 10, 16, 25], fixed_long: [10, 20, 40, 70, 120]}
+  XAUUSD: {tick: 0.01, spread: 0.0003, commission: 0.000022, swap_per_day: 0.00018, fixed_scalp: [3, 6, 10, 16, 25], fixed_long: [10, 20, 40, 70, 120]}
   XAGUSD: {tick: 0.001, spread: 0.0012, commission: 0, swap_per_day: 0, fixed_scalp: [0.1, 0.2, 0.35, 0.6, 1.0], fixed_long: [0.3, 0.6, 1.2, 2.0, 3.5]}
   EURUSD: {tick: 0.00001, spread: 0.0001, commission: 0, swap_per_day: 0, fixed_scalp: [0.0004, 0.0008, 0.0014, 0.0022, 0.0035], fixed_long: [0.0015, 0.003, 0.006, 0.01, 0.016]}
   GBPUSD: {tick: 0.00001, spread: 0.00015, commission: 0, swap_per_day: 0, fixed_scalp: [0.0005, 0.001, 0.0017, 0.0028, 0.0045], fixed_long: [0.002, 0.004, 0.008, 0.013, 0.02]}

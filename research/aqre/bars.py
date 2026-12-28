@@ -155,6 +155,12 @@ def _shifts(t: np.ndarray) -> np.ndarray:
     return out
 
 
+def broker_day(t: np.ndarray) -> np.ndarray:
+    """Number of the broker's day (it ends at 5 pm New York). A trade pays one night for every change of it, however short
+    the trade is. Weekend nights count too: the broker charges them as the triple swap in the middle of the week."""
+    return (t + _shifts(t)) // DAY
+
+
 def _to_utc(server: np.ndarray) -> np.ndarray:
     guess = server - 2 * HOUR
     return server - _shifts(guess)

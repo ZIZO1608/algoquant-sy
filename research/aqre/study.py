@@ -20,7 +20,7 @@ import numba
 import numpy as np
 
 from . import evaluation as ev
-from .bars import DAY, HOUR, Bars, Path, Quality, build, can_build
+from .bars import DAY, HOUR, Bars, Path, Quality, broker_day, build, can_build
 from .config import code_hash, study_version
 from .exits import Distances, Exit, expiry, grid
 from .indicators import REGISTRY, Indicator, events
@@ -51,6 +51,7 @@ class Market:
         self.entry_k = np.where(late, -1, self.row_k)
         self.exp_t = {h: np.where(self.row_k < n, expiry(at, h), np.iinfo(np.int64).max) for h in self.horizons}
         self.exp_k = {h: np.searchsorted(p.t, e, "left").astype(np.int64) for h, e in self.exp_t.items()}
+        self.day = broker_day(p.t)
         self.slip = self.execution["slippage_of_spread"]
         self.dist = Distances(p, self.bars, self.entry_k, self.row_k, self.exp_k, self.slip)
         self.money = (self.spec["tick"], self.execution["min_stop_spreads"], self.slip, self.spec["commission"], self.spec["swap_per_day"])
@@ -61,7 +62,7 @@ class Market:
         s, t = zip(*(self.dist.of(x, d) for d in (0, 1)))
         side = np.where(np.asarray(sides) == 0, 1, -1).astype(np.int64)
         return trades(p.t, p.o, p.h, p.l, p.spread, np.asarray(bars, np.int64), side, self.entry_k, self.exp_t[x.horizon_min], self.exp_k[x.horizon_min],
-                      np.stack(s), np.stack(t), busy, *self.money, cost_x)
+                      np.stack(s), np.stack(t), busy, *self.money, cost_x, self.day)
 
 
 class Search:
@@ -91,7 +92,7 @@ class Search:
             d = [[m.dist.of(x, s) for s in (0, 1)] for x in xs]
             ds, dp = (np.array([[one[s][i] for s in (0, 1)] for one in d]) for i in (0, 1))
             hz = np.array([hs.index(x.horizon_min) for x in xs])
-            R, K = outcome_table(p.t, p.o, p.h, p.l, p.spread, m.entry_k, exp_t, exp_k, ds, dp, hz, *m.money)
+            R, K = outcome_table(p.t, p.o, p.h, p.l, p.spread, m.entry_k, exp_t, exp_k, ds, dp, hz, *m.money, m.day)
             pick(self.ptr, self.ev_bar, self.ev_side, R, K, hz, m.entry_k, exp_k, Tk, Wk, self.cfg["validation"]["min_fit_trades"], a, len(self.exits), score, best, chunks)
         top = score.max(axis=0)
         ids = np.where((score == top) & (best >= 0), best, np.iinfo(np.int64).max).min(axis=0)

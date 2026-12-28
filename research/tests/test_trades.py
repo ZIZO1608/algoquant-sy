@@ -72,6 +72,21 @@ def test_costs_come_off_once():
     assert k.net_r(100.0, 111.0, k.TP, 1, 1.0, 0.0, 0.0, 0.0, 0.001, 2)[1] == pytest.approx(10.8)
 
 
+def test_a_night_is_charged_when_the_broker_day_ends_not_after_24_hours():
+    from aqre.__main__ import when
+    from aqre.bars import HOUR
+    t = when("2026-01-14T20:00:00Z") + np.arange(60) * HOUR  # 5 pm New York is 22:00 UTC in winter
+    q = quotes(np.full(60, 100.0))
+    q.t = t
+    z = np.full(3, 100.0)
+    at = np.array([t[0], t[3], t[0]])
+    m = Market(q, Bars("H1", at - HOUR, at, z, z, z, z), FREE | {"swap_per_day": 0.001}, {"slippage_of_spread": 0.0, "min_stop_spreads": 0.0, "max_entry_delay_h": 80}, [240, 1440 * 2])
+    net = lambda b, h: m.run(Exit("fixed", 50, 50, h), [b], [0])[0, 10] * 50
+    assert net(0, 240) == pytest.approx(-0.1)  # 20:00 to 00:00: four hours, one night
+    assert net(1, 240) == pytest.approx(0)  # 23:00 to 03:00: none
+    assert net(0, 2880) == pytest.approx(-0.2)  # two days, two nights
+
+
 def test_levels_for_both_sides():
     assert k.levels(2650.0, 1, 5 * 1.4, 5 * 2.2, 0.01, 0.0) == (pytest.approx(2643), pytest.approx(2661))
     assert k.levels(2650.0, -1, 5 * 1.4, 5 * 2.2, 0.01, 0.0) == (pytest.approx(2657), pytest.approx(2639))
@@ -113,7 +128,7 @@ def test_search_and_detail_agree():
     m = market(100 + np.cumsum(rng.normal(0, 0.3, 4000)), np.arange(1, 3000) * 60_000, horizon=45, spread=0.05, spec={"tick": 0.01, "commission": 1e-5, "swap_per_day": 1e-4})
     x = Exit("fixed", 1.5, 2.0, 45)
     p, d = m.path, np.array([[[1.5] * len(m.bars)] * 2])
-    R, K = k.outcome_table(p.t, p.o, p.h, p.l, p.spread, m.entry_k, m.exp_t[45][None], m.exp_k[45][None], d, d * 2 / 1.5, np.array([0]), *m.money)
+    R, K = k.outcome_table(p.t, p.o, p.h, p.l, p.spread, m.entry_k, m.exp_t[45][None], m.exp_k[45][None], d, d * 2 / 1.5, np.array([0]), *m.money, m.day)
     for side in (0, 1):
         for b in range(0, 2900, 97):
             tr = m.run(x, [b], [side])

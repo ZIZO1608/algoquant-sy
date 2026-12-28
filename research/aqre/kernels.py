@@ -79,7 +79,7 @@ def net_r(entry, exit_px, reason, side, risk, sp_exit, slip, commission, swap_pe
 
 
 @njit(parallel=True, cache=True)
-def outcome_table(t, o, h, l, sp, entry_k, exp_t, exp_k, dist_s, dist_p, hz, tick, min_stop, slip, commission, swap):
+def outcome_table(t, o, h, l, sp, entry_k, exp_t, exp_k, dist_s, dist_p, hz, tick, min_stop, slip, commission, swap, day):
     """Result of a trade opened after every candle, in both directions, for a block of exits.
     dist_s, dist_p: [exit, side, candle]. hz: which horizon each exit uses. Trades whose time limit lies past the data stay NaN,
     so a quick win is never counted while a slow loss is still open."""
@@ -99,7 +99,7 @@ def outcome_table(t, o, h, l, sp, entry_k, exp_t, exp_k, dist_s, dist_p, hz, tic
                 if math.isnan(sl):
                     continue
                 reason, k, px, _ = walk(t, o, h, l, sp, side, k0, sl, tp, exp_t[hz[x], b])
-                _, r = net_r(entry, px, reason, side, abs(entry - sl), sp[k], slip, commission, swap, (t[k] - t[k0]) // 86400000)
+                _, r = net_r(entry, px, reason, side, abs(entry - sl), sp[k], slip, commission, swap, day[k] - day[k0])
                 R[x, d, b] = r
                 K[x, d, b] = k
     return R, K
@@ -164,7 +164,7 @@ def pick(ptr, ev_bar, ev_dir, R, K, hz, entry_k, exp_k, Tk, Wk, min_n, first_x, 
 
 
 @njit(cache=True)
-def trades(t, o, h, l, sp, bars, sides, entry_k, exp_t, exp_k, ds, dp, busy, tick, min_stop, slip, commission, swap, cost_x):
+def trades(t, o, h, l, sp, bars, sides, entry_k, exp_t, exp_k, ds, dp, busy, tick, min_stop, slip, commission, swap, cost_x, day):
     """The same trades with every detail, one at a time in order. Rows: candle, side, entry row, exit row, reason, entry,
     stop, target, exit, gross R, net R, MFE R, MAE R (until the exit), unclear candle. `cost_x` multiplies every cost."""
     out = np.empty((len(bars), 14))
@@ -181,7 +181,7 @@ def trades(t, o, h, l, sp, bars, sides, entry_k, exp_t, exp_k, ds, dp, busy, tic
             continue
         reason, k, px, both = walk(t, o, h, l, csp, side, k0, sl, tp, exp_t[b])
         risk = abs(entry - sl)
-        gross, net = net_r(entry, px, reason, side, risk, csp[k], slip, commission * cost_x, swap * cost_x, (t[k] - t[k0]) // 86400000)
+        gross, net = net_r(entry, px, reason, side, risk, csp[k], slip, commission * cost_x, swap * cost_x, day[k] - day[k0])
         mfe, mae = excursion(h, l, csp, side, entry, k0, k)
         if reason == SL:
             mae = max(mae, side * (entry - px))

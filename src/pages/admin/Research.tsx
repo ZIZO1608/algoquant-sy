@@ -68,7 +68,7 @@ function Decisions({ data, onSaved }: { data: Json; onSaved: () => void }) {
           checked={o.costs_approved}
           onChange={(x) => setO({ ...o, costs_approved: x })}
           label="I checked the trading costs"
-          hint={Object.entries(data.costs as Record<string, Json>).map(([s, c]) => `${s}: spread ${(c.spread * 100).toFixed(3)}% of the price, commission ${c.commission}, cost per night ${c.swap_per_day || "0 (not known yet)"}`).join(" · ")}
+          hint={Object.entries(data.costs as Record<string, Json>).map(([s, c]) => `${s}: spread ${(c.spread * 100).toFixed(3)}% of the price, commission ${(c.commission * 100).toFixed(4)}%, cost per night ${c.swap_per_day ? `${(c.swap_per_day * 100).toFixed(3)}%` : "0 (not known yet)"}`).join(" · ")}
         />
         <Toggle checked={o.show_params_to_clients} onChange={(x) => setO({ ...o, show_params_to_clients: x })} label="Show visitors the indicator's numbers" hint="Off: they see the timeframe, the levels and the results, not the settings behind them." />
       </div>
