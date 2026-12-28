@@ -1,5 +1,5 @@
 /** The trading site's own pages. They never show on the AI site. */
 export const TRADING_SOCIAL = [
-  { name: "Instagram", label: "@algo_trading_servives", url: "https://www.instagram.com/algo_trading_servives/" },
-  { name: "Facebook", label: "Algo trading services", url: "https://www.facebook.com/people/Algo-trading-services/61597522277850/" },
+  { name: "Instagram", label: "@algo.trading.sy", url: "https://www.instagram.com/algo.trading.sy/" },
+  { name: "Facebook", label: "algo.trading.sy", url: "https://www.facebook.com/algo.trading.sy/" },
 ];
