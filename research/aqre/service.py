@@ -189,7 +189,9 @@ class Service:
             self.s.run("UPDATE jobs SET state = 'idle', forced = 0, attempts = 0, error = '', last_cutoff = ?, last_success = ?, due = ?, next_due = ? WHERE mode = ? AND symbol = ? AND indicator = ?",
                        res["cutoff"], iso(self.now()), json.dumps(due), min((res["cutoff"] + n * TF_MIN[tf] * MIN_MS for tf, n in due.items()), default=None), *k)
             if res["status"] != "INCOMPLETE":
-                self.decide(k, run, version, policy, res, {r["timeframe"]: r for r in tfs})
+                by_tf = {r["timeframe"]: r for r in tfs}
+                self.decide(k, run, version, policy, res, by_tf)
+                self.renew_watch(k, by_tf)
 
     # ---------- champion and challenger ----------
     def decide(self, k, run, version, policy, res, by_tf):
@@ -257,13 +259,19 @@ class Service:
         self.s.audit(actor, "published", {"version": w["version"], "reason": reason})
 
     def act(self, version, action, actor):
-        """publish / reject a candidate, suspend the winner, or go back to an earlier one."""
+        """publish / reject / privately try a candidate, stop a trial, suspend the winner, or go back to an earlier one."""
         with self.s:
+            if action == "stop_try":
+                if not self.s.run("UPDATE watches SET ended_at = ? WHERE version = ? AND ended_at IS NULL", iso(self.now()), version).rowcount:
+                    raise Refused("This trial has already ended. Reload the page.")
+                return self.s.audit(actor, "trial_stopped", {"version": version})
             w = self.s.one("SELECT * FROM winners WHERE version = ?", version)
-            allowed = {"publish": ["CANDIDATE"], "reject": ["CANDIDATE"], "suspend": ["APPROVED"], "rollback": ["SUPERSEDED"]}
+            allowed = {"publish": ["CANDIDATE"], "reject": ["CANDIDATE"], "try": ["CANDIDATE"], "suspend": ["APPROVED"], "rollback": ["SUPERSEDED"]}
             if not w or w["status"] not in allowed.get(action, []):
                 raise Refused("This version can't be changed that way any more. Reload the page.")
-            if action == "publish":
+            if action == "try":
+                self.start_watch(w, actor)
+            elif action == "publish":
                 if w["policy_version"] != self.s.policy()[0]:
                     raise Refused("The owner's decisions changed after this study. Study it again first.")
                 self.publish(w, actor, "approved")
@@ -284,77 +292,141 @@ class Service:
             self.s.run("UPDATE jobs SET state = 'queued', attempts = 0 WHERE state IN ('idle', 'failed')")
             return version + 1
 
+    # ---------- private trials ----------
+    def start_watch(self, w, actor):
+        """Follow a candidate on prices that don't exist yet, for the admin only."""
+        k = key_of(w)
+        if self.s.one("SELECT 1 FROM watches WHERE mode = ? AND symbol = ? AND indicator = ? AND ended_at IS NULL", *k):
+            raise Refused("A private trial of this indicator is already running. Stop it first.")
+        now = iso(self.now())
+        self.s.run("INSERT INTO watches (version, mode, symbol, indicator, provider, timeframe, entry, exit, expected_r, actor, started_at, effective_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   w["version"], *k, w["provider"], w["timeframe"], w["entry"], w["exit"], json.loads(w["metrics"])["validation"].get("expectancy_r"), actor, now, now)
+        self.s.audit(actor, "trial_started", {"version": w["version"]})
+
+    def renew_watch(self, k, by_tf):
+        """A trial follows the timeframe with the numbers of each new study, as a published model would. It goes on when the
+        timeframe stops passing the checks: ending it there would leave out the bad stretches. `note` says what failed."""
+        w = self.s.one("SELECT * FROM watches WHERE mode = ? AND symbol = ? AND indicator = ? AND ended_at IS NULL", *k)
+        if not w:
+            return
+        r = by_tf.get(w["timeframe"])
+        if not r or r["status"] != "OK" or not r["live"]:
+            self.s.run("UPDATE watches SET paused = 1, note = ? WHERE id = ?", (r or {}).get("reason") or "NO_CURRENT_SETTING", w["id"])
+            return
+        failed = r["failed"] or ([] if (r["test"].get("expectancy_r") or 0) > 0 else ["FINAL_TEST_NOT_POSITIVE"])
+        same = not w["paused"] and (json.loads(w["entry"]), json.loads(w["exit"])) == (r["live"]["entry"], r["live"]["exit"])
+        self.s.run("UPDATE watches SET entry = ?, exit = ?, paused = 0, note = ?, effective_at = ? WHERE id = ?",
+                   json.dumps(r["live"]["entry"]), json.dumps(r["live"]["exit"]), ",".join(failed), w["effective_at"] if same else iso(self.now()), w["id"])
+
+    def watches(self, one=None):
+        """Trials with their results so far, the running ones first."""
+        out = []
+        for w in self.s.all("SELECT * FROM watches WHERE ? IS NULL OR id = ? ORDER BY ended_at IS NOT NULL, id DESC LIMIT 100", one, one):
+            rows = self.s.all("SELECT * FROM watch_signals WHERE watch_id = ? ORDER BY id DESC", w["id"])
+            net = [r["net_r"] for r in rows if r["status"]]
+            out.append({x: w[x] for x in ("id", "version", "mode", "symbol", "indicator", "timeframe", "expected_r", "paused", "note", "started_at", "ended_at")} | {
+                "signals": len(rows), "finished": len(net), "total_r": round(sum(net), 3), "average_r": round(sum(net) / len(net), 4) if net else None,
+                "won": sum(x > 0 for x in net)} | ({"rows": rows} if one is not None else {}))
+        return out
+
     # ---------- signals ----------
     def signals(self):
         for w in self.s.all("SELECT * FROM winners WHERE status = 'APPROVED'"):
-            base = self.cfg["modes"][w["mode"]]["base"]
-            state = self.s.one("SELECT * FROM prices WHERE symbol = ? AND base = ?", w["symbol"], base)
-            if w["provider"] != self.provider or not state or state["stale"]:
-                continue
-            self.follow(w["symbol"], w["mode"])
-            self.issue(w)
+            if self.is_fresh(w):
+                self.follow(w["symbol"], w["mode"])
+                self.issue(w)
         for r in self.s.all("SELECT DISTINCT symbol, mode FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL"):
             self.follow(r["symbol"], r["mode"])
+        # an ended trial still gets the result of its last open signal
+        for w in self.s.all("SELECT * FROM watches w WHERE ended_at IS NULL OR EXISTS (SELECT 1 FROM watch_signals WHERE watch_id = w.id AND status IS NULL)"):
+            self.follow_watch(w)
+            if not w["ended_at"] and not w["paused"] and self.is_fresh(w):
+                self.issue_watch(w)
 
-    def issue(self, w):
-        k = key_of(w)
-        if self.s.one("SELECT 1 FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL AND s.mode = ? AND s.symbol = ? AND s.indicator = ?", *k):
-            return  # one open plan at a time, as it was tested
+    def is_fresh(self, w):
+        state = self.s.one("SELECT * FROM prices WHERE symbol = ? AND base = ?", w["symbol"], self.cfg["modes"][w["mode"]]["base"])
+        return bool(w["provider"] == self.provider and state and not state["stale"])
+
+    def plan(self, w):
+        """The signal on the candle that just closed, or None: (side, candle close, entry time, entry, stop, target, expiry)."""
         p, q = self.path(w["symbol"], w["mode"], live=True)
         if q.status != "OK":
-            return
+            return None
         ind, x = REGISTRY[w["indicator"]], Exit.of(json.loads(w["exit"]))
         bars = build(p.until(self.now()), w["timeframe"])  # the candle still forming gives an entry price, never a signal
         if not len(bars):
-            return
+            return None
         i = len(bars) - 1
         close = int(bars.close_t[i])
-        effective = int(datetime.fromisoformat(w["effective_at"]).timestamp() * 1000)
-        if close < effective:
-            return
+        if close < int(datetime.fromisoformat(w["effective_at"]).timestamp() * 1000):
+            return None
         params = tuple(json.loads(w["entry"])[n] for n in ind.params)
         side = int(ind.signal(bars, params, ind.lines(bars, params, {}))[i])
         if not side:
-            return
+            return None
         m = Market(p, bars, self.cfg["symbols"][w["symbol"]], self.cfg["execution"], [x.horizon_min])
         row = int(m.entry_k[i])
         if row < 0:
-            return  # no price after the candle yet: asked again at the next round
+            return None  # no price after the candle yet: asked again at the next round
         entry_t = int(p.t[row])
         # after a break in the feed the price of that moment is gone: such a signal is not published late
         if self.now() - entry_t > LATE:
-            return
+            return None
         ds, dp = (float(d[i]) for d in m.dist.of(x, 0 if side == 1 else 1))
         tick, min_stop, slip, *_ = m.money
         entry = float(fill_price(p.o, p.spread, side, row, slip))
         sl, tp = levels(entry, side, ds, dp, tick, min_stop * p.spread[row])
         if math.isnan(sl):
+            return None
+        return "BUY" if side == 1 else "SELL", close, entry_t, entry, round(sl, 8), round(tp, 8), entry_t + x.horizon_min * MIN_MS
+
+    def issue(self, w):
+        k = key_of(w)
+        if self.s.one("SELECT 1 FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL AND s.mode = ? AND s.symbol = ? AND s.indicator = ?", *k):
+            return  # one open plan at a time, as it was tested
+        if plan := self.plan(w):
+            self.s.run("""INSERT OR IGNORE INTO signals (version, mode, symbol, indicator, timeframe, side, bar_close, entry_time, entry_ref, sl, tp, expiry, provider, created_at)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", w["version"], *k, w["timeframe"], *plan, w["provider"], iso(self.now()))
+
+    def issue_watch(self, w):
+        if self.s.one("SELECT 1 FROM watch_signals WHERE watch_id = ? AND status IS NULL", w["id"]):
             return
-        self.s.run("""INSERT OR IGNORE INTO signals (version, mode, symbol, indicator, timeframe, side, bar_close, entry_time, entry_ref, sl, tp, expiry, provider, created_at)
-                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", w["version"], *k, w["timeframe"], "BUY" if side == 1 else "SELL", close, entry_t, entry, round(sl, 8), round(tp, 8),
-                   entry_t + x.horizon_min * MIN_MS, w["provider"], iso(self.now()))
+        if plan := self.plan(w):
+            self.s.run("INSERT OR IGNORE INTO watch_signals (watch_id, side, bar_close, entry_time, entry_ref, sl, tp, expiry, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", w["id"], *plan, iso(self.now()))
+
+    def ended(self, p, symbol, r):
+        """How an open plan ended, by the same rule as the study, or None: status, time, price, gross, net, MFE, MAE, unclear."""
+        side = 1 if r["side"] == "BUY" else -1
+        k0 = int(np.searchsorted(p.t, r["entry_time"]))
+        if k0 >= len(p):
+            return None
+        reason, k, px, both = walk(p.t, p.o, p.h, p.l, p.spread, side, k0, r["sl"], r["tp"], r["expiry"])
+        if reason == CENSORED:
+            return None
+        spec, slip = self.cfg["symbols"][symbol], self.cfg["execution"]["slippage_of_spread"]
+        risk = abs(r["entry_ref"] - r["sl"])
+        nights = int(np.diff(broker_day(p.t[[k0, k]]))[0])
+        gross, net = net_r(r["entry_ref"], px, reason, side, risk, p.spread[k], slip, spec["commission"], spec["swap_per_day"], nights)
+        mfe, mae = excursion(p.h, p.l, p.spread, side, r["entry_ref"], k0, k)
+        return STATUS[REASONS[reason]], int(p.t[k]), float(px), float(gross), float(net), float(mfe / risk), float(mae / risk), int(both)
+
+    def closed_path(self, symbol, mode):
+        return self.path(symbol, mode, live=True)[0].until(self.now())  # without the candle that is still forming
 
     def follow(self, symbol, mode):
-        """How open plans ended, by the same rule as the study. The levels are the ones issued, whoever wins now."""
+        """How open plans ended. The levels are the ones issued, whoever wins now."""
         rows = self.s.all("""SELECT s.* FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL AND s.symbol = ? AND s.mode = ? AND s.provider = ?""", symbol, mode, self.provider)
-        if not rows:
-            return
-        p, _ = self.path(symbol, mode, live=True)
-        p = p.until(self.now())  # without the candle that is still forming
-        spec, slip = self.cfg["symbols"][symbol], self.cfg["execution"]["slippage_of_spread"]
+        p = self.closed_path(symbol, mode) if rows else None
         for r in rows:
-            side = 1 if r["side"] == "BUY" else -1
-            k0 = int(np.searchsorted(p.t, r["entry_time"]))
-            if k0 >= len(p):
-                continue
-            reason, k, px, both = walk(p.t, p.o, p.h, p.l, p.spread, side, k0, r["sl"], r["tp"], r["expiry"])
-            if reason == CENSORED:
-                continue
-            risk = abs(r["entry_ref"] - r["sl"])
-            nights = int(np.diff(broker_day(p.t[[k0, k]]))[0])
-            gross, net = net_r(r["entry_ref"], px, reason, side, risk, p.spread[k], slip, spec["commission"], spec["swap_per_day"], nights)
-            mfe, mae = excursion(p.h, p.l, p.spread, side, r["entry_ref"], k0, k)
-            self.s.run("INSERT OR IGNORE INTO outcomes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r["id"], STATUS[REASONS[reason]], int(p.t[k]), float(px), float(gross), float(net), float(mfe / risk), float(mae / risk), int(both), iso(self.now()))
+            if e := self.ended(p, symbol, r):
+                self.s.run("INSERT OR IGNORE INTO outcomes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r["id"], *e, iso(self.now()))
+
+    def follow_watch(self, w):
+        rows = self.s.all("SELECT * FROM watch_signals WHERE watch_id = ? AND status IS NULL", w["id"]) if w["provider"] == self.provider else []
+        p = self.closed_path(w["symbol"], w["mode"]) if rows else None
+        for r in rows:
+            if e := self.ended(p, w["symbol"], r):
+                self.s.run("UPDATE watch_signals SET status = ?, exit_time = ?, exit_ref = ?, gross_r = ?, net_r = ?, mfe_r = ?, mae_r = ?, unclear = ? WHERE id = ?", *e, r["id"])
 
     # ---------- the loop ----------
     def keep_up(self):

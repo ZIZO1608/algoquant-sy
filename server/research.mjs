@@ -132,6 +132,7 @@ export function addResearchAdminRoutes(admin, { audit }) {
   get("/research/overview", () => "/admin/overview");
   get("/research/runs", (c) => `/admin/runs?${new URLSearchParams(["mode", "symbol", "indicator"].map((k) => [k, c.req.query(k) || ""]))}`);
   get("/research/runs/:id{[0-9]+}", (c) => `/admin/runs/${c.req.param("id")}`);
+  get("/research/trials/:id{[0-9]+}", (c) => `/admin/trials/${c.req.param("id")}`);
 
   const post = (route, path, pick, action, detail) =>
     admin.post(route, async (c) => {

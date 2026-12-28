@@ -53,6 +53,24 @@ CREATE TABLE IF NOT EXISTS outcomes (
   signal_id INTEGER PRIMARY KEY REFERENCES signals(id), status TEXT NOT NULL, exit_time INTEGER, exit_ref REAL, gross_r REAL, net_r REAL, mfe_r REAL, mae_r REAL,
   unclear INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
 );
+-- a private trial: a candidate followed on new prices. Kept apart from winners and signals, which visitors can read.
+CREATE TABLE IF NOT EXISTS watches (
+  id INTEGER PRIMARY KEY, version TEXT NOT NULL REFERENCES winners(version), mode TEXT NOT NULL, symbol TEXT NOT NULL, indicator TEXT NOT NULL, provider TEXT NOT NULL,
+  timeframe TEXT NOT NULL, entry TEXT NOT NULL, exit TEXT NOT NULL, expected_r REAL, paused INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '',
+  actor TEXT NOT NULL, started_at TEXT NOT NULL, effective_at TEXT NOT NULL, ended_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_watch ON watches (mode, symbol, indicator) WHERE ended_at IS NULL;
+CREATE TABLE IF NOT EXISTS watch_signals (
+  id INTEGER PRIMARY KEY, watch_id INTEGER NOT NULL REFERENCES watches(id), side TEXT NOT NULL CHECK (side IN ('BUY','SELL')),
+  bar_close INTEGER NOT NULL, entry_time INTEGER NOT NULL, entry_ref REAL NOT NULL, sl REAL NOT NULL, tp REAL NOT NULL, expiry INTEGER NOT NULL, created_at TEXT NOT NULL,
+  status TEXT, exit_time INTEGER, exit_ref REAL, gross_r REAL, net_r REAL, mfe_r REAL, mae_r REAL, unclear INTEGER,
+  UNIQUE (watch_id, bar_close)
+);
+-- the plan never changes and a result is written once, so a trial can't be made to look better afterwards
+CREATE TRIGGER IF NOT EXISTS watch_signals_fixed BEFORE UPDATE ON watch_signals
+WHEN OLD.status IS NOT NULL OR NEW.watch_id <> OLD.watch_id OR NEW.side <> OLD.side OR NEW.bar_close <> OLD.bar_close OR NEW.entry_time <> OLD.entry_time OR NEW.entry_ref <> OLD.entry_ref
+  OR NEW.sl <> OLD.sl OR NEW.tp <> OLD.tp OR NEW.expiry <> OLD.expiry
+BEGIN SELECT RAISE(ABORT, 'a trial signal cannot be changed'); END;
 CREATE TABLE IF NOT EXISTS prices (symbol TEXT NOT NULL, base TEXT NOT NULL, provider TEXT NOT NULL, last INTEGER NOT NULL, stale INTEGER NOT NULL, note TEXT NOT NULL, checked_at TEXT NOT NULL, PRIMARY KEY (symbol, base)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
 """

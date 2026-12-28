@@ -16,6 +16,15 @@ An approval covers a timeframe and its schedule. New numbers for the same timefr
 every check. If they stop passing, the model is taken off the site. A different timeframe always waits for approval,
 unless Publishing is set to "By itself".
 
+## Private trials
+
+"Try privately" follows a waiting model on new prices without publishing it. Admin > Research lists each signal, how it
+ended and the total. Visitors can't see a trial, even when the public page is on. Its signals follow the same rules as a
+published model's, and a written plan or result can't be changed.
+
+A trial keeps its timeframe and takes the new numbers of each study. It goes on when a study no longer passes the checks,
+so that bad stretches count too, and it lasts until someone stops it.
+
 ## Setting it up on Coolify
 
 1. Add a second application from this repository with the base directory `/research` and the Dockerfile build.

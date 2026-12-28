@@ -51,6 +51,8 @@ const LABELS: Record<string, string> = {
   "research.reject": "Turned down a studied model",
   "research.suspend": "Took a studied model off the site",
   "research.rollback": "Went back to an earlier model",
+  "research.try": "Started a private trial",
+  "research.stop_try": "Stopped a private trial",
   "research.policy": "Changed the research decisions",
 };
 

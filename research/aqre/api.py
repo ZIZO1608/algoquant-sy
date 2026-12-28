@@ -170,7 +170,7 @@ def create(service: Service | None = None, key: str | None = None) -> FastAPI:
             wait = v.s.one("SELECT * FROM winners WHERE mode = ? AND symbol = ? AND indicator = ? AND status = 'CANDIDATE'", *k)
             rows.append({**{x: j[x] for x in ("mode", "symbol", "indicator", "state", "progress", "error", "last_success")}, "next_due": iso(j["next_due"]) if j["next_due"] else None,
                          "run": last, "winner": brief(v.active(k)), "candidate": wait and brief(wait) | {"blocked": v.blocked(wait)}})
-        return {"engine": __version__, "policy_version": version, "policy": policy, "undecided": {m: undecided(policy, m) for m in cfg["modes"]}, "rows": rows,
+        return {"engine": __version__, "policy_version": version, "policy": policy, "undecided": {m: undecided(policy, m) for m in cfg["modes"]}, "rows": rows, "trials": v.watches(),
                 "prices": v.s.all("SELECT * FROM prices"), "costs": {s: {k: cfg["symbols"][s][k] for k in ("spread", "commission", "swap_per_day")} for s in cfg["enabled"]["symbols"]}}
 
     @app.get("/admin/runs", dependencies=at)
@@ -187,6 +187,13 @@ def create(service: Service | None = None, key: str | None = None) -> FastAPI:
         body = json.loads(r.pop("body"))
         return r | {"study": body, "timeframes": [json.loads(t["body"]) for t in s.all("SELECT body FROM trials WHERE run_id = ?", run)],
                     "versions": s.all("SELECT version, timeframe, status, reason, approver, score, effective_at, created_at FROM winners WHERE mode = ? AND symbol = ? AND indicator = ? ORDER BY id DESC LIMIT 20", r["mode"], r["symbol"], r["indicator"])}
+
+    @app.get("/admin/trials/{watch}", dependencies=at)
+    def one_trial(watch: int):
+        rows = svc().watches(watch)
+        if not rows:
+            raise HTTPException(404, "not found")
+        return rows[0]
 
     def attempt(fn):
         try:

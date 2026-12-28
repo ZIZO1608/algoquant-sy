@@ -341,3 +341,105 @@ def test_admin_api(w, decided, web):
     assert web.post("/admin/winners", json={"version": row["candidate"]["version"], "action": "publish"}).status_code == 409
     assert web.post("/admin/runs", json=dict(zip(("mode", "symbol", "indicator"), K))).status_code == 200
     assert web.post("/admin/runs", json={"mode": "long", "symbol": "EURUSD", "indicator": "RSI"}).status_code == 409
+
+
+# ---------- private trials ----------
+def trial(w, decided):
+    w.s.change_policy(decided, "owner")
+    assert w.study()["status"] == "CANDIDATE"
+    v = next(iter(w.winners()))
+    w.s.act(v, "try", "owner")
+    return v
+
+
+def walk_on(w, a, n):
+    for i in range(a, a + n):
+        w.at(int(w.rows[i, 0]) + 2 * MIN_MS)
+        w.refresh()
+        w.s.signals()
+
+
+def test_trial_is_followed_and_never_public(w, decided, web):
+    v = trial(w, decided)
+    assert w.winners() == {v: "CANDIDATE"}, "it still waits for a decision"
+    walk_on(w, 5601, 400)
+    t = web.get("/admin/overview").json()["trials"][0]
+    assert t["version"] == v and t["finished"] > 0 and t["ended_at"] is None
+    rows = web.get(f"/admin/trials/{t['id']}").json()["rows"]
+    done = [r["net_r"] for r in rows if r["status"]]
+    assert len(done) == t["finished"] and t["total_r"] == pytest.approx(sum(done), abs=1e-3)
+    assert sum(r["status"] is None for r in rows) <= 1, "one open plan at a time"
+    # visitors: nothing, on every endpoint
+    assert ask(web, "/v1/winners")["winner"] is None
+    latest = ask(web, "/v1/signals/latest")
+    assert latest["signal"] is None and latest["previous"] is None
+    assert web.get("/v1/series", params={"winner_version": v}).status_code == 404
+    assert web.get("/v1/signals/evt-000001").status_code == 404
+    assert w.s.s.one("SELECT count(*) AS n FROM signals")["n"] == 0
+
+
+def test_trial_gives_the_signals_a_published_model_would(w, decided):
+    v = trial(w, decided)
+    w.s.act(v, "publish", "owner")
+    walk_on(w, 5601, 300)
+    cols = "side, bar_close, entry_time, entry_ref, sl, tp, expiry"
+    a, b = w.s.s.all(f"SELECT {cols} FROM signals ORDER BY id"), w.s.s.all(f"SELECT {cols} FROM watch_signals ORDER BY id")
+    assert a and a == b
+    out = lambda sql: [r["net_r"] for r in w.s.s.all(sql)]
+    assert out("SELECT net_r FROM outcomes ORDER BY signal_id") == out("SELECT net_r FROM watch_signals WHERE status IS NOT NULL ORDER BY id")
+
+
+def test_trial_results_cannot_be_rewritten(w, decided):
+    trial(w, decided)
+    walk_on(w, 5601, 400)
+    for change in ("net_r = 5", "sl = sl + 1", "status = NULL"):
+        with pytest.raises(sqlite3.IntegrityError):
+            w.s.s.run(f"UPDATE watch_signals SET {change} WHERE status IS NOT NULL")
+
+
+def test_trial_goes_on_when_the_checks_fail_and_takes_new_numbers(w, decided):
+    v = trial(w, decided)
+    before = w.s.watches()[0]
+    r = {"status": "OK", "failed": ["MIN_EVENTS"], "test": {"expectancy_r": 0.1}, "live": {"entry": {"period": 5, "lower": 20, "upper": 80}, "exit": json.loads(w.s.s.one("SELECT exit FROM watches")["exit"])}}
+    w.s.renew_watch(K, {before["timeframe"]: r})
+    now = w.s.s.one("SELECT * FROM watches")
+    assert json.loads(now["entry"])["period"] == 5 and now["note"] == "MIN_EVENTS" and not now["paused"] and not now["ended_at"]
+    w.s.renew_watch(K, {})
+    assert w.s.watches()[0]["paused"] == 1
+    walk_on(w, 5601, 200)
+    assert w.s.watches()[0]["signals"] == 0, "nothing without a setting to use"
+    w.s.renew_watch(K, {before["timeframe"]: r | {"failed": []}})
+    assert w.s.watches()[0]["paused"] == 0 and w.s.watches()[0]["note"] == ""
+    # a newer study replaces the candidate, the trial stays
+    w.s.act(v, "reject", "owner")
+    assert w.s.watches()[0]["ended_at"] is None
+
+
+def test_trial_start_and_stop(w, decided, web):
+    v = trial(w, decided)
+    with pytest.raises(Refused, match="already running"):
+        w.s.act(v, "try", "owner")
+    i = 5601
+    while not w.s.s.one("SELECT 1 FROM watch_signals WHERE status IS NULL"):
+        walk_on(w, i, 1)
+        i += 1
+    n = w.s.watches()[0]["signals"]
+    assert web.post("/admin/winners", json={"version": v, "action": "stop_try"}).status_code == 200
+    assert web.post("/admin/winners", json={"version": v, "action": "stop_try"}).status_code == 409
+    walk_on(w, i, 80)
+    t = w.s.watches()[0]
+    assert t["ended_at"] and t["signals"] == n == t["finished"], "the open one is followed to its end, and no new ones come"
+    w.s.act(v, "try", "owner")
+    assert [bool(x["ended_at"]) for x in w.s.watches()] == [False, True]
+    assert web.get("/admin/trials/999").status_code == 404
+
+
+def test_a_database_from_before_trials_opens_and_keeps_its_data(w, decided):
+    w.s.change_policy(decided, "owner")
+    w.study()
+    v = next(iter(w.winners()))
+    for sql in ("DROP TABLE watch_signals", "DROP TABLE watches"):
+        w.s.s.run(sql)
+    again = Service(Store(str(w.s.s.dir), w.cfg["policy"]), w.cfg, fetch=w.fetch, now=lambda: w.now)
+    again.act(v, "try", "owner")
+    assert again.watches()[0]["version"] == v and again.s.policy()[0] == 2
