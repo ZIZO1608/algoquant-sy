@@ -43,7 +43,8 @@ const LABELS: Record<string, string> = {
   "account.block": "Blocked an account",
   "account.unblock": "Unblocked an account",
   "account.reset_link": "Made a new-password link",
-  "admin.set": "Set a site admin's password",
+  "admin.set": "Changed a site admin's sign-in",
+  "admin.username": "Changed the owner's username",
   "admin.remove": "Removed a site admin",
 };
 
