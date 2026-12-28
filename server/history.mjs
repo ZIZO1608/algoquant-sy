@@ -141,5 +141,11 @@ export async function barsOf(inst, tf, { px = sourceOf(inst.id), span } = {}) {
   return b;
 }
 
+/**
+ * Rows [t, o, h, l, c] as they are stored, the bar that is still forming included, for the research engine (server/research.mjs).
+ * null while the market's history isn't complete.
+ */
+export const rawBars = (symbol, tf, from = 0) => (SPAN[tf] && complete(symbol) ? open().read.all(symbol, tf, from).map((r) => [r.t, r.o, r.h, r.l, r.c]) : null);
+
 /** For the admin: where each market's tests come from. */
 export const historyStatus = (symbol) => ({ source: sourceOf(symbol), complete: complete(symbol) });

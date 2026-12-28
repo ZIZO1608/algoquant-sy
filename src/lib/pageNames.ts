@@ -17,6 +17,7 @@ const NAMES: Record<string, Record<string, L>> = {
     "/markets": l("Live Markets", "الأسواق المباشرة"),
     "/indicators": l("Indicator Lab", "مختبر المؤشرات"),
     "/regimes": l("Market States", "حالات السوق"),
+    "/research": l("Tested Models", "النماذج المدروسة"),
     "/bots": l("Bot Vault", "كل البوتات"),
     "/submit": l("Your Bot", "البوت تبعك"),
     "/connect": l("MetaTrader 5", "MetaTrader 5"),

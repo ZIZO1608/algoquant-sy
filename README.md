@@ -97,6 +97,13 @@ Switched on and off under **Settings → Trading site sections**.
 - **Orbex live prices** (`server/orbex.mjs`, `mt5/AlgoQuantFeed.mq5`): off until `MT5_FEED_KEY` is set. An Expert Advisor in our own MetaTrader (a read-only login, in its own container on the VPS) sends gold, silver, forex, oil, index and crypto prices every second, the chart history of each market (M1 to D1) and MetaTrader's economic calendar. The Markets page draws its chart, currency heatmap and calendar from it (`server/chart.mjs`); nothing is loaded from TradingView. It also uploads years of history once, into `DATA_DIR/prices.db` (`server/history.mjs`, not in the backups: it is uploaded again when missing). The indicator tests, "Best numbers" and the opportunities use it, and Yahoo Finance for a market Orbex isn't sending. An opportunity remembers its price source and is judged only on that one. It only reads prices. If it stops, the board goes back to gold-api and Yahoo within about 20 seconds.
 - **Accept on MetaTrader 5** (`server/mt5.mjs`, `mt5/AlgoQuantConnector.mq5`): **off by default**. The visitor runs our Expert Advisor in their own MetaTrader with a link key; no trading password ever reaches the site. Before switching it on: compile the file in MetaEditor, test it on a demo account, host the `.ex5` and paste its link in Settings.
 
+### Research engine
+
+`research/` is a separate Python service that studies indicators on Orbex prices and offers at most one approved model per
+section, market and indicator. Setup, limits and commands: `research/README.md`. Approvals are in Admin > Research. The
+visitors' page, `/research`, is off until you switch on Settings > Tested models. It is kept out of search engines
+for now (`PRIVATE` in `src/seo/titles.ts`).
+
 ## Notifications
 
 Built on standard Web Push, so no app store and no extra service.

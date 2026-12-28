@@ -17,7 +17,7 @@ test("a path nobody listed is the owner's only", () => {
 });
 
 test("each site's admin gets their own pages and not the other's", () => {
-  for (const p of ["bots", "bots/3", "bots/3/files", "submissions", "opportunities/refresh", "accounts", "access/codes"]) {
+  for (const p of ["bots", "bots/3", "bots/3/files", "submissions", "opportunities/refresh", "accounts", "access/codes", "research/overview"]) {
     assert.equal(mayOpen("trading", at(p)), true, p);
     assert.equal(mayOpen("ai", at(p)), false, p);
   }

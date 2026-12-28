@@ -37,6 +37,7 @@ import {
 } from "./admins.mjs";
 import { addBotFileAdminRoutes, addBotFileRoutes, beforeBotDelete, botExtras, isFree } from "./botfiles.mjs";
 import { addOptimizeRoutes } from "./optimize.mjs";
+import { addResearchAdminRoutes, addResearchRoutes } from "./research.mjs";
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
 import { addCatalogAdminRoutes, publicIndicators } from "./catalog.mjs";
 import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion, TRADING_LIMIT_TEXT } from "./ai.mjs";
@@ -237,6 +238,7 @@ addSubmissionRoutes(app, { limited, ipOf, clean });
 addMt5Routes(app, { limited, ipOf, clean });
 // "Find the best numbers", accounts, and the bots people get with one
 addOptimizeRoutes(app, { limited, ipOf });
+addResearchRoutes(app, { limited, ipOf });
 addAccountRoutes(app, { limited, ipOf, clean });
 addBotFileRoutes(app, { limited, ipOf });
 
@@ -272,7 +274,7 @@ function publicConfig() {
     prices,
     services,
     indicators: publicIndicators(),
-    features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1" },
+    features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1", quant: s.feature_quant === "1" },
     legal: { entity: s.legal_entity || "", law: s.legal_law || "", version: TERMS_VERSION },
   };
 }
@@ -719,6 +721,7 @@ addSignalAdminRoutes(admin, { audit, clean });
 addBriefAdminRoutes(admin, { audit, clean });
 addAccessAdminRoutes(admin, { audit, clean });
 addMt5AdminRoutes(admin);
+addResearchAdminRoutes(admin, { audit });
 addCatalogAdminRoutes(admin, { audit, clean, isHttpsUrl, isSitePath });
 addSubmissionAdminRoutes(admin, {
   audit,
@@ -786,7 +789,7 @@ const SETTING_KEYS = [
   "google_site_verification", "bing_site_verification",
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
   "ai_daily_cap", "ai_questions_per_bot", "ai_questions_algo", "ai_questions_scope",
-  "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "mt5_download_url",
+  "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "feature_quant", "mt5_download_url",
   "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission", "feature_trial", "trial_days", "licence_brokers",
 ];
 admin.get("/settings", (c) => {

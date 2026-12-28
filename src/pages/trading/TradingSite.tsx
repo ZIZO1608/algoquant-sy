@@ -39,6 +39,7 @@ const PAGES = {
   "/academy": () => import("./Academy"),
   "/regimes": () => import("./Regimes"),
   "/account": () => import("./Account"),
+  "/research": () => import("./Research"),
 };
 const preload = (path: string) => void (PAGES as Record<string, (() => Promise<unknown>) | undefined>)[path]?.().catch(() => undefined); // the page itself reports a failed load
 
@@ -52,9 +53,10 @@ const PortalPage = lazy(() => import("./Portal"));
 const LegalPage = lazy(() => import("./Legal"));
 const AcademyPage = lazy(PAGES["/academy"]);
 const RegimesPage = lazy(PAGES["/regimes"]);
+const ResearchPage = lazy(PAGES["/research"]);
 
 /** The menu, without the sections the admin has switched off. */
-function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean }): NavItem[] {
+function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean; quant: boolean }): NavItem[] {
   return [
     // the opportunities and the market view share one page; a longer English name pushes the header past its edge
     ...(f.opportunities || f.insights ? [{ to: "/opportunities", label: f.opportunities && f.insights ? l("Opportunities", "الفرص والسوق") : f.opportunities ? l("Opportunities", "الفرص") : l("Market view", "فهم السوق") }] : []),
@@ -65,6 +67,7 @@ function navItems(f: { opportunities: boolean; insights: boolean; submissions: b
         { to: "/markets", label: l("Live markets", "الأسواق المباشرة"), desc: l("Charts, heatmap and calendar", "شارتات، خريطة العملات والتقويم") },
         { to: "/indicators", label: l("Indicator Lab", "مختبر المؤشرات"), desc: l("The best tested settings", "أفضل الإعدادات المختبرة") },
         { to: "/regimes", label: l("Market states", "حالات السوق"), desc: l("Trend, range or volatility, and what works in each", "اتجاه، نطاق أو تقلّب، وشو بينفع بكل حالة") },
+        ...(f.quant ? [{ to: "/research", label: l("Tested models", "النماذج المدروسة"), desc: l("The one timeframe that passed every check", "الفريم الوحيد اللي نجح بكل الفحوصات") }] : []),
       ],
     },
     {
@@ -661,6 +664,7 @@ export default function TradingSite() {
         <Route path="/indicators" element={<IndicatorsPage />} />
         <Route path="/academy" element={<AcademyPage />} />
         <Route path="/regimes" element={<RegimesPage />} />
+        <Route path="/research" element={features.quant ? <ResearchPage /> : closed} />
         <Route path="/markets" element={<Markets />} />
         <Route path="/bots" element={<Bots />} />
         <Route path="/orbex" element={<OrbexPage />} />

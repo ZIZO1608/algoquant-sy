@@ -117,6 +117,12 @@ export function Settings() {
               label="Accept opportunities on MetaTrader 5"
               hint="Visitors link their account and an accepted opportunity opens a real order. Switch it on only after testing the connector on a demo account."
             />
+            <Toggle
+              checked={s.feature_quant === "1"}
+              onChange={(v) => setS({ ...s, feature_quant: v ? "1" : "0" })}
+              label="Tested models"
+              hint="The research engine's page for visitors. It only shows models that were approved in Research."
+            />
             <Field label="Connector download link" hint="The compiled AlgoQuantConnector.ex5. Starts with https://">
               <input className="input" dir="ltr" value={s.mt5_download_url} onChange={set("mt5_download_url")} placeholder="https://…" />
             </Field>

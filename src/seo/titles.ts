@@ -26,12 +26,13 @@ export const TITLES: Record<"ai" | "trading", Record<string, L>> = {
   },
 };
 
-/** Pages that belong to one visitor. They work, but stay out of search engines, the sitemap and the page list. */
+/** Pages that belong to one visitor, or aren't launched yet. They work, but stay out of search engines, the sitemap and the page list. */
 const PRIVATE: Record<string, L> = {
   "/account": l("My account · AlgoQuant", "حسابي · AlgoQuant"),
   "/account/reset": l("New password · AlgoQuant", "كلمة مرور جديدة · AlgoQuant"),
   "/my": l("My desk · AlgoQuant", "مساحتي · AlgoQuant"),
   "/connect": l("Connect MetaTrader 5 · AlgoQuant", "اربط MetaTrader 5 · AlgoQuant"),
+  "/research": l("Tested models · AlgoQuant", "النماذج المدروسة · AlgoQuant"),
   "/submit/t": l("My bot · AlgoQuant", "البوت تبعي · AlgoQuant"),
 };
 export const privateTitle = (path: string): L | null => PRIVATE[path.startsWith("/submit/t/") ? "/submit/t" : path.length > 1 ? path.replace(/\/+$/, "") : path] ?? null;

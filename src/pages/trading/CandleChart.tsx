@@ -4,7 +4,7 @@ import { candlePct, DIMMED, enterDelay, fmtPct } from "../../lib/chartMotion";
 import { l, useI18n } from "../../lib/i18n";
 import { LOAD_FAILED, Loading, fmtPx, useApi } from "./bits";
 
-type Bar = [number, number, number, number, number];
+export type Bar = [number, number, number, number, number];
 type Levels = { entry: number; stop: number; target: number };
 type Props = { id: string; tf: Tf; levels?: Levels | null };
 
@@ -21,8 +21,14 @@ export function CandleChart(props: Props) {
 }
 
 function Chart({ id, tf, levels }: Props) {
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const { data, failed } = useApi<{ candles: Bar[] }>(`/api/board/candles/${id}?tf=${tf}`, 300_000);
+  return <Candles rows={data?.candles.slice(-48) ?? null} failed={failed} name={tf} label={`${tf} · ${t(TF_LABEL[tf])} · UTC`} levels={levels} />;
+}
+
+/** The drawing itself. `rows` is null while they load. */
+export function Candles({ rows: loaded, failed, name, label, levels }: { rows: Bar[] | null; failed: boolean; name: string; label: string; levels?: Levels | null }) {
+  const { t, dir } = useI18n();
   const [hover, setHover] = useState<number | null>(null);
   // drawn 1:1 in pixels, so the prices stay readable on a phone
   const [W, setW] = useState(0);
@@ -33,8 +39,8 @@ function Chart({ id, tf, levels }: Props) {
     return () => size.disconnect();
   }, []);
 
-  const rows = data?.candles.slice(-48) ?? [];
-  const note = !data
+  const rows = loaded ?? [];
+  const note = !loaded
     ? failed ? t(LOAD_FAILED) : null
     : rows.length < 5 ? t(l("No chart yet: the prices load with the next update.", "ما في شارت لسا: الأسعار بتنزل مع التحديث الجاي.")) : null;
 
@@ -56,7 +62,7 @@ function Chart({ id, tf, levels }: Props) {
     return (
       <>
         <svg
-          width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block cursor-crosshair touch-pan-y" role="img" aria-label={t(l(`${tf} candles`, `شموع ${tf}`))}
+          width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block cursor-crosshair touch-pan-y" role="img" aria-label={t(l(`${name} candles`, `شموع ${name}`))}
           onPointerDown={pick} onPointerMove={pick}
           // a tapped candle stays picked after the finger lifts
           onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
@@ -117,9 +123,9 @@ function Chart({ id, tf, levels }: Props) {
 
   return (
     <div dir="ltr">
-      <p className="mb-1 min-h-[20px] text-[11px] text-mute">{tf} · {t(TF_LABEL[tf])} · UTC</p>
+      <p className="mb-1 min-h-[20px] text-[11px] text-mute">{label}</p>
       <div ref={box} className="relative" style={{ height: H }}>
-        {note ? <p dir="auto" className="grid h-full place-items-center text-center text-sm text-mute">{note}</p> : !data ? <div className="grid h-full place-items-center"><Loading /></div> : W > AXIS && draw()}
+        {note ? <p dir="auto" className="grid h-full place-items-center text-center text-sm text-mute">{note}</p> : !loaded ? <div className="grid h-full place-items-center"><Loading /></div> : W > AXIS && draw()}
       </div>
     </div>
   );

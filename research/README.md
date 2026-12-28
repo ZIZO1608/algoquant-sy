@@ -1,0 +1,62 @@
+# AlgoQuant Research Engine
+
+Studies indicators on past prices and gives the trading site at most one approved timeframe per section, market and
+indicator. It never opens trades. Built from the AQRE v3.0 handbook.
+
+## How it works
+
+1. The worker pulls Orbex candles from the site every 20 seconds (`GET /api/engine/bars/...`) and keeps them in `DATA_DIR`.
+2. When enough new candles have closed (K), it studies the choice again. For each timeframe it tests every entry and exit,
+   using only past prices, and picks the lookback window (W) and K on the first 60% of the history.
+3. Timeframes are compared on the next 20%: first the gates, then a 0-100 score on fixed scales.
+4. The best one that passed faces the last 20%. If it lost money there, there is no winner.
+5. The admin approves it in Admin > Research. Visitors then see it at `/research` on the trading site.
+
+An approval covers a timeframe and its schedule. New numbers for the same timeframe go live by themselves while they pass
+every check. If they stop passing, the model is taken off the site. A different timeframe always waits for approval,
+unless Publishing is set to "By itself".
+
+## Setting it up on Coolify
+
+1. Add a second application from this repository with the base directory `/research` and the Dockerfile build.
+2. Give it a persistent volume on `/data`. It needs no public domain.
+3. Set the variables. `AQRE_KEY` is one random value of at least 24 characters, the same on both sides.
+
+| Where | Variable | Value |
+| --- | --- | --- |
+| engine | `AQRE_KEY` | the shared key |
+| engine | `AQRE_SITE_URL` | address of the site, e.g. `https://trading.algoquant-sy.com` |
+| engine | `AQRE_THREADS` | optional: processor cores to use (default: half) |
+| site | `AQRE_KEY` | the same key |
+| site | `AQRE_URL` | internal address of the engine, e.g. `http://<container name>:8000` |
+
+4. Fill in Admin > Research > Owner decisions. Nothing can be published while one is empty.
+5. When a model is approved, switch the page on in Admin > Settings > Tested models.
+
+## Running it here
+
+```sh
+py -3.13 -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pytest -q
+.venv/Scripts/python -m aqre            # lists the commands
+```
+
+`AQRE_PROVIDER=yahoo` studies Yahoo's prices, to try things without Orbex. Those results can't be published.
+
+## What it can't do yet
+
+- M1, M2, M3, M4, M6 and M12 are skipped: they need 1-minute history, and the site only stores 5-minute candles.
+- Without Bid/Ask ticks, a candle that touches both levels counts as a stop. Ticks can be loaded with `aqre import`.
+- W1 and MN1 are off until they have an approved time limit (handbook 4.4).
+- Only RSI on gold is switched on (phase 1 of the handbook). More go in `enabled` in `config/default.yaml`.
+- The cost of holding overnight is 0 in the config, meaning not known. Check `symbols` before approving the costs.
+
+## Choices that differ from the handbook
+
+- SQLite and price files instead of PostgreSQL, Parquet and Celery: one worker on one server doesn't need more.
+- `grid_profile: starter` covers the handbook's ranges in bigger steps. `handbook` uses its exact steps; run
+  `python -m aqre benchmark` first to see how long that takes.
+- Percentile exits measure moves after every candle, not only after signals, so there are always enough cases.
+- A price that jumps past the target is counted at the target, not better.
+- Admin routes are under the site's `/api/admin/research`, behind its sign-in, not `/api/v1/admin`.

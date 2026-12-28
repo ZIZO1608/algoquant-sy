@@ -1,0 +1,389 @@
+"""The worker: keeps prices current, issues and follows the signals of published winners, and studies what is due.
+
+Nothing here opens a trade. A signal is a reference: "the published model would have entered at this price".
+"""
+
+import json
+import math
+import os
+import sys
+import time
+import traceback
+from datetime import datetime, timezone
+
+import httpx
+import numpy as np
+
+from .bars import DAY, HOUR, Path, _shifts, build, clean
+from .config import MIN_MS, TF_MIN, clean_policy, undecided
+from .exits import Exit
+from .indicators import REGISTRY
+from .kernels import CENSORED, REASONS, excursion, fill_price, levels, net_r, walk
+from .store import Store, iso, path_with_open, split_forming
+from .study import Market, study
+
+ATTEMPTS = 3
+OVERLAP = 3 * DAY  # asked for again each time, to notice candles the broker corrected
+LATE = 10 * MIN_MS
+PAUSE = 20  # seconds between two looks at the prices
+CRYPTO = ("BTCUSD", "ETHUSD")
+PUBLIC_METRICS = ("n", "expectancy_r", "profit_factor", "win_rate", "max_drawdown_pct", "first_barrier", "avg_minutes")
+STATUS = {"TP_FIRST": "TARGET_REACHED", "SL_FIRST": "STOP_REACHED", "TIME_FIRST": "EXPIRED"}
+
+
+def ms() -> int:
+    return int(time.time() * 1000)
+
+
+def key_of(row) -> tuple:
+    return row["mode"], row["symbol"], row["indicator"]
+
+
+class Refused(Exception):
+    """An action the rules don't allow; the message is shown to the admin."""
+
+
+class Service:
+    def __init__(self, store: Store, cfg: dict, fetch=None, now=ms):
+        self.s, self.cfg, self.now = store, cfg, now
+        self.provider = os.environ.get("AQRE_PROVIDER", "orbex")
+        self.fetch = fetch or self._from_site
+        self.looked = -math.inf
+
+    # ---------- prices ----------
+    def _from_site(self, symbol, base, since):
+        url = os.environ["AQRE_SITE_URL"].rstrip("/")
+        r = httpx.get(f"{url}/api/engine/bars/{symbol}", params={"base": base, "from": since, "provider": self.provider},
+                      headers={"X-AQRE-Key": os.environ["AQRE_KEY"]}, timeout=60)
+        r.raise_for_status()
+        return r.json()["rows"]
+
+    def refresh(self, symbol, base):
+        rows = self.s.rows(self.provider, symbol, base)
+        since = int(rows[-1, 0]) - OVERLAP if len(rows) else 0
+        note = ""
+        try:
+            got = [[*r[:5], r[5] if len(r) > 5 else math.nan] for r in self.fetch(symbol, base, since)]
+            if fixed := self.s.add_rows(self.provider, symbol, base, got):
+                self.s.audit("engine", "prices_corrected", {"symbol": symbol, "base": base, "candles": fixed})
+        except Exception as e:  # the last good prices stay; the page shows them as old
+            note = f"{type(e).__name__}: {str(e)[:150]}"
+        rows = self.s.rows(self.provider, symbol, base)
+        last = int(rows[-1, 0]) if len(rows) else 0
+        self.s.run("INSERT OR REPLACE INTO prices VALUES (?, ?, ?, ?, ?, ?, ?)", symbol, base, self.provider, last, int(self.is_stale(symbol, base, last)), note, iso(self.now()))
+
+    def is_stale(self, symbol, base, last) -> bool:
+        """No new candle for a while, although the market is open. Holidays look the same, and pausing then is right too."""
+        now = self.now()
+        step = TF_MIN[base] * MIN_MS
+        if now - last < step + max(30 * MIN_MS, step):
+            return False
+        at = np.array([now - step - 30 * MIN_MS, now], dtype=np.int64)
+        local = at + _shifts(at)
+        open_ = ((local // DAY + 3) % 7 < 5) & ((local // HOUR) % 24 != 0)
+        return bool(symbol in CRYPTO or open_.all())
+
+    def path(self, symbol, mode, live=False):
+        """(prices for a study, quality). `live` adds the opening price of the candle that just started."""
+        base = self.cfg["modes"][mode]["base"]
+        spec = self.cfg["symbols"][symbol]
+        step = TF_MIN[base] * MIN_MS
+        rows, ticks = self.s.rows(self.provider, symbol, base), self.s.rows(self.provider, symbol, "quotes")
+        # imported ticks are better for a study, but only while they are recent; a signal always needs the newest prices
+        if len(ticks) and (not len(rows) or ticks[-1, 0] >= rows[-1, 0] - (0 if live else 2 * DAY)):
+            rows, step = ticks, 0
+        rows, forming = split_forming(rows, step, self.now())
+        if len(rows):
+            rows = rows[rows[:, 0] >= rows[-1, 0] - self.cfg["history_days"][base] * DAY]
+        sp = np.where(np.isfinite(rows[:, 5]), rows[:, 5], rows[:, 1] * spec["spread"])
+        p, q = clean(rows[:, :5], sp, step, self.provider)
+        return (path_with_open(p, forming) if live else p), q
+
+    # ---------- studies ----------
+    def ensure_jobs(self):
+        e = self.cfg["enabled"]
+        for mode in self.cfg["modes"]:
+            for symbol in e["symbols"]:
+                for ind in e["indicators"]:
+                    if REGISTRY[ind].signal:
+                        self.s.run("INSERT OR IGNORE INTO jobs (mode, symbol, indicator) VALUES (?, ?, ?)", mode, symbol, ind)
+
+    def recover(self):
+        """A study that was running when the worker stopped starts again from the beginning. Half a study is never kept."""
+        self.s.run("UPDATE runs SET status = 'FAILED', finished_at = ? WHERE status = 'RUNNING'", iso())
+        self.s.run("UPDATE jobs SET state = CASE WHEN attempts >= ? THEN 'failed' ELSE 'queued' END, error = 'the worker stopped during the study' WHERE state = 'running'", ATTEMPTS)
+
+    def is_enabled(self, j):
+        e = self.cfg["enabled"]
+        return j["symbol"] in e["symbols"] and j["indicator"] in e["indicators"]
+
+    def due_job(self):
+        jobs = [j for j in self.s.all("SELECT * FROM jobs WHERE state IN ('queued', 'idle') ORDER BY forced DESC, last_cutoff IS NOT NULL, last_cutoff") if self.is_enabled(j)]
+        ready = {(r["symbol"], r["base"]) for r in self.s.all("SELECT symbol, base FROM prices WHERE last > 0")}
+        for j in jobs:
+            if (j["symbol"], self.cfg["modes"][j["mode"]]["base"]) not in ready:
+                continue  # no prices yet: that is waiting, not a failed study
+            if j["state"] == "queued" or self.is_due(j):
+                return j
+        return None
+
+    def is_due(self, j) -> bool:
+        """K real candle closes since the last study, on any timeframe. A closed market makes no candles, so it counts none."""
+        due = json.loads(j["due"])
+        if not due:
+            return False
+        p, _ = self.path(j["symbol"], j["mode"])
+        return any(int((build(p, tf).close_t > j["last_cutoff"]).sum()) >= k for tf, k in due.items())
+
+    def request(self, mode, symbol, indicator, actor="admin"):
+        if (mode, symbol, indicator) not in [key_of(j) for j in self.s.all("SELECT * FROM jobs") if self.is_enabled(j)]:
+            raise Refused("This combination is not switched on in the engine's configuration.")
+        n = self.s.run("UPDATE jobs SET state = 'queued', forced = 1, attempts = 0, error = '' WHERE mode = ? AND symbol = ? AND indicator = ? AND state <> 'running'", mode, symbol, indicator).rowcount
+        if not n:
+            raise Refused("This study is already running.")
+        self.s.audit(actor, "study_requested", f"{mode}/{symbol}/{indicator}")
+
+    def run_job(self, j) -> dict | None:
+        k = key_of(j)
+        where = "WHERE mode = ? AND symbol = ? AND indicator = ?"
+        if not self.s.run(f"UPDATE jobs SET state = 'running', attempts = attempts + 1, progress = '' {where} AND state IN ('queued', 'idle')", *k).rowcount:
+            return None  # someone else took it
+        version, policy = self.s.policy()
+        run = self.s.run("INSERT INTO runs (mode, symbol, indicator, status, policy_version, started_at) VALUES (?, ?, ?, 'RUNNING', ?, ?)", *k, version, iso(self.now())).lastrowid
+        try:
+            path, quality = self.path(k[1], k[0])
+
+            def progress(a, b):
+                self.s.run(f"UPDATE jobs SET progress = ? {where}", f"{a}/{b}", *k)
+                self.keep_up()
+
+            res = study(path, quality, k[1], k[0], k[2], self.cfg, policy, progress)
+            self.finish(k, run, version, policy, res)
+        except Exception as e:
+            traceback.print_exc()
+            error = f"{type(e).__name__}: {str(e)[:300]}"
+            self.s.run("UPDATE runs SET status = 'FAILED', finished_at = ?, body = ? WHERE id = ?", iso(), json.dumps({"error": error}), run)
+            self.s.run(f"UPDATE jobs SET state = CASE WHEN attempts >= ? THEN 'failed' ELSE 'queued' END, error = ? {where}", ATTEMPTS, error, *k)
+            return None
+        # the exact prices behind anything that was or may be published: `python -m aqre reproduce RUN`
+        if self.s.one("SELECT 1 FROM winners WHERE run_id = ?", run):
+            self.s.save_snapshot(run, path)
+        self.s.prune_snapshots()
+        return {"run": run, **res}
+
+    def finish(self, k, run, version, policy, res):
+        """Store a study and act on it, all or nothing."""
+        tfs = res.pop("timeframes")
+        due = {}
+        for r in tfs:
+            if r["status"] in ("OK", "NO_POLICY"):
+                v = self.cfg["validation"]["intervals_bars"]
+                due[r["timeframe"]] = r.get("interval_bars") or max(v.get(r["timeframe"], v["default"]))
+        due = due or {self.cfg["modes"][k[0]]["base"]: 48}  # nothing could be studied: look again when there is more data
+        with self.s:
+            self.s.run("UPDATE runs SET status = ?, provider = ?, snapshot = ?, cutoff = ?, code = ?, config = ?, body = ?, finished_at = ? WHERE id = ?",
+                       res["status"], res["provider"], res["snapshot"], res["cutoff"], res["code"], res["config"], json.dumps(res), iso(), run)
+            for r in tfs:
+                self.s.run("INSERT INTO trials VALUES (?, ?, ?, ?, ?, ?, ?)", run, r["timeframe"], r["status"], r.get("score"), int(r["status"] == "OK" and not r["failed"]),
+                           json.dumps(r.get("failed") or ([r["reason"]] if r.get("reason") else [])), json.dumps(r))
+            self.s.run("UPDATE jobs SET state = 'idle', forced = 0, attempts = 0, error = '', last_cutoff = ?, last_success = ?, due = ?, next_due = ? WHERE mode = ? AND symbol = ? AND indicator = ?",
+                       res["cutoff"], iso(self.now()), json.dumps(due), min((res["cutoff"] + n * TF_MIN[tf] * MIN_MS for tf, n in due.items()), default=None), *k)
+            if res["status"] != "INCOMPLETE":
+                self.decide(k, run, version, policy, res, {r["timeframe"]: r for r in tfs})
+
+    # ---------- champion and challenger ----------
+    def decide(self, k, run, version, policy, res, by_tf):
+        """What a finished study does to the published winner. An approval covers the timeframe and the way it renews
+        itself, because that is what was validated: new numbers for the same timeframe go live by themselves while they
+        pass every check. Another timeframe is a candidate, and waits for an approval unless publish_mode is auto."""
+        now = self.active(k)
+        if now:
+            mine = by_tf.get(now["timeframe"])
+            ok = mine and mine["status"] == "OK" and not mine["failed"] and (mine["test"].get("expectancy_r") or 0) > 0
+            if not ok:
+                why = ", ".join((mine or {}).get("failed") or [(mine or {}).get("reason") or "FINAL_TEST_NOT_POSITIVE"])
+                self.set_status(now, "SUSPENDED", "engine", f"study {run}: {why}")
+                now = None
+            else:
+                same = (json.loads(now["entry"]), json.loads(now["exit"])) == (mine["live"]["entry"], mine["live"]["exit"])
+                if self.blocked(now):
+                    self.set_status(now, "SUSPENDED", "engine", self.blocked(now))
+                    now = None
+                elif not same or mine["window_days"] != now["window_days"] or mine["interval_bars"] != now["interval_bars"]:
+                    self.publish(self.save(k, run, version, res, mine, "CANDIDATE"), "engine", "renewed by the approved schedule")
+                    now = self.active(k)
+        self.s.run("UPDATE winners SET status = 'REJECTED', reason = 'replaced by a newer study' WHERE mode = ? AND symbol = ? AND indicator = ? AND status = 'CANDIDATE'", *k)
+        if res["status"] != "CANDIDATE":
+            return
+        top = by_tf[res["winner"]]
+        if now and (now["timeframe"] == top["timeframe"] or top["score"] < by_tf[now["timeframe"]]["score"] + policy["switch_margin"]):
+            return
+        w = self.save(k, run, version, res, top, "CANDIDATE")
+        if policy["publish_mode"] == "auto" and not self.blocked(w):
+            self.publish(w, "engine", "passed every check (automatic)")
+
+    def save(self, k, run, version, res, r, status) -> dict:
+        self.s.run("UPDATE winners SET status = 'REJECTED', reason = 'replaced by a newer study' WHERE mode = ? AND symbol = ? AND indicator = ? AND status = 'CANDIDATE'", *k)
+        n = self.s.one("SELECT count(*) AS n FROM winners WHERE mode = ? AND symbol = ? AND indicator = ?", *k)["n"] + 1
+        name = f"{k[2]}-{k[1]}-{k[0][0]}-{n:04d}".lower()
+        metrics = {p: r[p] for p in ("validation", "test", "predictive", "events", "folds", "cost_stress", "neighbours")}
+        i = self.s.run("""INSERT INTO winners (version, mode, symbol, indicator, run_id, provider, timeframe, entry, exit, window_days, interval_bars, score, metrics, policy_version, status, created_at)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", name, *k, run, res["provider"], r["timeframe"], json.dumps(r["live"]["entry"]), json.dumps(r["live"]["exit"]),
+                       r["window_days"], r["interval_bars"], r["score"], json.dumps(metrics), version, status, iso(self.now())).lastrowid
+        return self.s.one("SELECT * FROM winners WHERE id = ?", i)
+
+    def active(self, k):
+        return self.s.one("SELECT * FROM winners WHERE mode = ? AND symbol = ? AND indicator = ? AND status = 'APPROVED'", *k)
+
+    def set_status(self, w, status, actor, reason):
+        self.s.run("UPDATE winners SET status = ?, reason = ? WHERE id = ?", status, reason, w["id"])
+        self.s.audit(actor, status.lower(), {"version": w["version"], "reason": reason})
+
+    def blocked(self, w) -> str:
+        version, policy = self.s.policy()
+        if w["provider"] not in self.cfg["publishable_providers"]:
+            return f"Prices from {w['provider']} may not be published."
+        if open_ := undecided(policy, w["mode"]):
+            return f"Still to be decided by the owner: {', '.join(open_)}."
+        return ""
+
+    def publish(self, w, actor, reason=""):
+        """Swap in one step: the old winner steps down and the new one starts, or nothing changes."""
+        if why := self.blocked(w):
+            raise Refused(why)
+        if old := self.active(key_of(w)):
+            self.set_status(old, "SUPERSEDED", actor, f"replaced by {w['version']}")
+        self.s.run("UPDATE winners SET status = 'APPROVED', approver = ?, reason = ?, effective_at = ? WHERE id = ?", actor, reason, iso(self.now()), w["id"])
+        self.s.audit(actor, "published", {"version": w["version"], "reason": reason})
+
+    def act(self, version, action, actor):
+        """publish / reject a candidate, suspend the winner, or go back to an earlier one."""
+        with self.s:
+            w = self.s.one("SELECT * FROM winners WHERE version = ?", version)
+            allowed = {"publish": ["CANDIDATE"], "reject": ["CANDIDATE"], "suspend": ["APPROVED"], "rollback": ["SUPERSEDED"]}
+            if not w or w["status"] not in allowed.get(action, []):
+                raise Refused("This version can't be changed that way any more. Reload the page.")
+            if action == "publish":
+                if w["policy_version"] != self.s.policy()[0]:
+                    raise Refused("The owner's decisions changed after this study. Study it again first.")
+                self.publish(w, actor, "approved")
+            elif action == "rollback":
+                self.publish(w, actor, "went back to an earlier version")
+            else:
+                self.set_status(w, "REJECTED" if action == "reject" else "SUSPENDED", actor, "by the admin")
+
+    def change_policy(self, change, actor):
+        with self.s:
+            version, old = self.s.policy()
+            new = clean_policy(old, change)
+            if new == old:
+                return version
+            self.s.run("INSERT INTO policies VALUES (?, ?, ?, ?)", version + 1, json.dumps(new), actor, iso(self.now()))
+            self.s.audit(actor, "policy", {"version": version + 1, "before": old, "after": new})
+            # the old candidates were judged by the old rules
+            self.s.run("UPDATE jobs SET state = 'queued', attempts = 0 WHERE state IN ('idle', 'failed')")
+            return version + 1
+
+    # ---------- signals ----------
+    def signals(self):
+        for w in self.s.all("SELECT * FROM winners WHERE status = 'APPROVED'"):
+            base = self.cfg["modes"][w["mode"]]["base"]
+            state = self.s.one("SELECT * FROM prices WHERE symbol = ? AND base = ?", w["symbol"], base)
+            if w["provider"] != self.provider or not state or state["stale"]:
+                continue
+            self.follow(w["symbol"], w["mode"])
+            self.issue(w)
+        for r in self.s.all("SELECT DISTINCT symbol, mode FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL"):
+            self.follow(r["symbol"], r["mode"])
+
+    def issue(self, w):
+        k = key_of(w)
+        if self.s.one("SELECT 1 FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL AND s.mode = ? AND s.symbol = ? AND s.indicator = ?", *k):
+            return  # one open plan at a time, as it was tested
+        p, q = self.path(w["symbol"], w["mode"], live=True)
+        if q.status != "OK":
+            return
+        ind, x = REGISTRY[w["indicator"]], Exit.of(json.loads(w["exit"]))
+        bars = build(p.until(self.now()), w["timeframe"])  # the candle still forming gives an entry price, never a signal
+        if not len(bars):
+            return
+        i = len(bars) - 1
+        close = int(bars.close_t[i])
+        effective = int(datetime.fromisoformat(w["effective_at"]).timestamp() * 1000)
+        if close < effective:
+            return
+        params = tuple(json.loads(w["entry"])[n] for n in ind.params)
+        side = int(ind.signal(bars, params, ind.lines(bars, params, {}))[i])
+        if not side:
+            return
+        m = Market(p, bars, self.cfg["symbols"][w["symbol"]], self.cfg["execution"], [x.horizon_min])
+        row = int(m.entry_k[i])
+        if row < 0:
+            return  # no price after the candle yet: asked again at the next round
+        entry_t = int(p.t[row])
+        # after a break in the feed the price of that moment is gone: such a signal is not published late
+        if self.now() - entry_t > LATE:
+            return
+        ds, dp = (float(d[i]) for d in m.dist.of(x, 0 if side == 1 else 1))
+        tick, min_stop, slip, *_ = m.money
+        entry = float(fill_price(p.o, p.spread, side, row, slip))
+        sl, tp = levels(entry, side, ds, dp, tick, min_stop * p.spread[row])
+        if math.isnan(sl):
+            return
+        self.s.run("""INSERT OR IGNORE INTO signals (version, mode, symbol, indicator, timeframe, side, bar_close, entry_time, entry_ref, sl, tp, expiry, provider, created_at)
+                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", w["version"], *k, w["timeframe"], "BUY" if side == 1 else "SELL", close, entry_t, entry, round(sl, 8), round(tp, 8),
+                   entry_t + x.horizon_min * MIN_MS, w["provider"], iso(self.now()))
+
+    def follow(self, symbol, mode):
+        """How open plans ended, by the same rule as the study. The levels are the ones issued, whoever wins now."""
+        rows = self.s.all("""SELECT s.* FROM signals s LEFT JOIN outcomes o ON o.signal_id = s.id WHERE o.signal_id IS NULL AND s.symbol = ? AND s.mode = ? AND s.provider = ?""", symbol, mode, self.provider)
+        if not rows:
+            return
+        p, _ = self.path(symbol, mode, live=True)
+        p = p.until(self.now())  # without the candle that is still forming
+        spec, slip = self.cfg["symbols"][symbol], self.cfg["execution"]["slippage_of_spread"]
+        for r in rows:
+            side = 1 if r["side"] == "BUY" else -1
+            k0 = int(np.searchsorted(p.t, r["entry_time"]))
+            if k0 >= len(p):
+                continue
+            reason, k, px, both = walk(p.t, p.o, p.h, p.l, p.spread, side, k0, r["sl"], r["tp"], r["expiry"])
+            if reason == CENSORED:
+                continue
+            risk = abs(r["entry_ref"] - r["sl"])
+            gross, net = net_r(r["entry_ref"], px, reason, side, risk, p.spread[k], slip, spec["commission"], spec["swap_per_day"], (p.t[k] - p.t[k0]) // DAY)
+            mfe, mae = excursion(p.h, p.l, p.spread, side, r["entry_ref"], k0, k)
+            self.s.run("INSERT OR IGNORE INTO outcomes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r["id"], STATUS[REASONS[reason]], int(p.t[k]), float(px), float(gross), float(net), float(mfe / risk), float(mae / risk), int(both), iso(self.now()))
+
+    # ---------- the loop ----------
+    def keep_up(self):
+        """Prices and signals. Also called between the timeframes of a study, so a long study doesn't hold up a signal."""
+        if time.monotonic() - self.looked < PAUSE * 0.9:
+            return
+        try:
+            for symbol in self.cfg["enabled"]["symbols"]:
+                for base in sorted({m["base"] for m in self.cfg["modes"].values()}):
+                    self.refresh(symbol, base)
+            self.signals()
+        except Exception:
+            traceback.print_exc()
+        self.looked = time.monotonic()
+
+    def round(self):
+        self.ensure_jobs()
+        self.keep_up()
+        if j := self.due_job():
+            return self.run_job(j)
+
+    def forever(self):
+        self.recover()
+        print(f"[aqre] worker started, prices from {self.provider}", flush=True)
+        while True:
+            try:
+                r = self.round()
+                if r:
+                    print(f"[aqre] study {r['run']} {r['mode']}/{r['symbol']}/{r['indicator']}: {r['status']} {r.get('winner') or ''}", flush=True)
+            except Exception:
+                traceback.print_exc()
+            sys.stdout.flush()
+            time.sleep(PAUSE)

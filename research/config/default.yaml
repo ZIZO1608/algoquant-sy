@@ -1,0 +1,106 @@
+# What the engine studies. Every change here is a new config version (its hash is stored with every study).
+# Numbers marked PROPOSED come from the handbook or are our starting point; they are not recommendations for trading.
+
+# Owner decisions (handbook 5.8 and 8.6). null = not decided. While any of them is null, studies run and candidates are
+# ranked, but nothing can be published. Set them in the admin (Research > Owner decisions), not here.
+policy:
+  gates:
+    min_events: null                    # signals in the validation period
+    min_resolved_trades: null           # finished trades in the validation period
+    min_oos_folds: null                 # re-studies that produced at least one of those trades
+    max_drawdown_pct: null              # including the open loss, at risk_per_trade_pct per trade
+    min_coverage_pct: null              # share of the expected candles that really exist
+    max_ambiguous_pct: null             # trades whose candle touched stop and target (counted as a stop)
+    max_cost_stress_degradation: null   # share of the expectancy lost when costs grow by cost_stress (0.5 = half)
+  costs_approved: null                  # true once the owner has checked `symbols` below
+  execution_scalp: null                 # "quotes" (needs Bid/Ask ticks) or "bars" (5-minute candles, stop first when unclear)
+  execution_long: null                  # "quotes" or "bars"
+  switch_margin: 3                      # PROPOSED: points a new timeframe or schedule needs over the current winner
+  publish_mode: manual                  # manual | auto
+  show_params_to_clients: false
+
+# A winner may only be published on prices from these sources (publishing rights: handbook 8.5).
+publishable_providers: [orbex]
+# How much history a study looks at, in days. The engine keeps what it downloads, so 5-minute history grows with time.
+history_days: {M5: 365, H1: 1100}
+
+modes:
+  scalp:
+    base: M5            # the candles that trades are followed on
+    timeframes: [M1, M2, M3, M4, M5, M6, M10, M12, M15, M20, M30, H1]
+    horizons_min: [15, 30, 60, 120, 240]
+    weights: {expectancy: 15, profit_factor: 15, sharpe: 10, drawdown: 10, stability: 10, params: 5, cost: 15, sample: 10, walk_forward: 10}
+  long:
+    base: H1
+    timeframes: [H1, H2, H3, H4, H6, H8, H12, D1, W1, MN1]
+    horizons_min: [240, 720, 1440, 2880, 10080]   # 4, 12, 24, 48 hours; 5 trading days = 7 calendar days
+    weights: {expectancy: 10, profit_factor: 10, sharpe: 15, drawdown: 20, stability: 15, params: 10, cost: 5, sample: 5, walk_forward: 10}
+# No approved horizon yet (handbook 4.4), so they are listed and reported as skipped.
+disabled_timeframes: [W1, MN1]
+
+validation:
+  split: [0.6, 0.2, 0.2]      # development, validation, final test (PROPOSED)
+  windows_days: [14, 30, 90, 180, 365, 1095, 1825]   # W; those longer than 60% of the development part are skipped
+  max_window_share: 0.6
+  intervals_bars:             # K, per timeframe: closed candles between two studies
+    default: [8, 16, 48]
+    D1: [1, 2, 4, 8]
+  min_fit_trades: 20          # fewer trades than this in the window: the setting can't be picked
+  min_dev_trades: 20
+  confidence: 0.95
+  bootstrap: 1000
+  cost_stress: 1.5
+  risk_per_trade_pct: 1.0
+  seed: 7
+
+# Fixed 0-100 scales for the score: [worth 0, worth 100]. Never fitted to the results.
+scales:
+  expectancy: [0.0, 0.4]      # R per trade
+  profit_factor: [1.0, 2.0]
+  sharpe: [0.0, 3.0]
+  drawdown: [30.0, 5.0]       # percent, lower is better
+  stability: [0.4, 1.0]       # share of the weeks (scalp) or months (long) that made money
+  params: [0.3, 1.0]          # share of the neighbouring settings that also made money
+  cost: [1.0, 0.0]            # share of the expectancy lost under cost_stress
+  sample: [20, 200]           # trades
+  walk_forward: [0.0, 1.0]    # validation expectancy / development expectancy
+
+execution:
+  slippage_of_spread: 0.1     # on every market fill, as a share of the spread
+  max_entry_delay_h: 80       # the first price after a signal may come this late (a weekend); later = invalid
+  min_stop_spreads: 2.0       # a stop closer than this many spreads is not a valid plan
+
+exits:
+  starter:
+    atr: {atr_period: [7, 14, 28], sl: {min: 0.5, max: 5.0, step: 0.75}, tp: {min: 0.5, max: 8.0, step: 1.25}}
+    fixed: true
+    percentile: {lookback: 500, sl: [0.25, 0.5, 0.6, 0.7, 0.75, 0.9], tp: [0.25, 0.5, 0.6, 0.7, 0.75, 0.9]}
+  handbook:
+    atr: {atr_period: {min: 2, max: 100, step: 1}, sl: {min: 0.5, max: 5.0, step: 0.1}, tp: {min: 0.5, max: 8.0, step: 0.1}}
+    fixed: true
+    percentile: {lookback: 500, sl: [0.25, 0.5, 0.6, 0.7, 0.75, 0.9], tp: [0.25, 0.5, 0.6, 0.7, 0.75, 0.9]}
+
+# "starter" covers the handbook's ranges with bigger steps; "handbook" uses its exact steps (see `aqre benchmark` first).
+grid_profile: starter
+max_minutes_per_study: 20     # past it the study is INCOMPLETE and has no candidate
+
+# spread: a typical round trip as a share of the price, the same numbers the website uses (server/indicators.mjs).
+# swap_per_day: cost of holding over one night, as a share of the price. 0 = not known yet: the owner checks it.
+# fixed_*: distances to try, in units of the price.
+symbols:
+  XAUUSD: {tick: 0.01, spread: 0.0003, commission: 0, swap_per_day: 0, fixed_scalp: [3, 6, 10, 16, 25], fixed_long: [10, 20, 40, 70, 120]}
+  XAGUSD: {tick: 0.001, spread: 0.0012, commission: 0, swap_per_day: 0, fixed_scalp: [0.1, 0.2, 0.35, 0.6, 1.0], fixed_long: [0.3, 0.6, 1.2, 2.0, 3.5]}
+  EURUSD: {tick: 0.00001, spread: 0.0001, commission: 0, swap_per_day: 0, fixed_scalp: [0.0004, 0.0008, 0.0014, 0.0022, 0.0035], fixed_long: [0.0015, 0.003, 0.006, 0.01, 0.016]}
+  GBPUSD: {tick: 0.00001, spread: 0.00015, commission: 0, swap_per_day: 0, fixed_scalp: [0.0005, 0.001, 0.0017, 0.0028, 0.0045], fixed_long: [0.002, 0.004, 0.008, 0.013, 0.02]}
+  USDJPY: {tick: 0.001, spread: 0.00015, commission: 0, swap_per_day: 0, fixed_scalp: [0.06, 0.12, 0.2, 0.35, 0.6], fixed_long: [0.25, 0.5, 1.0, 1.7, 2.8]}
+  USOIL: {tick: 0.01, spread: 0.0006, commission: 0, swap_per_day: 0, fixed_scalp: [0.1, 0.2, 0.35, 0.6, 1.0], fixed_long: [0.4, 0.8, 1.5, 2.5, 4.0]}
+  US500: {tick: 0.1, spread: 0.0002, commission: 0, swap_per_day: 0, fixed_scalp: [5, 10, 18, 30, 50], fixed_long: [20, 40, 75, 130, 210]}
+  NAS100: {tick: 0.1, spread: 0.0002, commission: 0, swap_per_day: 0, fixed_scalp: [20, 45, 80, 130, 220], fixed_long: [90, 180, 350, 600, 950]}
+  US30: {tick: 0.1, spread: 0.0002, commission: 0, swap_per_day: 0, fixed_scalp: [30, 60, 110, 190, 310], fixed_long: [120, 240, 450, 800, 1300]}
+  BTCUSD: {tick: 0.01, spread: 0.001, commission: 0, swap_per_day: 0, fixed_scalp: [200, 400, 700, 1200, 2000], fixed_long: [700, 1400, 2600, 4500, 7500]}
+  ETHUSD: {tick: 0.01, spread: 0.0012, commission: 0, swap_per_day: 0, fixed_scalp: [10, 20, 35, 60, 100], fixed_long: [35, 70, 130, 220, 370]}
+
+# Studied by the worker. Phase 1 of the handbook: RSI on gold, both sections. Add the others here when it is approved.
+enabled:
+  symbols: [XAUUSD]
+  indicators: [RSI]

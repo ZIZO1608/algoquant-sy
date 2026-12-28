@@ -245,6 +245,8 @@ seedSetting.run("session_epoch", "1");
 // Sections of the trading site. The MetaTrader link stays off until its connector was tried on a demo account.
 for (const f of ["opportunities", "insights", "submissions"]) seedSetting.run(`feature_${f}`, "1");
 seedSetting.run("feature_mt5", "0");
+// Results of the research engine (server/research.mjs): off until its first model is approved.
+seedSetting.run("feature_quant", "0");
 seedSetting.run("opps_mode", "review");
 seedSetting.run("brief_mode", "review");
 // The first version published both by itself. Switched once to "wait for approval"; a later choice in Settings stays.

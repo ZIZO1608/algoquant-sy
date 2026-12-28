@@ -46,6 +46,12 @@ const LABELS: Record<string, string> = {
   "admin.set": "Changed a site admin's sign-in",
   "admin.username": "Changed the owner's username",
   "admin.remove": "Removed a site admin",
+  "research.study": "Asked for a new study",
+  "research.publish": "Published a studied model",
+  "research.reject": "Turned down a studied model",
+  "research.suspend": "Took a studied model off the site",
+  "research.rollback": "Went back to an earlier model",
+  "research.policy": "Changed the research decisions",
 };
 
 export function Activity() {

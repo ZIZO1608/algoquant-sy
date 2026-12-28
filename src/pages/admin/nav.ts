@@ -1,7 +1,7 @@
-import { AtSign, BarChart3, Bell, Bot, Code2, DollarSign, FlaskConical, History, Inbox, LineChart, Mail, MessageSquare, Settings, Sparkles, Target, Users, type LucideIcon } from "lucide-react";
+import { AtSign, BarChart3, Bell, Bot, Code2, DollarSign, FlaskConical, History, Inbox, LineChart, Mail, MessageSquare, Microscope, Settings, Sparkles, Target, Users, type LucideIcon } from "lucide-react";
 import { createContext, useContext } from "react";
 
-export type TabId = "overview" | "leads" | "chats" | "instagram" | "submissions" | "opportunities" | "market" | "catalog" | "bots" | "customers" | "services" | "prices" | "email" | "notifications" | "settings" | "activity";
+export type TabId = "overview" | "leads" | "chats" | "instagram" | "submissions" | "opportunities" | "market" | "catalog" | "research" | "bots" | "customers" | "services" | "prices" | "email" | "notifications" | "settings" | "activity";
 
 export const TABS: { id: TabId; label: string; sub: string; icon: LucideIcon; group: string }[] = [
   { id: "overview", label: "Overview", sub: "Traffic, leads and conversions across all sites", icon: BarChart3, group: "Insights" },
@@ -14,6 +14,7 @@ export const TABS: { id: TabId; label: string; sub: string; icon: LucideIcon; gr
   { id: "opportunities", label: "Opportunities", sub: "Setups shown on the trading site, with how they ended", icon: Target, group: "Trading site" },
   { id: "market", label: "Market view", sub: "The daily market text and the notes the AI learns from", icon: LineChart, group: "Trading site" },
   { id: "catalog", label: "Indicators", sub: "Extra indicators, from Orbex or your own", icon: FlaskConical, group: "Trading site" },
+  { id: "research", label: "Research", sub: "Studied models: results, approvals and your rules", icon: Microscope, group: "Trading site" },
   { id: "services", label: "AI services", sub: "New services on the AI site", icon: Sparkles, group: "AI site" },
   { id: "prices", label: "Prices", sub: "Prices shown on the AI service cards", icon: DollarSign, group: "AI site" },
   { id: "email", label: "Email", sub: "Write and send branded emails to leads and clients", icon: Mail, group: "Engage" },
@@ -32,7 +33,7 @@ export const useRole = () => useContext(RoleCtx);
 const OTHER_SITE: Record<Role, TabId[]> = {
   owner: [],
   trading: ["instagram", "services", "prices"],
-  ai: ["submissions", "bots", "customers", "opportunities", "market", "catalog"],
+  ai: ["submissions", "bots", "customers", "opportunities", "market", "catalog", "research"],
 };
 export const tabsFor = (role: Role) =>
   TABS.filter((t) => !OTHER_SITE[role].includes(t.id)).map((t) =>

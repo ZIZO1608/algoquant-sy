@@ -15,6 +15,7 @@ import { Leads } from "./Leads";
 import { api, send, UNAUTHORIZED, type Json } from "./lib";
 import { adminUrl, signInSite, useLook } from "./look";
 import { Catalog, MarketView, Opportunities } from "./Market";
+import { Research } from "./Research";
 import { isTab, RoleProvider, TABS, tabsFor, useRole, type Go, type Role, type TabId } from "./nav";
 import { InboxList, Notifications } from "./Notifications";
 import { Overview } from "./Overview";
@@ -388,6 +389,7 @@ function AdminApp() {
         {tab === "opportunities" && <Opportunities go={go} />}
         {tab === "market" && <MarketView go={go} />}
         {tab === "catalog" && <Catalog />}
+        {tab === "research" && <Research />}
         {tab === "bots" && <Bots />}
         {tab === "customers" && <Customers />}
         {tab === "services" && <Services />}

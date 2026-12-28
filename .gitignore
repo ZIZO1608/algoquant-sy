@@ -12,3 +12,7 @@ mobile-ui/
 
 user-guide/out/
 user-guide/.build-*
+
+research/.venv
+__pycache__
+.pytest_cache
