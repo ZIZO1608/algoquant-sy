@@ -1,8 +1,8 @@
 {
   "image": "settings-security.png",
   "width": 336,
-  "height": 227,
-  "url": "http://localhost:3199/admin?tab=settings",
+  "height": 279,
+  "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
   "device": "desktop",
@@ -12,7 +12,13 @@
       154,
       278,
       44
+    ],
+    "change": [
+      29,
+      206,
+      278,
+      44
     ]
   },
-  "captured": "2026-12-15 02:22"
+  "captured": "2026-12-26 21:41"
 }

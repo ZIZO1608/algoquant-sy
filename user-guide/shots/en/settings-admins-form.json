@@ -1,0 +1,42 @@
+{
+  "image": "settings-admins-form.png",
+  "width": 294,
+  "height": 545.5,
+  "url": "http://ai.localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "name": [
+      21,
+      130,
+      252,
+      46
+    ],
+    "user": [
+      21,
+      235.5,
+      252,
+      46
+    ],
+    "pass": [
+      21,
+      341,
+      252,
+      46
+    ],
+    "make": [
+      21,
+      424.5,
+      252,
+      44
+    ],
+    "save": [
+      152,
+      480.5,
+      121,
+      44
+    ]
+  },
+  "captured": "2026-12-26 21:41"
+}

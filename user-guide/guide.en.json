@@ -5,7 +5,7 @@
     "subtitle": "How to follow up leads, update the AI and Trading sites, and keep the system safe",
     "client_name": "AlgoQuant",
     "product_name": "AlgoQuant Admin",
-    "version": "1.0",
+    "version": "1.1",
     "date": "December 2026",
     "confidential": "For internal use only"
   },
@@ -46,7 +46,7 @@
         {
           "id": "start",
           "title": "Getting started",
-          "intro": "The admin panel is the same on all three addresses. Open it on a computer for the big jobs, and on your phone for alerts and quick replies.",
+          "intro": "There are two admin addresses, one for each site. As the owner you can sign in on both, and you see everything on either one. Open the admin on a computer for the big jobs, and on your phone for alerts and quick replies.",
           "tasks": [
             {
               "id": "sign-in",
@@ -54,29 +54,61 @@
               "goal": "Use this every time you open the admin on a new device, or after signing out.",
               "time": "1 min",
               "before": [
-                "The admin password"
+                "Your username (it is `owner` until you change it)",
+                "Your password"
               ],
               "steps": [
-                "Open `ai.algoquant-sy.com/admin` in your browser. `trading.algoquant-sy.com/admin` opens the same panel.",
                 {
-                  "text": "Type the password in [[pass]] and press [[signin]] **Sign in**.",
+                  "text": "Open `ai.algoquant-sy.com/admin` or `trading.algoquant-sy.com/admin` in your browser. The AI page is purple and the trading page is green. Your sign-in works on both."
+                },
+                {
+                  "text": "Type your username in [[user]] and your password in [[pass]], then press [[signin]] **Sign in**.",
                   "shot": {
                     "id": "login",
                     "callouts": [
                       {
+                        "key": "user",
+                        "label": "Username"
+                      },
+                      {
                         "key": "pass",
-                        "label": "Password box"
+                        "label": "Password"
                       },
                       {
                         "key": "signin",
                         "label": "**Sign in**"
                       }
-                    ]
+                    ],
+                    "size": "small"
+                  },
+                  "sub": [
+                    "Capital letters matter in the password, but not in the username."
+                  ]
+                },
+                {
+                  "text": "This is the sign-in page on the trading address. It works the same way.",
+                  "shot": {
+                    "id": "login-trading",
+                    "callouts": [
+                      {
+                        "key": "user",
+                        "label": "Username"
+                      },
+                      {
+                        "key": "pass",
+                        "label": "Password"
+                      },
+                      {
+                        "key": "signin",
+                        "label": "**Sign in**"
+                      }
+                    ],
+                    "size": "small"
                   }
                 }
               ],
-              "result": "The **Overview** page opens. You stay signed in on this device for 7 days, then the admin asks for the password again.",
-              "warning": "After more than 20 wrong passwords in one hour, sign-in closes for everyone for 15 minutes, and the attempt is recorded in **Activity log**. If you see *Login is locked for a few minutes*, wait and try again."
+              "result": "The **Overview** page opens, in blue, with both sites. You stay signed in on this device for 7 days, then the admin asks for your username and password again. Each address asks once.",
+              "warning": "After 8 tries in 15 minutes, sign-in stops for you for a while (*too many attempts*). After more than 20 wrong tries in one hour, it closes for everyone for 15 minutes (*Login is locked for a few minutes*). Wait, then try again."
             },
             {
               "id": "tour",
@@ -121,7 +153,8 @@
                 "Press the bell to see your latest alerts. See *Use the bell menu*."
               ],
               "result": "You can reach every section from the menu on the left. On a phone, the menu is behind the ☰ button at the top left.",
-              "tip": "The browser tab shows the number of unread alerts, e.g. *(3) Overview · AlgoQuant Admin*, so you can see new activity from another tab."
+              "tip": "The browser tab shows the number of unread alerts, e.g. *(3) Overview · AlgoQuant Admin*, so you can see new activity from another tab.",
+              "new_page": true
             },
             {
               "id": "phone-app",
@@ -162,8 +195,114 @@
                   }
                 }
               ],
-              "result": "The sign-in screen appears. Any other phone or computer has to type the password again.",
-              "note": "The password itself can't be changed from the admin. It is set on the server (Coolify). Ask whoever manages the server to change it, especially if you think someone else knows it."
+              "result": "The sign-in screen appears. Every other phone or computer has to sign in again, and so do the trading and AI admins.",
+              "note": "Think someone knows your password? Change it: see *Change your password*. That also signs out all your other devices."
+            },
+            {
+              "id": "change-password",
+              "title": "Change your password",
+              "goal": "Do this if someone may know your password, or when a person who knew it leaves.",
+              "time": "2 min",
+              "before": [
+                "Your current password",
+                "A new password of at least 16 characters. A short sentence is easy to remember."
+              ],
+              "steps": [
+                "Open **Settings** and find the **Security** box. Press **Change password**.",
+                {
+                  "text": "Type your current password in [[current]], then the new one in [[new]] and again in [[again]]. Press [[save]] **Save password**.",
+                  "shot": {
+                    "id": "settings-password",
+                    "callouts": [
+                      {
+                        "key": "current",
+                        "label": "Your current password"
+                      },
+                      {
+                        "key": "new",
+                        "label": "New password"
+                      },
+                      {
+                        "key": "again",
+                        "label": "The same new password again"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save password**"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "The message *Password changed. Other devices are signed out.* appears. You stay signed in here. Your username stays the same.",
+              "new_page": true
+            },
+            {
+              "id": "site-admins",
+              "title": "Give the trading site or the AI site its own admin",
+              "goal": "Use this when someone else looks after one site. They see only that site's pages, leads, chats and numbers, and never your settings or the other site.",
+              "time": "3 min",
+              "steps": [
+                "Open **Settings** and find the **Site admins** box. Next to **Trading site** or **AI site**, press **Set up**.",
+                {
+                  "text": "Type the person's name in [[name]] and check the username in [[user]]. Press [[make]] **Make a strong password**, or type your own in [[pass]]. Then press [[save]] **Save**.",
+                  "shot": {
+                    "id": "settings-admins-form",
+                    "callouts": [
+                      {
+                        "key": "name",
+                        "label": "Name, only for you"
+                      },
+                      {
+                        "key": "user",
+                        "label": "Username they will type"
+                      },
+                      {
+                        "key": "pass",
+                        "label": "Password, at least 16 characters"
+                      },
+                      {
+                        "key": "make",
+                        "label": "**Make a strong password**"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save**"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "text": "The link, username and password appear in [[details]]. Press [[copy]] **Copy** and send them to that person privately.",
+                  "shot": {
+                    "id": "settings-admins-ready",
+                    "callouts": [
+                      {
+                        "key": "details",
+                        "label": "Everything they need to sign in"
+                      },
+                      {
+                        "key": "copy",
+                        "label": "**Copy**"
+                      },
+                      {
+                        "key": "change",
+                        "label": "**Change** the name, username or password later"
+                      },
+                      {
+                        "key": "remove",
+                        "label": "Remove this admin"
+                      }
+                    ],
+                    "size": "small"
+                  },
+                  "warning": "The password is shown only this once. If it is lost, press **Change** and make a new one."
+                }
+              ],
+              "result": "They can sign in on their own site's address. The trading admin uses `trading.algoquant-sy.com/admin`, the AI admin `ai.algoquant-sy.com/admin`.",
+              "note": "A new password signs that person out everywhere. To change only the name or username, leave the password empty. The bin button removes the admin and signs them out at once.",
+              "new_page": true,
+              "tip": "To change your username, open **Settings**, find **Site admins**, and press **Change** next to **You (owner)**."
             }
           ]
         },
@@ -1561,10 +1700,11 @@
                 {
                   "text": "Press **Activity log** in the menu. Every sign-in and change is listed, newest first, with the time and the internet address it came from."
                 },
-                "Red lines are failed sign-ins. Yellow dots are deletions. Hold the mouse over the time to see the exact date."
+                "Red lines are failed sign-ins. Yellow dots are deletions. Hold the mouse over the time to see the exact date.",
+                "Each line also says who did it: Owner, Trading admin or AI admin."
               ],
               "result": "You can see who changed what and when.",
-              "warning": "Several failed sign-ins you didn't make mean someone is guessing the password. Ask the server manager to change it, then use **Sign out of all devices**.",
+              "warning": "Several failed sign-ins you didn't make mean someone is guessing a password. Change yours (see *Change your password*), and give the site admins new ones if needed.",
               "overview_shot": {
                 "id": "activity",
                 "callouts": [
@@ -1682,6 +1822,14 @@
       "how": "**Settings** → **Sign out of all devices**"
     },
     {
+      "action": "Change your password",
+      "how": "**Settings** → **Security** → **Change password**"
+    },
+    {
+      "action": "Add a trading or AI admin",
+      "how": "**Settings** → **Site admins** → **Set up**"
+    },
+    {
       "action": "See who signed in",
       "how": "**Activity log**"
     }
@@ -1689,11 +1837,15 @@
   "faq": [
     {
       "q": "How do I change the admin password?",
-      "a": "Not from the admin. The password is set on the server (in Coolify, as ADMIN_PASSWORD, at least 16 characters). Ask whoever manages the server. After it is changed, press **Sign out of all devices** in **Settings**."
+      "a": "In **Settings**, under **Security**, press **Change password**. You need your current password, and the new one must have at least 16 characters."
+    },
+    {
+      "q": "What if I forget my password?",
+      "a": "Contact AlgoQuant. The server manager can switch back to the password kept on the server, and your username goes back to `owner`. If a site admin forgets theirs, you make a new one yourself: **Settings** → **Site admins** → **Change**."
     },
     {
       "q": "Can more than one person use the admin?",
-      "a": "Yes, with the same password, on as many devices as needed. There are no separate accounts, so everyone can do everything. **Activity log** shows the internet address each change came from, but not the person."
+      "a": "Yes. Give each site its own admin under **Settings** → **Site admins**: each has a username and a password and sees only their site. Don't share your own sign-in. You can use it on as many of your devices as you need. **Activity log** shows whether a change came from you, the trading admin or the AI admin."
     },
     {
       "q": "Can I undo a deleted lead, bot or conversation?",
@@ -1734,9 +1886,14 @@
   ],
   "troubleshooting": [
     {
-      "problem": "*wrong password* when signing in",
-      "cause": "The password was typed wrong, or it was changed on the server.",
-      "fix": "Type it again carefully (check Caps Lock). If it still fails, ask the server manager for the current password."
+      "problem": "*wrong username or password* when signing in",
+      "cause": "The username or the password was typed wrong, or one of them was changed.",
+      "fix": "Type both again carefully (check Caps Lock). The owner's username is `owner` unless you changed it. If it still fails, contact AlgoQuant."
+    },
+    {
+      "problem": "*This account belongs to the other site. Sign in there.*",
+      "cause": "A site admin opened the other site's address.",
+      "fix": "Press the link under the message. It opens the right sign-in page."
     },
     {
       "problem": "*Login is locked for a few minutes after too many wrong passwords.* or *too many attempts*",
@@ -1749,8 +1906,8 @@
       "fix": "Contact the server manager. Nothing can be done from the admin."
     },
     {
-      "problem": "The admin asks for the password again",
-      "cause": "Sign-ins last 7 days on each device, or someone pressed **Sign out of all devices**.",
+      "problem": "The admin asks for the username and password again",
+      "cause": "Sign-ins last 7 days on each device and each address. Or someone pressed **Sign out of all devices**, or the password was changed.",
       "fix": "Sign in again."
     },
     {
@@ -1880,7 +2037,7 @@
   ],
   "support": {
     "title": "Need help?",
-    "text": "For anything this guide doesn't cover, such as changing the password, server settings or restoring a backup, contact AlgoQuant.",
+    "text": "For anything this guide doesn't cover, such as a forgotten owner password, server settings or restoring a backup, contact AlgoQuant.",
     "contacts": [
       {
         "label": "Email",

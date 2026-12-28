@@ -1,0 +1,30 @@
+{
+  "image": "login-trading.png",
+  "width": 432,
+  "height": 460,
+  "url": "http://trading.localhost:3199/admin",
+  "display_url": "trading.algoquant-sy.com/admin",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "user": [
+      53,
+      239,
+      326,
+      46
+    ],
+    "pass": [
+      53,
+      297,
+      326,
+      46
+    ],
+    "signin": [
+      53,
+      363,
+      326,
+      44
+    ]
+  },
+  "captured": "2026-12-26 21:41"
+}

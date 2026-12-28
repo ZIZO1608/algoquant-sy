@@ -1,0 +1,36 @@
+{
+  "image": "settings-admins-ready.png",
+  "width": 294,
+  "height": 334,
+  "url": "http://ai.localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "details": [
+      34,
+      164,
+      226,
+      80
+    ],
+    "copy": [
+      152,
+      256,
+      108,
+      44
+    ],
+    "change": [
+      205.8,
+      25,
+      67.2,
+      44
+    ],
+    "remove": [
+      165.8,
+      31,
+      32,
+      32
+    ]
+  },
+  "captured": "2026-12-26 21:41"
+}

@@ -1,5 +1,5 @@
 {
-  "base_url": "http://localhost:3199",
+  "base_url": "http://ai.localhost:3199",
   "display_base_url": "https://ai.algoquant-sy.com",
   "viewport": {
     "width": 1280,
@@ -11,6 +11,12 @@
   "login": {
     "url": "/admin",
     "actions": [
+      {
+        "fill": {
+          "selector": "input[name=username]",
+          "value": "owner"
+        }
+      },
       {
         "fill": {
           "selector": "input[name=password]",
@@ -1213,7 +1219,7 @@
     },
     {
       "id": "settings-security",
-      "url": null,
+      "url": "/admin?tab=settings",
       "css": "header.sticky{position:static!important}",
       "clip": "section:has(h2:text-is('Security'))",
       "clip_padding": 8,
@@ -1221,6 +1227,130 @@
         {
           "key": "logoutall",
           "selector": "button:has-text('Sign out of all devices')"
+        },
+        {
+          "key": "change",
+          "selector": "button:has-text('Change password')"
+        }
+      ],
+      "wait_for": "[data-tour=settings-admins] [data-admin-row=ai]"
+    },
+    {
+      "id": "settings-password",
+      "url": null,
+      "css": "header.sticky{position:static!important}",
+      "actions": [
+        {
+          "click": "button:has-text('Change password')"
+        }
+      ],
+      "clip": "section:has(h2:text-is('Security'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "current",
+          "selector": "section:has(h2:text-is('Security')) input >> nth=0"
+        },
+        {
+          "key": "new",
+          "selector": "section:has(h2:text-is('Security')) input >> nth=1"
+        },
+        {
+          "key": "again",
+          "selector": "section:has(h2:text-is('Security')) input >> nth=2"
+        },
+        {
+          "key": "save",
+          "selector": "button:has-text('Save password')"
+        }
+      ]
+    },
+    {
+      "id": "settings-admins-form",
+      "url": "/admin?tab=settings",
+      "css": "header.sticky{position:static!important}",
+      "wait_for": "[data-admin-row=trading]",
+      "actions": [
+        {
+          "click": "[data-admin-row=trading] button:has-text('Set up')"
+        },
+        {
+          "fill": {
+            "selector": "[data-admin-row=trading] label:has-text('Name') input",
+            "value": "Sami"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[data-admin-row=trading] label:has-text('Password') input",
+            "value": "Example-Password-2026"
+          }
+        },
+        {
+          "eval": "(()=>{const w=document.createTreeWalker(document.querySelector('[data-tour=settings-admins]'),4);let n;while(n=w.nextNode())n.data=n.data.replace(/http:\\/\\/(\\w+)\\.localhost:3199/g,'https://$1.algoquant-sy.com').replace(/(\\w+)\\.localhost:3199/g,'$1.algoquant-sy.com')})()"
+        }
+      ],
+      "clip": "[data-admin-row=trading]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "name",
+          "selector": "[data-admin-row=trading] label:has-text('Name') input >> nth=0"
+        },
+        {
+          "key": "user",
+          "selector": "[data-admin-row=trading] label:has-text('Username') input"
+        },
+        {
+          "key": "pass",
+          "selector": "[data-admin-row=trading] label:has-text('Password') input"
+        },
+        {
+          "key": "make",
+          "selector": "[data-admin-row=trading] button:has-text('Make a strong password')"
+        },
+        {
+          "key": "save",
+          "selector": "[data-admin-row=trading] button:text-is('Save')"
+        }
+      ]
+    },
+    {
+      "id": "settings-admins-ready",
+      "url": null,
+      "css": "header.sticky{position:static!important}",
+      "actions": [
+        {
+          "click": "[data-admin-row=trading] button:text-is('Save')"
+        },
+        {
+          "wait_for": "[data-admin-row=trading] pre"
+        },
+        {
+          "wait": 3000
+        },
+        {
+          "eval": "(()=>{const w=document.createTreeWalker(document.querySelector('[data-tour=settings-admins]'),4);let n;while(n=w.nextNode())n.data=n.data.replace(/http:\\/\\/(\\w+)\\.localhost:3199/g,'https://$1.algoquant-sy.com').replace(/(\\w+)\\.localhost:3199/g,'$1.algoquant-sy.com')})()"
+        }
+      ],
+      "clip": "[data-admin-row=trading]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "details",
+          "selector": "[data-admin-row=trading] pre"
+        },
+        {
+          "key": "copy",
+          "selector": "[data-admin-row=trading] button:has-text('Copy')"
+        },
+        {
+          "key": "change",
+          "selector": "[data-admin-row=trading] button:text-is('Change')"
+        },
+        {
+          "key": "remove",
+          "selector": "[data-admin-row=trading] [aria-label^=Remove]"
         }
       ]
     },
@@ -1272,6 +1402,10 @@
       ],
       "callouts": [
         {
+          "key": "user",
+          "selector": "input[name=username]"
+        },
+        {
           "key": "pass",
           "selector": "input[name=password]"
         },
@@ -1281,12 +1415,51 @@
         }
       ],
       "clip": "form",
-      "clip_padding": 24
+      "clip_padding": 24,
+      "display_url": "ai.algoquant-sy.com/admin"
+    },
+    {
+      "id": "login-trading",
+      "url": null,
+      "display_url": "trading.algoquant-sy.com/admin",
+      "actions": [
+        {
+          "goto": "http://trading.localhost:3199/admin"
+        },
+        {
+          "wait_for": "input[name=username]"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "clip": "form",
+      "clip_padding": 24,
+      "callouts": [
+        {
+          "key": "user",
+          "selector": "input[name=username]"
+        },
+        {
+          "key": "pass",
+          "selector": "input[name=password]"
+        },
+        {
+          "key": "signin",
+          "selector": "button:has-text('Sign in')"
+        }
+      ]
     },
     {
       "id": "login-error",
-      "url": null,
+      "url": "/admin",
       "actions": [
+        {
+          "fill": {
+            "selector": "input[name=username]",
+            "value": "owner"
+          }
+        },
         {
           "fill": {
             "selector": "input[name=password]",
@@ -1297,7 +1470,7 @@
           "click": "button:has-text('Sign in')"
         },
         {
-          "wait_for": "text=wrong password"
+          "wait_for": "text=wrong username or password"
         }
       ],
       "clip": "form",
@@ -1305,7 +1478,40 @@
       "callouts": [
         {
           "key": "err",
-          "selector": "form p:has-text('wrong password')"
+          "selector": "form p[role=alert]"
+        }
+      ]
+    },
+    {
+      "id": "login-other-site",
+      "url": "/admin",
+      "wait_for": "input[name=username]",
+      "actions": [
+        {
+          "fill": {
+            "selector": "input[name=username]",
+            "value": "trading"
+          }
+        },
+        {
+          "fill": {
+            "selector": "input[name=password]",
+            "value": "Example-Password-2026"
+          }
+        },
+        {
+          "click": "button:has-text('Sign in')"
+        },
+        {
+          "wait_for": "form p[role=alert] a"
+        }
+      ],
+      "clip": "form",
+      "clip_padding": 12,
+      "callouts": [
+        {
+          "key": "link",
+          "selector": "form p[role=alert] a"
         }
       ]
     }

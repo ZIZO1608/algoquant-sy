@@ -1,24 +1,30 @@
 {
   "image": "login.png",
   "width": 432,
-  "height": 382,
-  "url": "http://localhost:3199/admin",
+  "height": 440,
+  "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin",
   "clipped": true,
   "device": "desktop",
   "boxes": {
-    "pass": [
+    "user": [
       53,
       219,
       326,
       46
     ],
+    "pass": [
+      53,
+      277,
+      326,
+      46
+    ],
     "signin": [
       53,
-      285,
+      343,
       326,
       44
     ]
   },
-  "captured": "2026-12-16 00:32"
+  "captured": "2026-12-26 21:41"
 }
