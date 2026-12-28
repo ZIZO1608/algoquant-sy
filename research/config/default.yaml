@@ -100,7 +100,8 @@ symbols:
   BTCUSD: {tick: 0.01, spread: 0.001, commission: 0, swap_per_day: 0, fixed_scalp: [200, 400, 700, 1200, 2000], fixed_long: [700, 1400, 2600, 4500, 7500]}
   ETHUSD: {tick: 0.01, spread: 0.0012, commission: 0, swap_per_day: 0, fixed_scalp: [10, 20, 35, 60, 100], fixed_long: [35, 70, 130, 220, 370]}
 
-# Studied by the worker. Phase 1 of the handbook: RSI on gold, both sections. Add the others here when it is approved.
+# Studied by the worker, both sections. RSI on gold came first (handbook phase 1); the owner added the other indicators on
+# 28 December 2026. ATR only measures volatility, so it gives no signals and isn't listed.
 enabled:
   symbols: [XAUUSD]
-  indicators: [RSI]
+  indicators: [RSI, MACD, MA, ADX, CCI, MOMENTUM, BOLLINGER, STOCHASTIC, WILLIAMS, SUPERTREND, ICHIMOKU, ZSCORE]

@@ -19,7 +19,9 @@ unless Publishing is set to "By itself".
 ## Setting it up on Coolify
 
 1. Add a second application from this repository with the base directory `/research` and the Dockerfile build.
-2. Give it a persistent volume on `/data`. It needs no public domain.
+2. Give it a persistent volume on `/data`. It needs no public domain. Set its network alias to `aqre-engine`: Coolify
+   changes the container's name on every deployment, so the name can't be used as an address. Both apps must be on the
+   same Docker network (destination).
 3. Set the variables. `AQRE_KEY` is one random value of at least 24 characters, the same on both sides.
 
 | Where | Variable | Value |
@@ -28,7 +30,7 @@ unless Publishing is set to "By itself".
 | engine | `AQRE_SITE_URL` | address of the site, e.g. `https://trading.algoquant-sy.com` |
 | engine | `AQRE_THREADS` | optional: processor cores to use (default: half) |
 | site | `AQRE_KEY` | the same key |
-| site | `AQRE_URL` | internal address of the engine, e.g. `http://<container name>:8000` |
+| site | `AQRE_URL` | `http://aqre-engine:8000` |
 
 4. Fill in Admin > Research > Owner decisions. Nothing can be published while one is empty.
 5. When a model is approved, switch the page on in Admin > Settings > Tested models.
@@ -49,7 +51,8 @@ py -3.13 -m venv .venv
 - M1, M2, M3, M4, M6 and M12 are skipped: they need 1-minute history, and the site only stores 5-minute candles.
 - Without Bid/Ask ticks, a candle that touches both levels counts as a stop. Ticks can be loaded with `aqre import`.
 - W1 and MN1 are off until they have an approved time limit (handbook 4.4).
-- Only RSI on gold is switched on (phase 1 of the handbook). More go in `enabled` in `config/default.yaml`.
+- Only gold is switched on, with 12 indicators. Other markets go in `enabled` in `config/default.yaml`. The more
+  combinations are studied, the more likely one passes by luck.
 - The cost of holding overnight is 0 in the config, meaning not known. Check `symbols` before approving the costs.
 
 ## Choices that differ from the handbook

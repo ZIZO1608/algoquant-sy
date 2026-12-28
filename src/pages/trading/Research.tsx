@@ -47,6 +47,12 @@ const NAMES: Record<string, { name: L; icon: IndicatorId | null }> = {
   BOLLINGER: { name: l("Bollinger Bands", "البولينجر"), icon: "bb" },
   STOCHASTIC: { name: l("Stochastic", "ستوكاستيك"), icon: "stoch" },
   ADX: { name: l("ADX", "ADX"), icon: null },
+  CCI: { name: l("CCI", "CCI"), icon: null },
+  MOMENTUM: { name: l("Momentum", "الزخم"), icon: null },
+  WILLIAMS: { name: l("Williams %R", "ويليامز %R"), icon: null },
+  SUPERTREND: { name: l("SuperTrend", "سوبر ترند"), icon: null },
+  ICHIMOKU: { name: l("Ichimoku", "إيشيموكو"), icon: null },
+  ZSCORE: { name: l("Z-Score", "Z-Score"), icon: null },
 };
 const indName = (id: string): L => NAMES[id]?.name ?? l(id, id);
 

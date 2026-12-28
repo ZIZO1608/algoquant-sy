@@ -147,6 +147,12 @@ def create(service: Service | None = None, key: str | None = None) -> FastAPI:
                 "candles": [[int(b.t[i]), *(round(float(x[i]), 6) for x in (b.o, b.h, b.l, b.c))] for i in range(len(b))[n]]}
 
     # ---------- for the admin ----------
+    def closest(v, run):
+        """The refused timeframe with the fewest reasons. All reasons of all timeframes together say little about any of them."""
+        rows = [{"timeframe": t["timeframe"], "reasons": json.loads(t["reasons"]), "score": t["score"] or 0} for t in v.s.all("SELECT * FROM trials WHERE run_id = ? AND status = 'OK'", run)]
+        rows = [r for r in rows if r["reasons"]]
+        return min(rows, key=lambda r: (len(r["reasons"]), -r["score"]), default=None)
+
     @app.get("/admin/overview", dependencies=at)
     def overview():
         v = svc()
@@ -159,7 +165,7 @@ def create(service: Service | None = None, key: str | None = None) -> FastAPI:
             last = v.s.one("SELECT id, status, cutoff, body, finished_at FROM runs WHERE mode = ? AND symbol = ? AND indicator = ? AND finished_at IS NOT NULL ORDER BY id DESC LIMIT 1", *k)
             if last:
                 body = json.loads(last.pop("body"))
-                last |= {"reasons": body.get("reasons", []), "error": body.get("error")}
+                last |= {"reasons": body.get("reasons", []), "error": body.get("error"), "closest": closest(v, last["id"])}
             brief = lambda w: w and {x: w[x] for x in ("version", "timeframe", "score", "status", "effective_at", "created_at", "provider")}
             wait = v.s.one("SELECT * FROM winners WHERE mode = ? AND symbol = ? AND indicator = ? AND status = 'CANDIDATE'", *k)
             rows.append({**{x: j[x] for x in ("mode", "symbol", "indicator", "state", "progress", "error", "last_success")}, "next_due": iso(j["next_due"]) if j["next_due"] else None,

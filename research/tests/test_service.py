@@ -87,6 +87,22 @@ def test_nothing_is_published_before_the_owner_decides(w, web):
     assert ask(web, "/v1/signals/latest")["signal"] is None
 
 
+def test_the_overview_names_one_timeframe_with_its_own_reasons(w, web):
+    w.study()
+    row = next(r for r in web.get("/admin/overview").json()["rows"] if r["mode"] == "long")
+    mine = {t["timeframe"]: t["failed"] for t in web.get(f"/admin/runs/{row['run']['id']}").json()["timeframes"] if t["status"] == "OK"}
+    c = row["run"]["closest"]
+    assert c["reasons"] == mine[c["timeframe"]] and len(c["reasons"]) == min(map(len, mine.values()))
+
+
+def test_every_indicator_switched_on_can_be_studied():
+    from aqre.config import load
+    from aqre.indicators import REGISTRY
+    e = load()["enabled"]
+    assert e["symbols"] == ["XAUUSD"] and len(set(e["indicators"])) == 12
+    assert all(REGISTRY[i].signal for i in e["indicators"])
+
+
 def test_publish_reject_rollback_and_one_winner(w, decided, web):
     v = w.published(decided)
     assert w.winners() == {v: "APPROVED"}

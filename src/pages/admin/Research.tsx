@@ -146,7 +146,7 @@ function Row({ r, act, study, open }: { r: Json; act: (version: string, action: 
       {r.error && line(<TriangleAlert size={16} className="text-rose-300" />, <span className="text-rose-200">{r.error}</span>)}
       {r.winner
         ? line(<CircleCheck size={16} className="text-emerald-300" />, <>On the site: <b>{r.winner.timeframe}</b>, score {n(r.winner.score, 1)}, since {fmt(r.winner.effective_at)}</>, <button className="btn-ghost px-3 text-xs" onClick={() => act(r.winner.version, "suspend")}>Take off the site</button>)
-        : line(<CircleSlash size={16} className="text-mute" />, <span className="text-mute">Nothing on the site.{r.run?.reasons?.length ? ` ${r.run.reasons.slice(0, 4).map(reason).join("; ")}${r.run.reasons.length > 4 ? "…" : ""}` : ""}</span>)}
+        : line(<CircleSlash size={16} className="text-mute" />, <span className="text-mute">Nothing on the site.{r.run?.closest ? ` Closest was ${r.run.closest.timeframe}: ${r.run.closest.reasons.map(reason).join("; ")}.` : r.run?.reasons?.length ? ` ${r.run.reasons.map(reason).join("; ")}.` : ""}</span>)}
       {r.candidate &&
         line(<FlaskConical size={16} className="text-amber-300" />, <>Waiting for you: <b>{r.candidate.timeframe}</b>, score {n(r.candidate.score, 1)}{r.candidate.blocked && <span className="block text-xs text-amber-200">{r.candidate.blocked}</span>}</>, (
           <span className="flex gap-2">
