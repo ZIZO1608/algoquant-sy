@@ -14,6 +14,7 @@ import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marke
 import { Brief, MarketView, type Insights } from "./Insights";
 import { hasLevels, LockedLevels, TrialBar, type WithLevels } from "./Access";
 import { CheckList, MarketBoard, MODE_NAME, MODE_TFS, SizeButton, type Checks, type Mode } from "./Board";
+import { SummaryBoard } from "./Summary";
 
 type Reason = { ind: string; k: number; label: string; trades: number; wins: number; net: number; pf: number | null };
 export type Opportunity = {
@@ -69,7 +70,8 @@ function Levels({ o }: { o: WithLevels }) {
   );
 }
 
-export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean }) {
+/** `embedded`: inside another list, so it doesn't claim the #o12 address of the real card. */
+export function OpportunityCard({ o, tour, embedded }: { o: Opportunity; tour?: boolean; embedded?: boolean }) {
   const { t, lang } = useI18n();
   const { features } = useConfig();
   const [why, setWhy] = useState(false);
@@ -77,7 +79,7 @@ export function OpportunityCard({ o, tour }: { o: Opportunity; tour?: boolean })
   const note = lang === "ar" ? o.note_ar || o.note_en : o.note_en || o.note_ar;
   const name = t(marketName(o.symbol));
   return (
-    <article id={`o${o.id}`} data-tour={tour ? "opp-card" : undefined} className="card card-hover flex scroll-mt-24 flex-col p-5">
+    <article id={embedded ? undefined : `o${o.id}`} data-tour={tour ? "opp-card" : undefined} className="card card-hover flex scroll-mt-24 flex-col p-5">
       <div className="mb-4 flex items-start gap-3">
         <MarketIcon id={o.symbol} size={44} />
         <div className="min-w-0 flex-1">
@@ -233,6 +235,7 @@ export default function OpportunitiesPage() {
           </>
         )}
       </PageHero>
+      {showOpps && <SummaryBoard className="mb-12" />}
       {showView && view.data?.brief && <div className="wrap mb-12"><Brief b={view.data.brief} /></div>}
       {showOpps && (
       <section className="wrap scroll-mt-20" id="open">
@@ -281,8 +284,8 @@ export default function OpportunitiesPage() {
         <SectionHead
           title={l("Every market, right now", "كل الأسواق، هلق")}
           lead={l(
-            "Buy or sell only shows when a signal passed all five checks. Otherwise it says wait, and why. Waiting is a decision too.",
-            "الشراء أو البيع بيبين بس لما الإشارة تنجح بالفحوصات الخمسة. غير هيك بتقول انتظار، وليش. الانتظار كمان قرار.",
+            "Filled colour is a full trade that passed the five checks. An outline is only where the tested indicators point, and the arrow says why there's no trade yet.",
+            "اللون المليان صفقة كاملة نجحت بالفحوصات الخمسة. الإطار الفاضي بس وين المؤشرات المختبرة، والسهم بيقلك ليش لسا ما في صفقة.",
           )}
         />
         <MarketBoard mode={mode} />

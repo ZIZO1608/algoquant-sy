@@ -17,7 +17,9 @@ import { orbexLink } from "../../lib/track";
 import { hasLevels, LockedLevels, TrialBar } from "./Access";
 import { Select } from "../../components/Select";
 import { AlertForm, AlertSaved, LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
-import { CheckList, MODE_TFS, RegimeChip, SignalBadge, SizeButton, savedSize, storeSize, type Board, type BoardRow, type Signal } from "./Board";
+import { CheckList, MODE_TFS, RegimeChip, RowBadge, SizeButton, savedSize, storeSize, sideOf, type Board, type BoardRow } from "./Board";
+import { SummaryBoard } from "./Summary";
+import { useConfig } from "../../lib/config";
 import { CandleChart } from "./CandleChart";
 import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./MarketHero";
 
@@ -27,11 +29,13 @@ import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./Mar
 
 type Mode = "day" | "swing";
 
-const FILTERS: { k: "ALL" | Signal; name: L }[] = [
+type Filter = "ALL" | "BUY" | "SELL" | "SPLIT" | "DATA";
+const filterOf = (r: BoardRow): Filter => (r.signal === "DATA" ? "DATA" : ({ 1: "BUY", "-1": "SELL", 0: "SPLIT" } as const)[sideOf(r)]);
+const FILTERS: { k: Filter; name: L }[] = [
   { k: "ALL", name: l("All", "الكل") },
   { k: "BUY", name: l("Buy", "شراء") },
   { k: "SELL", name: l("Sell", "بيع") },
-  { k: "WAIT", name: l("Wait", "انتظار") },
+  { k: "SPLIT", name: l("Split", "منقسمة") },
   { k: "DATA", name: l("No data", "بيانات ناقصة") },
 ];
 const MODE_NOTE: Record<Mode | "compare", L> = {
@@ -121,7 +125,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   const [mode, setMode] = useState<Mode>("day");
   const [compare, setCompare] = useState(false);
   const [tf, setTf] = useState<Tf>("H1");
-  const [filter, setFilter] = useState<"ALL" | Signal>("ALL");
+  const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
   const { favorites } = useDesk();
   const favs = useMemo(() => favorites.filter((f) => f.startsWith("market:")).map((f) => f.slice(7)), [favorites]);
@@ -139,7 +143,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   const rows = useMemo(() => {
     if (!board) return [];
     const q = query.trim().toLowerCase();
-    const found = board.rows.filter((r) => (filter === "ALL" || r.signal === filter) && (!onlyFavs || favs.includes(r.id)) && (!q || `${r.id} ${marketName(r.id).en} ${marketName(r.id).ar}`.toLowerCase().includes(q)));
+    const found = board.rows.filter((r) => (filter === "ALL" || filterOf(r) === filter) && (!onlyFavs || favs.includes(r.id)) && (!q || `${r.id} ${marketName(r.id).en} ${marketName(r.id).ar}`.toLowerCase().includes(q)));
     return favFirst(found, (r) => favs.includes(r.id));
   }, [board, filter, onlyFavs, favs, query]);
 
@@ -208,7 +212,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
               <article key={m} className="rounded-[14px] border border-ink-line bg-ink-2 p-4">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="font-bold">{t(m === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(marketName(active))}</h3>
-                  {r && <SignalBadge s={r.signal} />}
+                  {r && <RowBadge r={r} />}
                 </div>
                 {r ? <Detail r={r} mode={m} tf={MODE_TFS[m].at(-1)!} compact /> : <Loading />}
               </article>
@@ -247,7 +251,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
                       <span className="block truncate text-xs text-mute"><bdi dir="ltr">{r.id}</bdi> · {t(REGIME[r.regime?.id ?? "unclear"].name)}</span>
                     </span>
                     <span className="flex flex-col items-end gap-1 pe-1">
-                      <SignalBadge s={r.signal} />
+                      <RowBadge r={r} />
                       {livePx(r.id, r.last) != null && <span dir="ltr" className="num text-[11px] text-mute">{fmtPx(livePx(r.id, r.last)!)}</span>}
                     </span>
                   </button>
@@ -268,7 +272,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
                       <p className="text-xs text-mute">{t(mode === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(TF_LABEL[row.opp?.tf ?? tf])}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1"><SignalBadge s={row.signal} /><RegimeChip r={row.regime} small /></div>
+                  <div className="flex shrink-0 flex-col items-end gap-1"><RowBadge r={row} /><RegimeChip r={row.regime} small /></div>
                 </div>
                 <Detail r={row} mode={mode} tf={tf} />
               </>
@@ -343,7 +347,7 @@ function Verdict({ day, swing, id }: { day: Board | null; swing: Board | null; i
         <a key={name.en} href="#board" className="rounded-xl bg-ink/60 px-3 py-2 hover:bg-white/5">
           <span className="mb-1 block text-[11px] text-mute">{t(name)}</span>
           {r ? (
-            <span className="flex flex-wrap items-center gap-1.5"><SignalBadge s={r.signal} /><RegimeChip r={r.regime} small /></span>
+            <span className="flex flex-wrap items-center gap-1.5"><RowBadge r={r} /><RegimeChip r={r.regime} small /></span>
           ) : (
             <span className="block h-6 w-24 animate-pulse rounded bg-ink-3" />
           )}
@@ -445,8 +449,10 @@ export function TradingHome() {
   const day = useApi<Board>("/api/board?mode=day", 120_000);
   const swing = useApi<Board>("/api/board?mode=swing", 120_000);
   const [active, setActive] = useState("XAUUSD");
+  const { features } = useConfig();
   return (
     <>
+      {features.opportunities && <SummaryBoard className="pt-6 sm:pt-10" />}
       <Hero day={day} swing={swing} active={active} setActive={setActive} />
       <OpportunityBoard day={day} swing={swing} active={active} setActive={setActive} />
     </>

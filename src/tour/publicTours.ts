@@ -120,6 +120,15 @@ export const publicTours: TourDefinition[] = [
         },
       },
       {
+        target: '[data-tour="summary-row"]',
+        optional: true, // only once the board has loaded
+        title: { en: "The short answer", ar: "الخلاصة" },
+        text: {
+          en: "Every market has buy or sell next to it. Tap one for its entry, stop, target and what the indicators say.",
+          ar: "كل سوق جنبه شراء أو بيع. اضغط عليه بيطلعلك الدخول والوقف والهدف وشو بتقول المؤشرات.",
+        },
+      },
+      {
         target: '[data-tour="trade-price-panel"]',
         title: { en: "Prices, live", ar: "الأسعار مباشرة" },
         text: {
@@ -236,10 +245,10 @@ export const publicTours: TourDefinition[] = [
         path: "/opportunities",
         target: '[data-tour="board-row"]',
         optional: true, // only once the board has loaded
-        title: { en: "Buy, sell or wait", ar: "شراء، بيع، أو انتظار" },
+        title: { en: "Every market, and why", ar: "كل سوق، وليش" },
         text: {
-          en: "Every market has its line. Most of the time it says wait: open the arrow to read why.",
-          ar: "كل سوق إله سطر. أغلب الوقت بيقول انتظار: افتح السهم لتقرا ليش.",
+          en: "Filled colour is a full trade. An outline is only where the indicators point: open the arrow to read why.",
+          ar: "اللون المليان صفقة كاملة. الإطار الفاضي بس وين المؤشرات: افتح السهم لتقرا ليش.",
         },
       },
       {

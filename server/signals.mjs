@@ -496,6 +496,50 @@ export function boardView(mode) {
   };
 }
 
+/** Which way the tested settings of a market point: 1 or -1 when at least 60% agree, 0 when they are split. */
+export const leanSide = (buys, sells) => {
+  const n = buys + sells;
+  return n && Math.max(buys, sells) / n >= 0.6 ? (buys > sells ? 1 : -1) : 0;
+};
+
+/** The settings worth listening to on one market, over every timeframe, with the side and price of their last signal. */
+function leanOf(symbol) {
+  const study = summaryOf(symbol);
+  const all = [];
+  for (const tf of TFS)
+    for (const [ind, list] of Object.entries(SETTINGS))
+      list.forEach((p, k) => {
+        const f = flipOf(symbol, tf, ind, k);
+        const w = study?.tf?.[tf]?.ind?.[ind]?.[k]?.w;
+        if (f && w && qualified(w)) all.push({ ind, label: settingLabel(ind, p), tf, ...f, net: w["1Y"][2] });
+      });
+  const count = (list, side) => list.filter((x) => x.side === side).length;
+  const buys = count(all, 1);
+  const sells = count(all, -1);
+  const side = leanSide(buys, sells);
+  const best = all.sort((a, b) => b.net - a.net).map(({ net: _net, ...x }) => x);
+  const top = side ? best.filter((x) => x.side === side).slice(0, 5) : [1, -1].flatMap((s) => best.filter((x) => x.side === s).slice(0, 3));
+  return { side, buys, sells, tfs: TFS.map((tf) => ({ tf, buys: count(all.filter((x) => x.tf === tf), 1), sells: count(all.filter((x) => x.tf === tf), -1) })), top };
+}
+
+/**
+ * The short answer, one row per market: its published opportunities (one per timeframe at most), and where the tested
+ * indicators point. A draft waiting for approval is never in it. Opportunities first, the rest in the usual order.
+ */
+export function summaryView() {
+  const boards = [boardView("day"), boardView("swing")];
+  const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC").all().map(publicOpp);
+  const rows = INSTRUMENTS.map(({ id }) => {
+    const [day, swing] = boards.map((b) => b.rows.find((r) => r.id === id));
+    const known = day.dataStatus === "ready" || day.dataStatus === "closed";
+    const lean = known ? leanOf(id) : { side: 0, buys: 0, sells: 0, tfs: [], top: [] };
+    // a signal that was held back says more than "quiet"
+    const why = [swing, day].map((r) => r.why).find((w) => w && w !== "quiet" && (w !== "nothing" || !(lean.buys + lean.sells))) ?? "quiet";
+    return { id, last: day.last, dataStatus: day.dataStatus, why, opps: open.filter((o) => o.symbol === id), lean };
+  });
+  return { updatedAt: signalsUpdatedAt(), rows: rows.sort((a, b) => Number(b.opps.length > 0) - Number(a.opps.length > 0)) };
+}
+
 export function opportunitiesView() {
   const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC LIMIT 60").all().map(publicOpp);
   const past = db.prepare("SELECT * FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') ORDER BY closed_at DESC LIMIT 30").all().map(publicOpp);
@@ -522,6 +566,12 @@ export function addSignalRoutes(app, { tooMany, accessOf = () => ({ full: true }
     const v = opportunitiesView();
     const access = accessOf(c);
     return c.json(access.full ? { ...v, access } : { ...v, open: v.open.map(lockOpp), access });
+  });
+  app.get("/api/summary", (c) => {
+    if (tooMany(c)) return c.json({ error: "slow down" }, 429);
+    c.header("Cache-Control", "no-store");
+    const v = summaryView();
+    return c.json(accessOf(c).full ? v : { ...v, rows: v.rows.map((r) => ({ ...r, opps: r.opps.map(lockOpp) })) });
   });
   app.get("/api/board/candles/:symbol", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);

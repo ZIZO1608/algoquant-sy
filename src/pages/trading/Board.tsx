@@ -47,6 +47,23 @@ export function SignalBadge({ s }: { s: Signal }) {
   return <span className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-bold ${SIGNAL[s].c}`}>{t(SIGNAL[s].name)}</span>;
 }
 
+/** Buy or sell. Filled: a full trade. Outline: only where most tested indicators point (0 = they are split). */
+export function DirectionBadge({ side, solid }: { side: 1 | -1 | 0; solid?: boolean }) {
+  const { t } = useI18n();
+  const c = !side ? "border-white/15 text-[#c4d4ea]" : side === 1 ? (solid ? "border-emerald-400 bg-emerald-400 text-ink" : "border-emerald-400/60 text-emerald-300") : solid ? "border-rose-400 bg-rose-400 text-ink" : "border-rose-400/60 text-rose-300";
+  const name = !side ? l("Indicators split", "المؤشرات منقسمة") : solid ? (side === 1 ? l("Buy", "شراء") : l("Sell", "بيع")) : side === 1 ? l("Indicators: buy", "المؤشرات: شراء") : l("Indicators: sell", "المؤشرات: بيع");
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2.5 py-1 font-bold ${solid ? "text-sm" : "text-xs"} ${c}`}>{t(name)}</span>;
+}
+/** Where the tested settings of a row point, by the same rule as the server's leanSide(). */
+export function leanOf(r: BoardRow): 1 | -1 | 0 {
+  const buys = r.tfs.reduce((n, x) => n + x.buys, 0);
+  const sells = r.tfs.reduce((n, x) => n + x.sells, 0);
+  return buys + sells && Math.max(buys, sells) / (buys + sells) >= 0.6 ? (buys > sells ? 1 : -1) : 0;
+}
+/** The side a row shows, whether it is a full trade or only the indicators. */
+export const sideOf = (r: BoardRow): 1 | -1 | 0 => r.opp?.side ?? (r.signal === "DATA" ? 0 : leanOf(r));
+export const RowBadge = ({ r }: { r: BoardRow }) => (r.opp ? <DirectionBadge side={r.opp.side} solid /> : r.signal === "DATA" ? <SignalBadge s="DATA" /> : <DirectionBadge side={leanOf(r)} />);
+
 /** The five checks an opportunity passed. Older opportunities, from before the checks, show nothing. */
 export function CheckList({ c }: { c: Checks }) {
   const { t } = useI18n();
@@ -176,7 +193,7 @@ function Cell({ r }: { r: BoardRow }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        <SignalBadge s={r.signal} />
+        <RowBadge r={r} />
         <RegimeChip r={r.regime} small />
       </div>
       {r.opp ? (
