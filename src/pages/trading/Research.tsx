@@ -67,7 +67,7 @@ const span = (min: number): L => (min >= 1440 && min % 1440 === 0 ? tfName(`D${m
 function Note({ icon: Icon, title, text, children }: { icon: typeof Clock; title: L; text: L; children?: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="card flex flex-col items-center py-12 text-center">
+    <div data-tour="model-result" className="card flex flex-col items-center py-12 text-center">
       <Icon size={28} className="mb-3 text-aq-light" aria-hidden />
       <h2 className="mb-2 text-xl font-bold">{t(title)}</h2>
       <p className="max-w-md text-sm leading-relaxed text-mute">{t(text)}</p>
@@ -117,7 +117,7 @@ function Stats({ m }: { m: Metrics }) {
   const share = (k: string) => Math.round((m.first_barrier?.[k] ?? 0) * 100);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div data-tour="model-stats" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Fact name={l("Trades in the test", "صفقات الاختبار")}><bdi dir="ltr" className="num">{m.n}</bdi></Fact>
         <Fact name={l("Average result per trade", "متوسط نتيجة الصفقة")}><bdi dir="ltr" className="num">{num(m.expectancy_r)} R</bdi></Fact>
         <Fact name={l("Profit factor", "معامل الربح")}><bdi dir="ltr" className="num">{num(m.profit_factor)}</bdi></Fact>
@@ -193,7 +193,7 @@ function Result({ mode, symbol, indicator }: { mode: Mode; symbol: string; indic
         </p>
       )}
       <article className="card">
-        <header className="mb-5 flex flex-wrap items-center gap-3">
+        <header data-tour="model-result" className="mb-5 flex flex-wrap items-center gap-3">
           <MarketIcon id={symbol} size={36} />
           <div className="min-w-0 flex-1 max-sm:min-w-[60%]">
             <h2 className="text-xl font-bold">{t(marketName(symbol))} · {t(indName(indicator))}</h2>
@@ -288,7 +288,7 @@ export default function ResearchPage() {
             </button>
           ))}
         </div>
-        <div className="mb-6 mt-3 grid gap-3 sm:grid-cols-2">
+        <div data-tour="model-pick" className="mb-6 mt-3 grid gap-3 sm:grid-cols-2">
           <Select aria-label={t(l("Market", "السوق"))} withIcon className={cls} value={symbol} onChange={setSymbol} options={(syms.data?.symbols ?? [{ id: symbol }]).map((x) => ({ value: x.id, label: t(marketName(x.id)), icon: <MarketIcon id={x.id} /> }))} />
           <Select
             aria-label={t(l("Indicator", "المؤشر"))} className={cls} value={indicator} onChange={setIndicator}
@@ -302,7 +302,7 @@ export default function ResearchPage() {
       </section>
       <section className="wrap mt-16">
         <SectionHead title={l("How a result gets here", "كيف بتوصل النتيجة لهون")} />
-        <ol className="grid gap-4 md:grid-cols-3">
+        <ol data-tour="model-how" className="grid gap-4 md:grid-cols-3">
           {([
             [l("Chosen on the past", "منختار من الماضي"), l("Every timeframe tries many entry, stop and target settings, and only knows the prices before each choice.", "كل فريم بيجرّب إعدادات كتيرة للدخول والوقف والهدف، وما بيعرف غير الأسعار اللي قبل كل اختيار.")],
             [l("Checked on later prices", "منفحص على أسعار بعدها"), l("The timeframes are compared on a later period, with the costs counted.", "الفريمات بتتقارن على فترة لاحقة، والتكاليف محسوبة.")],

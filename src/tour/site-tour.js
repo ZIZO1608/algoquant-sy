@@ -475,7 +475,7 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
     if (!tall && r.top >= lo && r.bottom <= hi && !sideways(el)) return;
     if (!tall && phone && r.top >= innerHeight * 0.5 && r.bottom <= innerHeight - 8 && !sideways(el)) return;
     var sp = el.style.scrollMarginTop; el.style.scrollMarginTop = "84px"; // clears sticky headers
-    el.scrollIntoView({ block: tall || phone ? "start" : "center", inline: "center", behavior: "instant" });
+    el.scrollIntoView({ block: tall || phone ? "start" : "center", inline: r.width > innerWidth ? "nearest" : "center", behavior: "instant" }); // a row wider than the phone keeps its start in view
     el.style.scrollMarginTop = sp;
     await sleep(60);
   };

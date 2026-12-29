@@ -33,8 +33,8 @@ function NowTable() {
             </tr>
           </thead>
           <tbody className="divide-y divide-ink-line">
-            {day.data.rows.map((r) => (
-              <tr key={r.id}>
+            {day.data.rows.map((r, i) => (
+              <tr key={r.id} data-tour={i === 0 ? "reg-now" : undefined}>
                 <td className="px-4 py-3 font-semibold"><span className="flex items-center gap-2.5"><MarketIcon id={r.id} /> {t(marketName(r.id))}</span></td>
                 {tfs.map((tf) => {
                   const g = of(r.id, tf);
@@ -78,7 +78,7 @@ function FitTable() {
   const hasReg = rows.some((r) => Object.keys(r.sum).length);
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div data-tour="reg-pick" className="mb-4 flex flex-wrap items-center gap-2">
         <Select aria-label={t(l("Market", "السوق"))} withIcon value={symbol} onChange={setSymbol} className="min-h-[44px] w-48 rounded-xl border border-ink-line bg-ink-2 px-3 text-sm outline-none focus:border-aq" options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name), icon: <MarketIcon id={i.id} /> }))} />
         <div className="inline-flex gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
           {(["H1", "H4", "D1"] as Tf[]).map((x) => (
@@ -145,10 +145,10 @@ export default function RegimesPage() {
       />
       <section className="wrap">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {REGIME_IDS.map((id) => {
+          {REGIME_IDS.map((id, i) => {
             const g = REGIME[id];
             return (
-              <article key={id} className="card flex flex-col p-5">
+              <article key={id} data-tour={i === 0 ? "reg-state" : undefined} className="card flex flex-col p-5">
                 <span className={`mb-3 h-1 w-10 rounded-full ${g.bar}`} />
                 <h3 className="text-lg font-bold">{t(g.name)}</h3>
                 <p className="mt-1 text-sm text-[#c4d4ea]">{t(g.short)}</p>
@@ -178,7 +178,7 @@ export default function RegimesPage() {
 
       <section className="wrap mt-10">
         <div className="flex flex-wrap gap-3">
-          <Link to="/opportunities#board" className="btn-primary">{t(l("See today's decisions", "شوف قرارات اليوم"))} <ArrowRight size={16} className="rtl:rotate-180" /></Link>
+          <Link to="/opportunities#board" data-tour="reg-decisions" className="btn-primary">{t(l("See today's decisions", "شوف قرارات اليوم"))} <ArrowRight size={16} className="rtl:rotate-180" /></Link>
           <Link to="/academy?lesson=regimes" className="btn-ghost">{t(l("Lesson: trend, range or volatility?", "درس: اتجاه، نطاق أو تقلّب؟"))}</Link>
         </div>
         <Risk />

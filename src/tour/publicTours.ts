@@ -233,6 +233,16 @@ export const publicTours: TourDefinition[] = [
         },
       },
       {
+        path: "/opportunities",
+        target: '[data-tour="board-row"]',
+        optional: true, // only once the board has loaded
+        title: { en: "Buy, sell or wait", ar: "شراء، بيع، أو انتظار" },
+        text: {
+          en: "Every market has its line. Most of the time it says wait: open the arrow to read why.",
+          ar: "كل سوق إله سطر. أغلب الوقت بيقول انتظار: افتح السهم لتقرا ليش.",
+        },
+      },
+      {
         path: "/submit",
         target: '[data-tour="submit-kind"]',
         title: { en: "Suggest a bot, or sell yours", ar: "اقترح بوت، أو بيع تبعك" },
@@ -299,6 +309,92 @@ export const publicTours: TourDefinition[] = [
         text: {
           en: "We try many values on real prices in seconds, or test the numbers you type. You also see how they did on prices the search never saw.",
           ar: "منجرّب قيم كتير على أسعار حقيقية بثواني، أو منختبر الأرقام اللي بتكتبها. وبتشوف كمان كيف كانت على أسعار ما شافها البحث.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-regimes",
+    when: onTrading,
+    path: "/regimes",
+    title: { en: "Trend, range or volatility?", ar: "اتجاه، نطاق، أو تقلّب؟" },
+    description: { en: "What state each market is in, and what works in it", ar: "بأي حالة كل سوق، وشو بينفع فيها" },
+    steps: [
+      {
+        target: '[data-tour="reg-state"]',
+        title: { en: "Five market states", ar: "خمس حالات للسوق" },
+        text: {
+          en: "Each card explains one state: how we recognise it, and how to trade when you see it.",
+          ar: "كل بطاقة بتشرح حالة: كيف منعرفها، وكيف تتعامل معها لما تشوفها.",
+        },
+      },
+      {
+        target: '[data-tour="reg-now"]',
+        optional: true, // only once the board has loaded
+        title: { en: "Where each market is now", ar: "وين كل سوق هلق" },
+        text: {
+          en: "One market can trend on the daily chart and go sideways on the hourly one. Check the timeframe you trade on.",
+          ar: "نفس السوق ممكن يكون باتجاه على اليومي وعم يمشي بالعرض على الساعة. شوف الفريم اللي بتتداول عليه.",
+        },
+      },
+      {
+        target: '[data-tour="reg-pick"]',
+        title: { en: "See what worked in each state", ar: "شوف شو نجح بكل حالة" },
+        text: {
+          en: "Pick a market and a timeframe. The table below shows how each indicator did over the last year, after the spread.",
+          ar: "اختار سوق وفريم. الجدول تحت بيوريك كيف كان كل مؤشر بآخر سنة، بعد السبريد.",
+        },
+      },
+      {
+        target: '[data-tour="reg-decisions"]',
+        title: { en: "Next: today's decisions", ar: "بعدها: قرارات اليوم" },
+        text: {
+          en: "This button takes you to what we decided on each market today, and why.",
+          ar: "هالزر بياخدك على قرارنا لكل سوق اليوم، وليش.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-research", // offered only while Tested models is switched on (PublicTour.tsx)
+    when: onTrading,
+    path: "/research",
+    title: { en: "How to read a tested model", ar: "كيف تقرا نموذج مدروس" },
+    description: { en: "Pick a market, and see what passed every check", ar: "اختار سوق، وشوف شو نجح بكل الفحوصات" },
+    steps: [
+      {
+        target: '[data-tour="model-pick"]',
+        title: { en: "Pick a market and an indicator", ar: "اختار السوق والمؤشر" },
+        text: {
+          en: "Above them, choose Scalping or Long term, whichever is closer to how you trade.",
+          ar: "وفوقهم اختار سكالبينج أو طويل الأمد، حسب أسلوبك بالتداول.",
+        },
+      },
+      {
+        target: '[data-tour="model-result"]',
+        optional: true,
+        title: { en: "One result, or none", ar: "نتيجة وحدة، أو ولا شي" },
+        text: {
+          en: "You only see the timeframe that passed every check. When nothing passed, the page says so instead of showing a weak result.",
+          ar: "بتشوف بس الفريم اللي نجح بكل الفحوصات. وإذا ما نجح شي، الصفحة بتقلك بدل ما تعرض نتيجة ضعيفة.",
+        },
+      },
+      {
+        target: '[data-tour="model-stats"]',
+        optional: true, // only when a model passed
+        wait: 1500,
+        title: { en: "How it did in the test", ar: "كيف كانت نتيجته بالاختبار" },
+        text: {
+          en: "R is the amount you risk on a trade, so 0.10 R is a tenth of it. Look at the largest drop too. Past results are not a promise.",
+          ar: "الـ R هو المبلغ اللي بتخاطر فيه بالصفقة، يعني 0.10 R هو عُشره. وشوف كمان أكبر تراجع. النتيجة السابقة مو وعد.",
+        },
+      },
+      {
+        target: '[data-tour="model-how"]',
+        title: { en: "Why so few get here", ar: "ليش قليل اللي بيوصل لهون" },
+        text: {
+          en: "A model is chosen on old prices, compared on later ones, then checked once more on prices nobody has used.",
+          ar: "النموذج بينختار على أسعار قديمة، وبيتقارن على أسعار بعدها، وبعدين بينفحص مرة أخيرة على أسعار ما استعملها حدا.",
         },
       },
     ],

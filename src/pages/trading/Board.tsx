@@ -209,11 +209,11 @@ export function MarketBoard({ mode }: { mode: Mode }) {
         <span className="w-8" />
       </div>
       <ul className="divide-y divide-ink-line">
-        {ids.map((id) => {
+        {ids.map((id, at) => {
           const rows = list.map((b) => b.rows.find((r) => r.id === id)!);
           const expanded = open === id;
           return (
-            <li key={id}>
+            <li key={id} data-tour={at === 0 ? "board-row" : undefined}>
               <div className={`grid items-center gap-3 px-4 py-3 ${list.length === 2 ? "grid-cols-2 sm:grid-cols-[1.1fr_1fr_1fr_auto]" : "grid-cols-[1fr_auto] sm:grid-cols-[1.1fr_2fr_auto]"}`}>
                 <div className={`min-w-0 ${list.length === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
                   <p className="flex items-center gap-2 font-semibold"><MarketIcon id={id} /> {t(marketName(id))}</p>
