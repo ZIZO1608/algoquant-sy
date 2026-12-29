@@ -30,6 +30,7 @@ import { addSignalAdminRoutes, addSignalRoutes, onSignals, startSignals } from "
 import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, profileOf, startAlerts } from "./profile.mjs";
 import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
 import { addSubmissionAdminRoutes, addSubmissionRoutes, TERMS_VERSION } from "./submissions.mjs";
+import { stopOnSignal } from "./shutdown.mjs";
 import { addAccountAdminRoutes, addAccountRoutes } from "./accounts.mjs";
 import {
   addAdminRoutes, cleanUsername, endSiteSessions, mayOpen, mayUseHost, ownerUsername, setSitePassword, settingsFor, signedIn,
@@ -1372,4 +1373,5 @@ startLeadReminders();
 startEngineNews();
 startInstagram(aiModel);
 startIndexing(publicConfig);
-serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));
+const server = serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));
+stopOnSignal(server);
