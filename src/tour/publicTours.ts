@@ -120,15 +120,6 @@ export const publicTours: TourDefinition[] = [
         },
       },
       {
-        target: '[data-tour="summary-row"]',
-        optional: true, // only once the board has loaded
-        title: { en: "The short answer", ar: "الخلاصة" },
-        text: {
-          en: "Every market has buy or sell next to it. Tap one for its entry, stop, target and what the indicators say.",
-          ar: "كل سوق جنبه شراء أو بيع. اضغط عليه بيطلعلك الدخول والوقف والهدف وشو بتقول المؤشرات.",
-        },
-      },
-      {
         target: '[data-tour="trade-price-panel"]',
         title: { en: "Prices, live", ar: "الأسعار مباشرة" },
         text: {
@@ -143,6 +134,15 @@ export const publicTours: TourDefinition[] = [
         text: {
           en: "Choose an indicator or new opportunities, then up, down or both. We send you a message when it happens.",
           ar: "اختار مؤشر أو الفرص الجديدة، وبعدين طلوع أو نزول أو التنين. ومنبعتلك رسالة لما يصير.",
+        },
+      },
+      {
+        target: '[data-tour="summary-row"]',
+        optional: true, // only once the board has loaded
+        title: { en: "The short answer", ar: "الخلاصة" },
+        text: {
+          en: "Every market has buy or sell next to it. Tap one for its entry, stop, target and what the indicators say.",
+          ar: "كل سوق جنبه شراء أو بيع. اضغط عليه بيطلعلك الدخول والوقف والهدف وشو بتقول المؤشرات.",
         },
       },
       {

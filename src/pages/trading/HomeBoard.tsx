@@ -360,6 +360,7 @@ function Verdict({ day, swing, id }: { day: Board | null; swing: Board | null; i
 function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
   const { t } = useI18n();
   const { status, tickers, feed, closed: shut } = useMarket();
+  const { features } = useConfig();
   const m = liveOf(active)!;
   const tk = tickers[m.pair];
   const ch = changePct(tk);
@@ -390,7 +391,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
           <div className="rise mb-5 hidden max-w-xl sm:block" style={{ "--i": 5 } as CSSProperties}><SearchBar /></div>
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Magnetic>
-              <a href="#board" className="btn-primary px-4 py-3 text-sm sm:px-6 sm:py-3.5 sm:text-base"><RollText text={t(l("See the opportunity board", "شوف لوحة الفرص"))} /> <ArrowDown size={17} /></a>
+              <a href={features.opportunities ? "#summary" : "#board"} className="btn-primary px-4 py-3 text-sm sm:px-6 sm:py-3.5 sm:text-base"><RollText text={t(l("See the opportunity board", "شوف لوحة الفرص"))} /> <ArrowDown size={17} /></a>
             </Magnetic>
             <a {...orbexLink("trading", "/home-hero")} className="btn-ghost px-4 py-3 text-sm sm:px-6 sm:py-3.5 sm:text-base"><RollText text={t(l("Open your Orbex account", "افتح حسابك على Orbex"))} /></a>
             <Link to="/academy" className="inline-flex items-center gap-1.5 px-2 text-sm font-semibold text-aq-light"><BookOpen size={15} /> {t(l("New to trading? Start here", "جديد بالتداول؟ ابدأ من هون"))}</Link>
@@ -452,8 +453,8 @@ export function TradingHome() {
   const { features } = useConfig();
   return (
     <>
-      {features.opportunities && <SummaryBoard className="pt-6 sm:pt-10" />}
       <Hero day={day} swing={swing} active={active} setActive={setActive} />
+      {features.opportunities && <SummaryBoard className="pt-8 sm:pt-14" />}
       <OpportunityBoard day={day} swing={swing} active={active} setActive={setActive} />
     </>
   );
