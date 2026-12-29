@@ -25,6 +25,17 @@ published model's, and a written plan or result can't be changed.
 A trial keeps its timeframe and takes the new numbers of each study. It goes on when a study no longer passes the checks,
 so that bad stretches count too, and it lasts until someone stops it.
 
+With "Start private trials by itself" on, a model that passes starts its trial at once. A trial the admin stopped isn't
+started again by itself. The website asks for news every five minutes (`/admin/news`) and tells the admin when a trial
+starts this way and when it has as many finished trades as the owner's rule asks for.
+
+## When it studies
+
+By itself, after the number of closed candles that tested best for that indicator (`intervals_bars`). Admin > Research >
+Automatic studies can set hours between two studies instead, and a part of the day. Both are kept apart from the owner's
+decisions, so a change studies nothing again. A published model or a running trial ignores them: it renews itself in the
+rhythm it was tested with. "Study now" never waits.
+
 ## Setting it up on Coolify
 
 1. Add a second application from this repository with the base directory `/research` and the Dockerfile build.

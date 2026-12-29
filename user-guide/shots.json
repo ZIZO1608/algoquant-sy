@@ -1666,6 +1666,63 @@
       ]
     },
     {
+      "id": "research-schedule",
+      "url": "/admin?tab=research",
+      "wait_for": "[data-tour=research-schedule] button:has-text('Save study hours')",
+      "css": "header.sticky{position:static!important}",
+      "actions": [
+        {
+          "wait_for": "[data-tour=research-schedule]"
+        },
+        {
+          "click": "[data-tour=research-schedule] label:has-text('How often') [role=combobox]"
+        },
+        {
+          "click": "[role=option]:has-text('After the hours')"
+        },
+        {
+          "fill": {
+            "selector": "[data-tour=research-schedule] input[type=number]",
+            "value": "12"
+          }
+        },
+        {
+          "click": "[data-tour=research-schedule] [role=switch] >> nth=0"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "clip": "[data-tour=research-schedule]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "how",
+          "selector": "[data-tour=research-schedule] label:has-text('How often') [role=combobox]"
+        },
+        {
+          "key": "hours",
+          "selector": "[data-tour=research-schedule] input[type=number]"
+        },
+        {
+          "key": "window",
+          "selector": "[data-tour=research-schedule] [role=switch] >> nth=0"
+        },
+        {
+          "key": "times",
+          "selector": "[data-tour=research-schedule] div.grid-cols-2:has(label:has-text('From'))"
+        },
+        {
+          "key": "auto",
+          "selector": "[data-tour=research-schedule] [role=switch] >> nth=1"
+        },
+        {
+          "key": "save",
+          "selector": "[data-tour=research-schedule] button:has-text('Save study hours')"
+        }
+      ]
+    },
+    {
       "id": "settings-full",
       "url": "/admin?tab=settings",
       "wait_for": "text=Referral link",

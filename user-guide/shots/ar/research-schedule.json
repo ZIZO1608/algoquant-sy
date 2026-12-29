@@ -1,0 +1,48 @@
+{
+  "image": "research-schedule.png",
+  "width": 968,
+  "height": 600.5,
+  "url": "http://ai.localhost:3199/admin?tab=research",
+  "display_url": "ai.algoquant-sy.com/admin?tab=research",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "how": [
+      29,
+      140,
+      445,
+      46
+    ],
+    "hours": [
+      494,
+      140,
+      445,
+      46
+    ],
+    "window": [
+      895,
+      276,
+      44,
+      24
+    ],
+    "times": [
+      29,
+      338,
+      384,
+      68
+    ],
+    "auto": [
+      895,
+      426,
+      44,
+      24
+    ],
+    "save": [
+      29,
+      527.5,
+      149.3,
+      44
+    ]
+  },
+  "captured": "2026-12-29 10:57"
+}

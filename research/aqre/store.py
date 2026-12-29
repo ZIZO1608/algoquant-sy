@@ -72,6 +72,9 @@ WHEN OLD.status IS NOT NULL OR NEW.watch_id <> OLD.watch_id OR NEW.side <> OLD.s
   OR NEW.sl <> OLD.sl OR NEW.tp <> OLD.tp OR NEW.expiry <> OLD.expiry
 BEGIN SELECT RAISE(ABORT, 'a trial signal cannot be changed'); END;
 CREATE TABLE IF NOT EXISTS prices (symbol TEXT NOT NULL, base TEXT NOT NULL, provider TEXT NOT NULL, last INTEGER NOT NULL, stale INTEGER NOT NULL, note TEXT NOT NULL, checked_at TEXT NOT NULL, PRIMARY KEY (symbol, base)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, body TEXT NOT NULL) WITHOUT ROWID;
+-- what the website tells the admin about. `once` keeps the same thing from being told twice.
+CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY, once TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
 """
 
@@ -115,6 +118,13 @@ class Store:
     def policy(self) -> tuple[int, dict]:
         r = self.one("SELECT version, body FROM policies ORDER BY version DESC LIMIT 1")
         return r["version"], json.loads(r["body"])
+
+    def setting(self, key) -> dict:
+        r = self.one("SELECT body FROM settings WHERE key = ?", key)
+        return json.loads(r["body"]) if r else {}
+
+    def tell(self, once, kind, body):
+        self.run("INSERT OR IGNORE INTO news (once, kind, body, created_at) VALUES (?, ?, ?, ?)", once, kind, json.dumps(body), iso())
 
     # ---------- prices: raw rows [t, open, high, low, close, spread in price units or NaN] ----------
     def _file(self, provider, symbol, base):

@@ -168,9 +168,9 @@ def create(service: Service | None = None, key: str | None = None) -> FastAPI:
                 last |= {"reasons": body.get("reasons", []), "error": body.get("error"), "closest": closest(v, last["id"])}
             brief = lambda w: w and {x: w[x] for x in ("version", "timeframe", "score", "status", "effective_at", "created_at", "provider")}
             wait = v.s.one("SELECT * FROM winners WHERE mode = ? AND symbol = ? AND indicator = ? AND status = 'CANDIDATE'", *k)
-            rows.append({**{x: j[x] for x in ("mode", "symbol", "indicator", "state", "progress", "error", "last_success")}, "next_due": iso(j["next_due"]) if j["next_due"] else None,
+            rows.append({**{x: j[x] for x in ("mode", "symbol", "indicator", "state", "progress", "error", "last_success")}, "next_due": iso(t) if (t := v.next_study(j)) else None,
                          "run": last, "winner": brief(v.active(k)), "candidate": wait and brief(wait) | {"blocked": v.blocked(wait)}})
-        return {"engine": __version__, "policy_version": version, "policy": policy, "undecided": {m: undecided(policy, m) for m in cfg["modes"]}, "rows": rows, "trials": v.watches(),
+        return {"engine": __version__, "policy_version": version, "policy": policy, "undecided": {m: undecided(policy, m) for m in cfg["modes"]}, "rows": rows, "trials": v.watches(), "schedule": v.schedule(),
                 "prices": v.s.all("SELECT * FROM prices"), "costs": {s: {k: cfg["symbols"][s][k] for k in ("spread", "commission", "swap_per_day")} for s in cfg["enabled"]["symbols"]}}
 
     @app.get("/admin/runs", dependencies=at)
@@ -214,5 +214,16 @@ def create(service: Service | None = None, key: str | None = None) -> FastAPI:
     @app.post("/admin/policy", dependencies=at)
     def policy(b: Change):
         return {"version": attempt(lambda: svc().change_policy(b.change, b.actor))}
+
+    @app.post("/admin/schedule", dependencies=at)
+    def schedule(b: Change):
+        return {"schedule": attempt(lambda: svc().change_schedule(b.change, b.actor))}
+
+    @app.get("/admin/news", dependencies=at)
+    def news(after: int = Query(0, ge=0)):
+        """What the website should tell the admin, oldest first. `last` lets it notice a new, empty database."""
+        s = svc().s
+        return {"last": s.one("SELECT coalesce(max(id), 0) AS n FROM news")["n"],
+                "news": [r | {"body": json.loads(r["body"])} for r in s.all("SELECT id, kind, body, created_at FROM news WHERE id > ? ORDER BY id LIMIT 50", after)]}
 
     return app

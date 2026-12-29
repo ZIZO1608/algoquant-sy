@@ -37,7 +37,7 @@ import {
 } from "./admins.mjs";
 import { addBotFileAdminRoutes, addBotFileRoutes, beforeBotDelete, botExtras, isFree } from "./botfiles.mjs";
 import { addOptimizeRoutes } from "./optimize.mjs";
-import { addResearchAdminRoutes, addResearchRoutes } from "./research.mjs";
+import { addResearchAdminRoutes, addResearchRoutes, startEngineNews } from "./research.mjs";
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
 import { addCatalogAdminRoutes, publicIndicators } from "./catalog.mjs";
 import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion, TRADING_LIMIT_TEXT } from "./ai.mjs";
@@ -1369,6 +1369,7 @@ startSignals();
 startAlerts();
 startBriefs({ model: aiModel, allowed: aiCallAllowed });
 startLeadReminders();
+startEngineNews();
 startInstagram(aiModel);
 startIndexing(publicConfig);
 serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

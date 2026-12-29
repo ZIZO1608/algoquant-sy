@@ -87,6 +87,27 @@ def clean_policy(old: dict, change: dict) -> dict:
     return p
 
 
+# When the engine studies by itself. Apart from the owner's decisions: a change here studies nothing again and blocks no approval.
+SCHEDULE = {"every_hours": None, "from_min": None, "to_min": None, "auto_trial": True}
+
+
+def clean_schedule(old: dict, change: dict) -> dict:
+    """The schedule with `change` applied. every_hours None = the rhythm each study picked. from_min/to_min = minutes of the UTC day."""
+    s = SCHEDULE | old | change
+    if unknown := set(s) - set(SCHEDULE):
+        raise ValueError(f"unknown setting: {', '.join(sorted(unknown))}")
+    for k, lo, hi in (("every_hours", 1, 720), ("from_min", 0, 1439), ("to_min", 0, 1439)):
+        if s[k] is not None and (type(s[k]) is not int or not lo <= s[k] <= hi):
+            raise ValueError(f"{k} must be a whole number from {lo} to {hi}")
+    if (s["from_min"] is None) != (s["to_min"] is None):
+        raise ValueError("Choose both hours, or neither.")
+    if s["from_min"] is not None and s["from_min"] == s["to_min"]:
+        raise ValueError("The two hours must be different.")
+    if type(s["auto_trial"]) is not bool:
+        raise ValueError("auto_trial must be true or false")
+    return s
+
+
 def undecided(policy: dict, mode: str) -> list[str]:
     """Owner decisions that are still open for this mode. Nothing is published while there are any."""
     out = [k for k, v in policy["gates"].items() if v is None]

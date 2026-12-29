@@ -4,9 +4,10 @@
 //   /api/admin/research/*          the admin: studies, reasons, approvals and the owner's decisions
 // Off until AQRE_URL and AQRE_KEY are set, and hidden from visitors until feature_quant is on. The engine never trades.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { getSettings } from "./db.mjs";
+import { getSettings, setSetting } from "./db.mjs";
 import { rawBars } from "./history.mjs";
 import { INSTRUMENTS, yahoo } from "./indicators.mjs";
+import { notifyAdmin } from "./push.mjs";
 
 const HOUR = 3600_000;
 const YAHOO = { M5: ["5m", "60d", HOUR / 12], H1: ["1h", "730d", HOUR] };
@@ -150,5 +151,32 @@ export function addResearchAdminRoutes(admin, { audit }) {
   const key = (b) => ({ mode: String(b.mode), symbol: String(b.symbol), indicator: String(b.indicator) });
   post("/research/runs", "/admin/runs", key, () => "research.study", (b) => `${b.mode} ${b.symbol} ${b.indicator}`);
   post("/research/winners", "/admin/winners", (b) => ({ version: String(b.version), action: String(b.action) }), (b) => `research.${b.action}`, (b) => String(b.version));
+  post("/research/schedule", "/admin/schedule", (b) => ({ change: b.change ?? {} }), () => "research.schedule", (b) => (b.change?.every_hours ? `every ${b.change.every_hours} hours` : "own rhythm"));
   post("/research/policy", "/admin/policy", (b) => ({ change: b.change ?? {} }), () => "research.policy", (b) => Object.keys({ ...b.change, ...b.change?.gates }).filter((k) => k !== "gates").join(", "));
+}
+
+const r3 = (v) => `${v > 0 ? "+" : ""}${Number(v).toFixed(3)} R`;
+const SAY = {
+  trial_started: (b) => [`${b.symbol} ${b.indicator} ${b.timeframe} passed the study`, "Its private trial has started by itself. Visitors don't see it."],
+  trial_ready: (b) => [`${b.symbol} ${b.indicator} ${b.timeframe}: ${b.finished} finished trades`, `Average ${r3(b.average_r)} per trade${b.expected_r == null ? "" : `, ${r3(b.expected_r)} in the study`}. Look at the trial and decide.`],
+};
+/** Turns the engine's news into admin notifications, each one once. */
+export async function readEngineNews() {
+  const seen = Number(getSettings().aqre_news || 0);
+  let { news, last } = await ask(`/admin/news?after=${seen}`);
+  if (last < seen) ({ news } = await ask("/admin/news?after=0")); // the engine began with a new database
+  if (last < seen) setSetting("aqre_news", "0");
+  for (const n of news) {
+    const said = SAY[n.kind]?.(n.body);
+    // remembered first: a crash may lose one notification, never repeat it
+    setSetting("aqre_news", String(n.id));
+    if (said) notifyAdmin({ type: "research", site: "trading", title: said[0], body: said[1], link: "/admin?tab=research" });
+  }
+}
+export function startEngineNews() {
+  if (!engineReady()) return;
+  // an engine that is down or older has no news; the Research page says what is wrong
+  const look = () => readEngineNews().catch(() => {});
+  setTimeout(look, 60_000).unref();
+  setInterval(look, 5 * 60_000).unref();
 }

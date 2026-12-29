@@ -58,7 +58,7 @@
               "goal": "Use this every time you open the admin on a new device, or after signing out.",
               "time": "1 min",
               "before": [
-                "Your sign-in details: they are on the separate sign-in sheet",
+                "Your sign-in details: they are on your *Start Here* page",
                 "Your username (it is `owner` until you change it)",
                 "Your password"
               ],
@@ -1919,11 +1919,56 @@
               "warning": "**Owner decisions**, lower on the page, are the rules a model must pass. Saving them studies everything again. Don't loosen a rule only to let a model pass."
             },
             {
+              "id": "res-hours",
+              "title": "Choose when the engine studies",
+              "goal": "Studies run by themselves, day and night. Change this only if you want your own hours.",
+              "steps": [
+                {
+                  "text": "In **Research**, go down to **Automatic studies**. Under [[how]] **How often**, keep **The engine decides (recommended)**, or choose **After the hours I choose** and write the hours in [[hours]].",
+                  "shot": {
+                    "id": "research-schedule",
+                    "size": "tall",
+                    "callouts": [
+                      {
+                        "key": "how",
+                        "label": "**How often**"
+                      },
+                      {
+                        "key": "hours",
+                        "label": "Hours between two studies, 1 to 720"
+                      },
+                      {
+                        "key": "window",
+                        "label": "**Only between two hours**, for example at night"
+                      },
+                      {
+                        "key": "times",
+                        "label": "From and to, on your own clock"
+                      },
+                      {
+                        "key": "auto",
+                        "label": "**Start private trials by itself**"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save study hours**"
+                      }
+                    ]
+                  }
+                },
+                "Turn on **Only between two hours** if studies should run only at night, for example.",
+                "Press **Save study hours**."
+              ],
+              "result": "Each line under **Studies** shows about when it is studied next.",
+              "note": "Published models and running trials keep the rhythm they were tested with. **Study now** never waits for these hours. When the market is closed there are no new prices, so nothing is studied.",
+              "warning": "Studying more often doesn't make a model better."
+            },
+            {
               "id": "res-trial",
               "title": "Follow a model privately before you publish",
               "goal": "The engine follows the model on new prices, and only the admin sees it. Visitors never do, even when the public page is on.",
               "steps": [
-                "In **Research**, press **Try privately** next to *Waiting for you*.",
+                "A model that passes starts its trial by itself, and you get a notification. If you switched that off, press **Try privately** next to *Waiting for you*.",
                 {
                   "text": "The model appears under **Private trials**. Come back now and then, and compare [[avg]] with [[study]].",
                   "shot": {

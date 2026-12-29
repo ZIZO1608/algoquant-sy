@@ -10,8 +10,8 @@ import { Hono } from "hono";
 const KEY = "test-key-0123456789-abcdef";
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "aq-research-"));
 process.env.AQRE_KEY = KEY;
-const { addResearchAdminRoutes, addResearchRoutes } = await import("./research.mjs");
-const { setSetting } = await import("./db.mjs");
+const { addResearchAdminRoutes, addResearchRoutes, readEngineNews } = await import("./research.mjs");
+const { db, getSettings, setSetting } = await import("./db.mjs");
 const { readFeed } = await import("./orbex.mjs");
 
 let asked = [];
@@ -105,4 +105,23 @@ test("prices for the engine need the key and Orbex's whole history", async () =>
   assert.ok(rows.at(-1)[0] + 3600_000 > Date.now(), "the forming candle is there");
   assert.deepEqual(rows[0].slice(1), [100, 101, 99, 100]);
   assert.equal((await get(`${url}&from=${rows.at(-3)[0]}`, h))[1].rows.length, 3);
+});
+
+test("the engine's news become notifications, each once", async () => {
+  const b = { symbol: "XAUUSD", indicator: "RSI", timeframe: "H6", finished: 30, average_r: 0.05, expected_r: 0.077 };
+  const all = [{ id: 1, kind: "trial_started", body: b }, { id: 2, kind: "something new", body: {} }, { id: 3, kind: "trial_ready", body: b }];
+  answer = (url) => [200, { last: all.length, news: all.filter((n) => n.id > Number(url.split("after=")[1])) }];
+  const inbox = () => db.prepare("SELECT title, body, site FROM notifications WHERE type = 'research' ORDER BY id").all();
+  await readEngineNews();
+  await readEngineNews();
+  assert.deepEqual(inbox().map((n) => n.title), ["XAUUSD RSI H6 passed the study", "XAUUSD RSI H6: 30 finished trades"]);
+  assert.match(inbox()[1].body, /\+0\.050 R per trade, \+0\.077 R in the study/);
+  assert.equal(inbox()[0].site, "trading");
+  all.length = 1; // a new database starts counting from the beginning
+  await readEngineNews();
+  assert.equal(inbox().length, 3);
+  assert.equal(getSettings().aqre_news, "1");
+  answer = () => [404, { detail: "Not Found" }];
+  await assert.rejects(readEngineNews());
+  assert.equal(getSettings().aqre_news, "1", "an older engine changes nothing");
 });

@@ -15,7 +15,7 @@ import httpx
 import numpy as np
 
 from .bars import DAY, HOUR, Path, _shifts, broker_day, build, clean
-from .config import MIN_MS, TF_MIN, clean_policy, undecided
+from .config import MIN_MS, SCHEDULE, TF_MIN, clean_policy, clean_schedule, undecided
 from .exits import Exit
 from .indicators import REGISTRY
 from .kernels import CENSORED, REASONS, excursion, fill_price, levels, net_r, walk
@@ -33,6 +33,10 @@ STATUS = {"TP_FIRST": "TARGET_REACHED", "SL_FIRST": "STOP_REACHED", "TIME_FIRST"
 
 def ms() -> int:
     return int(time.time() * 1000)
+
+
+def since(t: str) -> int:
+    return int(datetime.fromisoformat(t).timestamp() * 1000)
 
 
 def key_of(row) -> tuple:
@@ -120,18 +124,56 @@ class Service:
     def due_job(self):
         jobs = [j for j in self.s.all("SELECT * FROM jobs WHERE state IN ('queued', 'idle') ORDER BY forced DESC, last_cutoff IS NOT NULL, last_cutoff") if self.is_enabled(j)]
         ready = {(r["symbol"], r["base"]) for r in self.s.all("SELECT symbol, base FROM prices WHERE last > 0")}
+        schedule = self.schedule()
         for j in jobs:
+            if not j["forced"] and not self.own_rhythm(j) and self.wait_ms(schedule, self.now()):
+                continue
             if (j["symbol"], self.cfg["modes"][j["mode"]]["base"]) not in ready:
                 continue  # no prices yet: that is waiting, not a failed study
-            if j["state"] == "queued" or self.is_due(j):
+            if j["state"] == "queued" or self.is_due(j, schedule):
                 return j
         return None
 
-    def is_due(self, j) -> bool:
-        """K real candle closes since the last study, on any timeframe. A closed market makes no candles, so it counts none."""
+    # ---------- when ----------
+    def schedule(self) -> dict:
+        return SCHEDULE | self.s.setting("schedule")
+
+    def own_rhythm(self, j) -> bool:
+        """A published model or a private trial renews itself in the rhythm it was tested with, whatever hours the admin chose."""
+        w = "WHERE mode = ? AND symbol = ? AND indicator = ? AND"
+        return bool(self.s.one(f"SELECT 1 FROM winners {w} status = 'APPROVED' UNION SELECT 1 FROM watches {w} ended_at IS NULL", *key_of(j), *key_of(j)))
+
+    @staticmethod
+    def wait_ms(schedule, t) -> int:
+        """How long after `t` the chosen hours begin; 0 = now. They may pass midnight."""
+        a, b = schedule["from_min"], schedule["to_min"]
+        if a is None:
+            return 0
+        day = DAY // MIN_MS
+        into = (t / MIN_MS - a) % day
+        return 0 if into < (b - a) % day else int((day - into) * MIN_MS)
+
+    def next_study(self, j) -> int | None:
+        """About when this is studied again, for the admin. Closed markets make it later."""
+        if j["state"] != "idle" or not j["last_success"]:
+            return None
+        s = self.schedule()
+        if self.own_rhythm(j):
+            return j["next_due"]
+        t = since(j["last_success"]) + s["every_hours"] * HOUR if s["every_hours"] else j["next_due"]
+        return t and max(t, self.now()) + self.wait_ms(s, max(t, self.now()))
+
+    def is_due(self, j, schedule=None) -> bool:
+        """K real candle closes since the last study, on any timeframe. A closed market makes no candles, so it counts none.
+        With hours chosen by the admin: that long after the last study, if there is a new candle at all."""
         due = json.loads(j["due"])
         if not due:
             return False
+        hours = (schedule or self.schedule())["every_hours"]
+        if hours and not self.own_rhythm(j):
+            if self.now() < since(j["last_success"]) + hours * HOUR:
+                return False
+            due = {self.cfg["modes"][j["mode"]]["base"]: 1}
         p, _ = self.path(j["symbol"], j["mode"])
         return any(int((build(p, tf).close_t > j["last_cutoff"]).sum()) >= k for tf, k in due.items())
 
@@ -192,6 +234,7 @@ class Service:
                 by_tf = {r["timeframe"]: r for r in tfs}
                 self.decide(k, run, version, policy, res, by_tf)
                 self.renew_watch(k, by_tf)
+                self.auto_trials(k)
 
     # ---------- champion and challenger ----------
     def decide(self, k, run, version, policy, res, by_tf):
@@ -303,6 +346,34 @@ class Service:
                    w["version"], *k, w["provider"], w["timeframe"], w["entry"], w["exit"], json.loads(w["metrics"])["validation"].get("expectancy_r"), actor, now, now)
         self.s.audit(actor, "trial_started", {"version": w["version"]})
 
+    def change_schedule(self, change, actor):
+        with self.s:
+            old = self.schedule()
+            new = clean_schedule(old, change)
+            if new != old:
+                self.s.run("INSERT OR REPLACE INTO settings VALUES ('schedule', ?)", json.dumps(new))
+                self.s.audit(actor, "schedule", {"before": old, "after": new})
+                self.auto_trials()
+        return new
+
+    def auto_trials(self, k=None):
+        """A model that passed is followed privately without waiting for the admin. One the admin stopped isn't started again."""
+        if not self.schedule()["auto_trial"]:
+            return
+        for w in self.s.all("""SELECT * FROM winners w WHERE status = 'CANDIDATE' AND NOT EXISTS (SELECT 1 FROM watches x WHERE x.mode = w.mode AND x.symbol = w.symbol
+                               AND x.indicator = w.indicator AND (x.ended_at IS NULL OR x.timeframe = w.timeframe))"""):
+            if self.is_enabled(w) and (k is None or key_of(w) == k):
+                self.start_watch(w, "engine")
+                self.s.tell(f"started {w['version']}", "trial_started", {x: w[x] for x in ("version", "mode", "symbol", "indicator", "timeframe")})
+
+    def ready_trials(self):
+        """Tells the admin once when a trial has as many finished trades as the owner asks for."""
+        goal = self.s.policy()[1]["gates"]["min_resolved_trades"]
+        for w in self.s.all("""SELECT w.*, count(r.id) AS finished, avg(r.net_r) AS average_r FROM watches w JOIN watch_signals r ON r.watch_id = w.id AND r.status IS NOT NULL
+                               WHERE w.ended_at IS NULL GROUP BY w.id""") if goal else []:
+            if w["finished"] >= goal:
+                self.s.tell(f"ready {w['id']}", "trial_ready", {x: w[x] for x in ("version", "mode", "symbol", "indicator", "timeframe", "finished", "average_r", "expected_r")})
+
     def renew_watch(self, k, by_tf):
         """A trial follows the timeframe with the numbers of each new study, as a published model would. It goes on when the
         timeframe stops passing the checks: ending it there would leave out the bad stretches. `note` says what failed."""
@@ -342,6 +413,7 @@ class Service:
             self.follow_watch(w)
             if not w["ended_at"] and not w["paused"] and self.is_fresh(w):
                 self.issue_watch(w)
+        self.ready_trials()
 
     def is_fresh(self, w):
         state = self.s.one("SELECT * FROM prices WHERE symbol = ? AND base = ?", w["symbol"], self.cfg["modes"][w["mode"]]["base"])

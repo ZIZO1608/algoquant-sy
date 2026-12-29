@@ -225,8 +225,8 @@ export const adminTours: TourDefinition[] = [
         // the buttons themselves, when a model is waiting
         target: () => document.querySelector('[data-tour="research-try"]') ?? document.querySelector('[data-tour="research-studies"]'),
         optional: true,
-        title: "Try privately before you publish",
-        text: "A model that passed waits for you. Try privately follows it on new prices that only the admin sees. Publish puts it on the visitors' page.",
+        title: "Test it privately before you publish",
+        text: "A model that passed waits here. A private trial follows it on new prices that only the admin sees. Publish puts it on the visitors' page.",
       },
       {
         target: '[data-tour="research-trials"]',
@@ -234,6 +234,12 @@ export const adminTours: TourDefinition[] = [
         wait: 1500,
         title: "How the trials are doing",
         text: "Finished trades, the total, and the average next to what the study expected. Signals lists each one. A handful of trades proves nothing yet.",
+      },
+      {
+        target: '[data-tour="research-schedule"]',
+        optional: true,
+        title: "Choose when it studies",
+        text: "Studies run by themselves. Let the engine decide, or give your own hours. Here you also choose whether a model that passes starts its private trial alone.",
       },
       {
         target: '[data-tour="research-decisions"]',

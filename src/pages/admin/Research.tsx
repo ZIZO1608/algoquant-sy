@@ -77,6 +77,57 @@ function Decisions({ data, onSaved }: { data: Json; onSaved: () => void }) {
   );
 }
 
+// The engine keeps minutes of the UTC day; the admin sees the clock of their own computer.
+const DAY_MIN = 1440;
+const shift = (min: number, by: number) => (((min + by) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+const toLocal = (min: number) => shift(min, -new Date().getTimezoneOffset());
+const toUtc = (min: number) => shift(min, new Date().getTimezoneOffset());
+const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h * 60), label: clock(h * 60) }));
+
+function Schedule({ s, onSaved }: { s: Json; onSaved: () => void }) {
+  const [every, setEvery] = useState<string>(s.every_hours ? String(s.every_hours) : "");
+  const [own, setOwn] = useState(!s.every_hours);
+  const [limited, setLimited] = useState(s.from_min !== null);
+  const [from, setFrom] = useState(String(toLocal(s.from_min ?? toUtc(22 * 60))));
+  const [to, setTo] = useState(String(toLocal(s.to_min ?? toUtc(6 * 60))));
+  const [auto, setAuto] = useState<boolean>(s.auto_trial);
+  const { run, busy } = useAction();
+  const n = Number(every);
+  const wrong = !own && !(Number.isInteger(n) && n >= 1 && n <= 720) ? "Write a whole number of hours, from 1 to 720." : limited && from === to ? "Choose two different hours." : "";
+  const save = () =>
+    run(async () => {
+      await api("/research/schedule", send("POST", { change: { every_hours: own ? null : n, from_min: limited ? toUtc(Number(from)) : null, to_min: limited ? toUtc(Number(to)) : null, auto_trial: auto } }));
+      onSaved();
+    }, "Saved. Nothing had to be studied again.");
+  // a window saved from a half-hour time zone still shows its own hour
+  const hours = (v: string) => (HOURS.some((h) => h.value === v) ? HOURS : [{ value: v, label: clock(Number(v)) }, ...HOURS]);
+  return (
+    <Panel title="Automatic studies" tour="research-schedule">
+      <p className="mb-5 text-sm text-mute">The engine studies every indicator again by itself, day and night. Study now never waits for these hours.</p>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="How often" hint={own ? "After 8 to 48 new candles, whichever number tested best for that indicator." : "Counted from the last study. Nothing is studied while the market is closed, because there are no new prices."}>
+          <Select value={own ? "own" : "hours"} onChange={(x) => { setOwn(x === "own"); if (x !== "own" && !every) setEvery("24"); }} options={[{ value: "own", label: "The engine decides (recommended)" }, { value: "hours", label: "After the hours I choose" }]} />
+        </Field>
+        {!own && <Field label="Hours between two studies"><input className="input" type="number" min={1} max={720} step={1} value={every} onChange={(e) => setEvery(e.target.value)} /></Field>}
+      </div>
+      <div className="mt-6 space-y-5 border-t border-ink-line pt-5">
+        <Toggle checked={limited} onChange={setLimited} label="Only between two hours" hint="For example at night. A study that has started is always finished." />
+        {limited && (
+          <div className="grid grid-cols-2 gap-5 sm:max-w-sm">
+            <Field label="From"><Select value={from} onChange={setFrom} options={hours(from)} /></Field>
+            <Field label="To"><Select value={to} onChange={setTo} options={hours(to)} /></Field>
+          </div>
+        )}
+        <Toggle checked={auto} onChange={setAuto} label="Start private trials by itself" hint="A model that passes is followed privately at once, and you get a notification. Visitors see nothing until you press Publish." />
+      </div>
+      <p className="mt-5 text-xs leading-relaxed text-mute">Published models and running trials keep the rhythm they were tested with. Studying more often doesn't make a model better.</p>
+      {wrong && <p role="alert" className="mt-3 text-sm text-rose-200">{wrong}</p>}
+      <button className="btn-primary mt-5" disabled={busy || Boolean(wrong)} onClick={save}>Save study hours</button>
+    </Panel>
+  );
+}
+
 function RunDetails({ id, onClose, act }: { id: number; onClose: () => void; act: (version: string, action: string) => Promise<void> }) {
   const [r, setR] = useState<Json | null>(null);
   const { run } = useAction();
@@ -208,7 +259,7 @@ function Row({ r, act, study, open, trying }: { r: Json; trying: boolean; act: (
     <li className="space-y-3 px-5 py-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 font-bold max-sm:basis-full">{r.symbol} · {r.indicator} <span className="font-semibold text-mute">· {MODE[r.mode]}</span></p>
-        <span className="text-xs text-mute">{r.state === "running" ? `Studying ${r.progress}` : r.state === "queued" ? "Waiting for its turn" : r.last_success ? `Studied ${ago(r.last_success)}` : ""}</span>
+        <span className="text-xs text-mute">{r.state === "running" ? `Studying ${r.progress}` : r.state === "queued" ? "Waiting for its turn" : r.last_success ? `Studied ${ago(r.last_success)}${r.next_due ? ` · next ${Date.parse(r.next_due) > Date.now() + 60_000 ? `about ${fmt(r.next_due)}` : "soon"}` : ""}` : ""}</span>
         {r.run && <button className="btn-ghost px-3 text-xs" onClick={open}>Details</button>}
         <button className="btn-ghost px-3 text-xs" disabled={working} onClick={study}><Play size={13} /> Study now</button>
       </div>
@@ -275,6 +326,7 @@ export function Research() {
           {!data.prices.length && <li className="text-mute">None yet.</li>}
         </ul>
       </Panel>
+      {data.schedule && <Schedule key={JSON.stringify(data.schedule)} s={data.schedule} onSaved={load} />}
       <Decisions key={data.policy_version} data={data} onSaved={load} />
       {open !== null && <RunDetails id={open} onClose={() => { setOpen(null); void load(); }} act={act} />}
       {trial !== null && <TrialDetails id={trial} onClose={() => setTrial(null)} />}

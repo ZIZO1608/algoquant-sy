@@ -53,6 +53,7 @@ const LABELS: Record<string, string> = {
   "research.rollback": "Went back to an earlier model",
   "research.try": "Started a private trial",
   "research.stop_try": "Stopped a private trial",
+  "research.schedule": "Changed the study hours",
   "research.policy": "Changed the research decisions",
 };
 

@@ -30,6 +30,7 @@ class World:
         self.at(int(ROWS[5600, 0]) + 2 * MIN_MS)
         self.s = Service(Store(str(folder), cfg["policy"]), cfg, fetch=self.fetch, now=lambda: self.now)
         self.s.ensure_jobs()
+        self.s.change_schedule({"auto_trial": False}, "test")
 
     def at(self, t):
         self.now = t
@@ -443,3 +444,91 @@ def test_a_database_from_before_trials_opens_and_keeps_its_data(w, decided):
     again = Service(Store(str(w.s.s.dir), w.cfg["policy"]), w.cfg, fetch=w.fetch, now=lambda: w.now)
     again.act(v, "try", "owner")
     assert again.watches()[0]["version"] == v and again.s.policy()[0] == 2
+
+
+# ---------- hours and automatic trials ----------
+def test_a_model_that_passed_is_followed_by_itself(w, decided, web):
+    w.s.change_policy(decided, "owner")
+    w.s.change_schedule({"auto_trial": True}, "owner")
+    w.study()
+    t = w.s.watches()[0]
+    assert not t["ended_at"] and w.winners()[t["version"]] == "CANDIDATE", "followed, not published"
+    assert ask(web, "/v1/winners")["winner"] is None
+    n = web.get("/admin/news").json()
+    assert [x["kind"] for x in n["news"]] == ["trial_started"] and n["news"][0]["body"]["timeframe"] == t["timeframe"]
+    w.study()
+    assert len(w.s.watches()) == 1 and len(web.get("/admin/news").json()["news"]) == 1, "the next study goes on with the same trial"
+    w.s.act(t["version"], "stop_try", "owner")
+    w.study()
+    assert [bool(x["ended_at"]) for x in w.s.watches()] == [True], "a trial the admin stopped stays stopped"
+    assert web.get("/admin/news", params={"after": n["last"]}).json() == {"last": n["last"], "news": []}
+
+
+def test_switching_automatic_trials_on_takes_the_waiting_model(w, decided):
+    w.s.change_policy(decided, "owner")
+    w.study()
+    assert w.s.watches() == []
+    w.s.change_schedule({"auto_trial": True}, "owner")
+    assert len(w.s.watches()) == 1
+
+
+def test_a_finished_trial_is_told_once(w, decided, web):
+    trial(w, decided | {"gates": decided["gates"] | {"min_resolved_trades": 1}})
+    walk_on(w, 5601, 120)
+    t = w.s.watches()[0]
+    assert t["finished"] >= 1
+    told = web.get("/admin/news").json()["news"]
+    assert [x["kind"] for x in told] == ["trial_ready"] and told[0]["body"]["finished"] >= 1
+
+
+def test_chosen_hours(w, web):
+    w.study()
+    done = w.now
+    is_due = lambda: w.s.is_due(w.job())
+    w.s.change_schedule({"every_hours": 5}, "owner")
+    assert web.get("/admin/overview").json()["schedule"]["every_hours"] == 5
+    w.at(done + 4 * HOUR)
+    w.refresh()
+    assert not is_due()
+    w.at(done + 5 * HOUR)
+    assert is_due()
+    w.s.s.run("UPDATE jobs SET last_cutoff = ?", w.now)
+    assert not is_due(), "no new candle, nothing new to study"
+
+
+def test_a_model_in_use_keeps_the_rhythm_it_was_tested_with(w, decided):
+    trial(w, decided)
+    k = min(json.loads(w.job()["due"]).values())
+    assert k > 1
+    w.s.change_schedule({"every_hours": 1, "from_min": 0, "to_min": 1}, "owner")
+    assert w.s.own_rhythm(w.job()) and w.s.next_study(w.job()) == w.job()["next_due"]
+    w.at(w.now + 2 * HOUR)
+    w.refresh()
+    assert not w.s.is_due(w.job())
+
+
+def test_only_between_two_hours(w):
+    f, at = Service.wait_ms, lambda h: 40 * DAY + int(h * HOUR)
+    day, night = {"from_min": 480, "to_min": 1020}, {"from_min": 1320, "to_min": 360}
+    assert [f(day, at(h)) for h in (8, 16.9, 17, 7)] == [0, 0, 15 * HOUR, HOUR]
+    assert [f(night, at(h)) for h in (22, 3, 6, 21)] == [0, 0, 16 * HOUR, HOUR]
+    w.refresh()
+    m = w.now // MIN_MS % 1440
+    w.s.change_schedule({"from_min": (m + 60) % 1440, "to_min": (m + 120) % 1440}, "owner")
+    assert w.s.due_job() is None, "even a first study waits"
+    w.s.request(*K)
+    assert w.s.due_job()["indicator"] == "RSI", "Study now doesn't wait"
+
+
+@pytest.mark.parametrize("bad", [{"every_hours": 0}, {"every_hours": 2.5}, {"every_hours": True}, {"from_min": 60}, {"from_min": 60, "to_min": 60}, {"to_min": 1440, "from_min": 1}, {"auto_trial": 1}, {"x": 1}])
+def test_a_bad_schedule_is_refused(w, web, bad):
+    before = w.s.schedule()
+    assert web.post("/admin/schedule", json={"change": bad}).status_code == 409
+    assert w.s.schedule() == before
+
+
+def test_a_new_schedule_studies_nothing_again(w, decided):
+    v = w.published(decided)
+    before = w.s.s.all("SELECT * FROM jobs"), w.s.s.policy()
+    w.s.change_schedule({"every_hours": 12, "auto_trial": True}, "owner")
+    assert (w.s.s.all("SELECT * FROM jobs"), w.s.s.policy()) == before and w.winners()[v] == "APPROVED"

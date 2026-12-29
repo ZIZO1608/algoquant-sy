@@ -1,6 +1,7 @@
-"""Makes the one-page sign-in sheet for the client, in English and Arabic: python user-guide/signin_sheet.py
+"""Makes one "how to open your admin" page per person, in English and Arabic: python user-guide/signin_sheet.py
 
-The username and password boxes are empty form fields. Open the PDF, type into them, save, and send it privately.
+The username and password are form fields: the username the admin suggests is filled in, the password is empty.
+Open the PDF, type the password, save, and send it privately to that one person.
 Nothing filled in belongs in this repository (user-guide/out is ignored by git).
 Needs: playwright with chromium, pypdf.
 """
@@ -15,45 +16,58 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 AI, TRADING = "ai.algoquant-sy.com/admin", "trading.algoquant-sy.com/admin"
 
+PEOPLE = {  # username the admin suggests, sign-in addresses, picture
+    "owner": ("owner", [AI, TRADING], "login"),
+    "trading": ("trading", [TRADING], "login-trading"),
+    "ai": ("ai", [AI], "login"),
+}
 TEXT = {
     "en": dict(
-        dir="ltr", file="AlgoQuant – Sign-in Sheet (EN).pdf", title="Your sign-in details", lead="Keep this page private. It opens the admin of your websites.",
-        user="Username", password="Password", link="Open", either=" or ",
-        who=[("Owner", "Sees both sites and every setting", [AI, TRADING]), ("Trading site admin", "Sees only the trading site", [TRADING]), ("AI site admin", "Sees only the AI site", [AI])],
-        steps_title="First time",
-        steps=["Open the link and type the username and password.", "Go to <b>Settings</b>, then <b>Security</b>, and press <b>Change password</b>. Use at least 16 characters.", "Press <b>Tour</b> at the top right. The admin shows you around."],
-        safe_title="Keep it safe",
-        safe=["Give each person only their own details.", "Send this page by private message, separate from the user guide.", "Lost a password? The owner makes a new one for a site admin in <b>Settings</b>, <b>Site admins</b>. If the owner's password is lost, write to info@algoquant-sy.com."]),
+        dir="ltr", file="AlgoQuant – Start Here – {} (EN).pdf", title="How to open your admin", user="Username", password="Password", link="Your link", either=" or ",
+        who={"owner": ("Owner", "You see both websites and every setting."), "trading": ("Trading admin", "You look after the trading website."), "ai": ("AI admin", "You look after the AI website.")},
+        steps=[("Open your link", "On a computer or a phone."), ("Type your username and password", "Then press <b>Sign in</b>. Small and capital letters matter in the password."),
+               ("Press Tour", "At the top right. It shows you around in two minutes. On a phone it is the compass button."), ("Choose your own password", "<b>Settings</b>, then <b>Security</b>, then <b>Change password</b>. At least 16 characters.")],
+        safe="Keep this page private. Don't send it to anyone else.",
+        lost={"owner": "Lost your password? Write to info@algoquant-sy.com.", "trading": "Lost your password? Ask the owner for a new one.", "ai": "Lost your password? Ask the owner for a new one."}),
     "ar": dict(
-        dir="rtl", file="AlgoQuant – Sign-in Sheet (AR).pdf", title="بيانات الدخول الخاصة بك", lead="احتفظ بهذه الصفحة لنفسك. فهي تفتح لوحة إدارة مواقعك.",
-        user="اسم المستخدم", password="كلمة المرور", link="الرابط", either=" أو ",
-        who=[("المالك", "يرى الموقعين وكل الإعدادات", [AI, TRADING]), ("مدير موقع التداول", "يرى موقع التداول فقط", [TRADING]), ("مدير موقع AI", "يرى موقع AI فقط", [AI])],
-        steps_title="أول مرة",
-        steps=["افتح الرابط واكتب اسم المستخدم وكلمة المرور.", "افتح <b>Settings</b> (الإعدادات) ثم <b>Security</b> (الأمان) واضغط <b>Change password</b> (تغيير كلمة المرور). استخدم 16 حرفاً على الأقل.", "اضغط <b>Tour</b> (جولة) أعلى اليمين، لتأخذك اللوحة في جولة."],
-        safe_title="حافظ عليها",
-        safe=["أعطِ كل شخص بياناته فقط.", "أرسل هذه الصفحة برسالة خاصة، منفصلة عن دليل المستخدم.", "ضاعت كلمة المرور؟ ينشئ المالك كلمة جديدة لمدير الموقع من <b>Settings</b> ثم <b>Site admins</b>. وإذا ضاعت كلمة مرور المالك، راسل info@algoquant-sy.com."]),
+        dir="rtl", file="AlgoQuant – Start Here – {} (AR).pdf", title="كيف تفتح لوحة الإدارة", user="اسم المستخدم", password="كلمة المرور", link="رابطك", either=" أو ",
+        who={"owner": ("المالك", "ترى الموقعين وكل الإعدادات."), "trading": ("مدير موقع التداول", "أنت مسؤول عن موقع التداول."), "ai": ("مدير موقع AI", "أنت مسؤول عن موقع AI.")},
+        steps=[("افتح رابطك", "من الحاسوب أو من الهاتف."), ("اكتب اسم المستخدم وكلمة المرور", "ثم اضغط <b>Sign in</b> (تسجيل الدخول). انتبه للأحرف الكبيرة والصغيرة في كلمة المرور."),
+               ("اضغط Tour (جولة)", "أعلى اليمين. تعرّفك على اللوحة في دقيقتين. على الهاتف هو زر البوصلة."), ("اختر كلمة مرور خاصة بك", "<b>Settings</b> (الإعدادات) ثم <b>Security</b> (الأمان) ثم <b>Change password</b> (تغيير كلمة المرور). 16 حرفاً على الأقل.")],
+        safe="احتفظ بهذه الصفحة لنفسك، ولا ترسلها إلى أحد.",
+        lost={"owner": "ضاعت كلمة المرور؟ راسل info@algoquant-sy.com.", "trading": "ضاعت كلمة المرور؟ اطلب كلمة جديدة من المالك.", "ai": "ضاعت كلمة المرور؟ اطلب كلمة جديدة من المالك."}),
 }
 CSS = """
-@page{size:A4;margin:0} *{box-sizing:border-box;margin:0} body{font:14px/1.6 'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;color:#10233d;width:210mm;height:296mm;display:flex;flex-direction:column}
-header{background:#050b18;color:#fff;padding:13mm 16mm 11mm} header img{height:11mm;display:block;margin-bottom:7mm} h1{font-size:27px;line-height:1.3} header p{color:#a9bfdc;margin-top:4px}
-main{padding:9mm 16mm;flex:1} .card{border:1px solid #cfdcec;border-radius:12px;padding:5mm 6mm;margin-bottom:5mm} h2{font-size:17px;line-height:1.4} .sub{color:#526a88;font-size:13px}
-.link{margin:2mm 0 3mm;font-size:13px} a{color:#0670d0;text-decoration:none;font-weight:600;unicode-bidi:isolate} .row{display:grid;grid-template-columns:1fr 1fr;gap:6mm} label{display:block;font-size:12px;color:#526a88;margin-bottom:1mm}
-.f{height:10mm;border:1px solid #9db4cf;border-radius:7px;background:#f6f9fd} .cols{display:grid;grid-template-columns:1fr 1fr;gap:9mm;margin-top:7mm} h3{font-size:15px;margin-bottom:2mm} ol,ul{padding-inline-start:18px} li{margin-bottom:1.5mm;font-size:13px}
+@page{size:A4;margin:0} *{box-sizing:border-box;margin:0} body{font:15px/1.6 'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;color:#10233d;width:210mm;height:296mm;display:flex;flex-direction:column}
+header{background:#050b18;color:#fff;padding:13mm 16mm 11mm} header img{height:11mm;display:block;margin-bottom:7mm} h1{font-size:29px;line-height:1.3} header p{color:#a9bfdc;margin-top:4px;font-size:16px} header b{color:#fff}
+main{padding:10mm 16mm;flex:1;display:flex;flex-direction:column} .card{border:1.5px solid #089bfb;border-radius:12px;padding:6mm}
+label{display:block;font-size:13px;color:#526a88;margin-bottom:1mm} .link{margin-bottom:5mm;font-size:17px} a{color:#0670d0;text-decoration:none;font-weight:600;unicode-bidi:isolate}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6mm} .f{height:11mm;border:1px solid #9db4cf;border-radius:7px;background:#f6f9fd}
+.how{display:grid;grid-template-columns:1fr 66mm;gap:10mm;margin-top:11mm;align-items:start} .how img{width:100%;border-radius:12px;display:block}
+ol{list-style:none;padding:0;counter-reset:n} li{counter-increment:n;position:relative;padding-inline-start:13mm;margin-bottom:7mm;color:#40587a;font-size:14px} li h2{font-size:17px;line-height:1.45;color:#10233d}
+li:before{content:counter(n);position:absolute;inset-inline-start:0;top:0;width:8.5mm;height:8.5mm;border-radius:50%;background:#089bfb;color:#050b18;font-weight:700;display:grid;place-items:center}
+footer{margin-top:auto;border-top:1px solid #cfdcec;padding-top:5mm;font-size:14px;color:#40587a} footer b{color:#10233d}
 """
 
 
-def page_html(t):
-    logo = base64.b64encode((HERE / "assets/logo.png").read_bytes()).decode()
-    cards = "".join(
-        f'<section class="card"><h2>{name}</h2><p class="sub">{sub}</p><p class="link">{t["link"]}: {t["either"].join(f"""<a dir="ltr" href="https://{u}">{u}</a>""" for u in urls)}</p>'
-        f'<div class="row"><div><label>{t["user"]}</label><div class="f" data-f="user{i}"></div></div><div><label>{t["password"]}</label><div class="f" data-f="password{i}"></div></div></div></section>'
-        for i, (name, sub, urls) in enumerate(t["who"]))
-    li = lambda rows: "".join(f"<li>{r}</li>" for r in rows)
-    return (f'<!doctype html><html dir="{t["dir"]}"><meta charset="utf-8"><title>{t["title"]}</title><style>{CSS}</style><body><header><img src="data:image/png;base64,{logo}" alt="AlgoQuant"><h1>{t["title"]}</h1><p>{t["lead"]}</p></header>'
-            f'<main>{cards}<div class="cols"><div><h3>{t["steps_title"]}</h3><ol>{li(t["steps"])}</ol></div><div><h3>{t["safe_title"]}</h3><ul>{li(t["safe"])}</ul></div></div></main></body></html>')
+def data_url(path):
+    return "data:image/png;base64," + base64.b64encode((HERE / path).read_bytes()).decode()
 
 
-def add_fields(path, boxes, labels):
+def page_html(t, lang, person):
+    _, urls, shot = PEOPLE[person]
+    name, sub = t["who"][person]
+    links = t["either"].join(f'<a dir="ltr" href="https://{u}">{u}</a>' for u in urls)
+    steps = "".join(f"<li><h2>{a}</h2>{b}</li>" for a, b in t["steps"])
+    return (f'<!doctype html><html lang="{lang}" dir="{t["dir"]}"><meta charset="utf-8"><title>{t["title"]}</title><style>{CSS}</style><body>'
+            f'<header><img src="{data_url("assets/logo.png")}" alt="AlgoQuant"><h1>{t["title"]}</h1><p><b>{name}.</b> {sub}</p></header>'
+            f'<main><section class="card"><label>{t["link"]}</label><p class="link">{links}</p><div class="row"><div><label>{t["user"]}</label><div class="f" data-f="username"></div></div>'
+            f'<div><label>{t["password"]}</label><div class="f" data-f="password"></div></div></div></section>'
+            f'<section class="how"><ol>{steps}</ol><img src="{data_url(f"shots/{lang}/{shot}.png")}" alt=""></section>'
+            f'<footer><b>{t["safe"]}</b> {t["lost"][person]}</footer></main></body></html>')
+
+
+def add_fields(path, boxes, labels, username):
     w = PdfWriter(clone_from=PdfReader(path))
     assert len(w.pages) == 1, "the sheet must fit on one page"
     page, k = w.pages[0], 72 / 96
@@ -65,11 +79,13 @@ def add_fields(path, boxes, labels):
         fields.append(w._add_object(DictionaryObject({
             NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"), NameObject("/FT"): NameObject("/Tx"), NameObject("/T"): TextStringObject(name), NameObject("/TU"): TextStringObject(labels[name]),
             NameObject("/Rect"): ArrayObject(FloatObject(round(v, 2)) for v in rect), NameObject("/F"): NumberObject(4), NameObject("/DA"): TextStringObject("/Helv 12 Tf 0 g"), NameObject("/P"): page.indirect_reference,
+            NameObject("/V"): TextStringObject(username if name == "username" else ""),
         })))
     page[NameObject("/Annots")] = ArrayObject([*page.get("/Annots", []), *fields])
     w._root_object[NameObject("/AcroForm")] = w._add_object(DictionaryObject({
         NameObject("/Fields"): fields, NameObject("/NeedAppearances"): BooleanObject(True), NameObject("/DA"): TextStringObject("/Helv 12 Tf 0 g"),
         NameObject("/DR"): DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/Helv"): font})})}))
+    w.update_page_form_field_values(page, {"username": username}, auto_regenerate=False)  # draws it, for viewers that don't
     w.write(path)
 
 
@@ -77,16 +93,18 @@ def main():
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for t in TEXT.values():
-            page = browser.new_page(viewport={"width": 794, "height": 1123})
-            page.emulate_media(media="print")
-            page.set_content(page_html(t))
-            page.evaluate("document.fonts.ready")
-            boxes = page.evaluate("[...document.querySelectorAll('[data-f]')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.f,r.x,r.y,r.width,r.height]})")
-            path = OUT / t["file"]
-            page.pdf(path=str(path), prefer_css_page_size=True, print_background=True)
-            add_fields(path, boxes, {f"{kind}{i}": f"{who[0]}: {t[kind]}" for i, who in enumerate(t["who"]) for kind in ("user", "password")})
-            print(path.name)
+        for lang, t in TEXT.items():
+            for person, (username, *_) in PEOPLE.items():
+                page = browser.new_page(viewport={"width": 794, "height": 1123})
+                page.emulate_media(media="print")
+                page.set_content(page_html(t, lang, person))
+                page.evaluate("document.fonts.ready")
+                boxes = page.evaluate("[...document.querySelectorAll('[data-f]')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.f,r.x,r.y,r.width,r.height]})")
+                path = OUT / t["file"].format({"owner": "Owner", "trading": "Trading admin", "ai": "AI admin"}[person])
+                page.pdf(path=str(path), prefer_css_page_size=True, print_background=True)
+                page.close()
+                add_fields(path, boxes, {"username": t["user"], "password": t["password"]}, username)
+                print(path.name)
         browser.close()
 
 
