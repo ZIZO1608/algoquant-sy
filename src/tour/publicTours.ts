@@ -253,6 +253,8 @@ export const publicTours: TourDefinition[] = [
       },
       {
         path: "/my",
+        target: '[data-tour="desk-saved"]',
+        optional: true,
         title: { en: "Your desk", ar: "مساحتك" },
         text: {
           en: "Everything you star, your alerts and your messages are here. Saving them needs a free account; looking around doesn't.",
@@ -321,7 +323,8 @@ export const publicTours: TourDefinition[] = [
     description: { en: "What state each market is in, and what works in it", ar: "بأي حالة كل سوق، وشو بينفع فيها" },
     steps: [
       {
-        target: '[data-tour="reg-state"]',
+        // side by side on a wide screen; stacked on a phone, where the first one is enough
+        target: () => document.querySelector(innerWidth >= 1024 ? '[data-tour="reg-states"]' : '[data-tour="reg-state"]'),
         title: { en: "Five market states", ar: "خمس حالات للسوق" },
         text: {
           en: "Each card explains one state: how we recognise it, and how to trade when you see it.",

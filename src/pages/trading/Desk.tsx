@@ -15,10 +15,10 @@ import { setSound, useSound } from "../../lib/sound";
 import { AlertDialog, Dialog, fmtPx, fmtWhen, Loading, marketName, pct, Side, sideText, tone, useApi } from "./bits";
 import type { Opportunities } from "./Opportunities";
 
-function Block({ title, icon: Icon, action, children }: { title: L; icon: LucideIcon; action?: ReactNode; children: ReactNode }) {
+function Block({ title, icon: Icon, action, children, tour }: { title: L; icon: LucideIcon; action?: ReactNode; children: ReactNode; tour?: string }) {
   const { t } = useI18n();
   return (
-    <section className="card p-5 sm:p-6">
+    <section data-tour={tour} className="card p-5 sm:p-6">
       <div className="mb-4 flex min-h-[44px] items-center gap-2.5">
         <Icon size={20} className="text-aq-light" aria-hidden />
         <h2 className="flex-1 text-lg font-bold">{t(title)}</h2>
@@ -89,7 +89,7 @@ export default function DeskPage() {
           <Loading />
         ) : (
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
-            <Block title={l("Favourites", "المفضلة")} icon={Star}>
+            <Block title={l("Favourites", "المفضلة")} icon={Star} tour="desk-saved">
               {none ? (
                 <>
                   <p className="mb-4 text-sm leading-relaxed text-mute">{t(l("Press the star on any market, indicator, bot or opportunity and it shows here.", "اضغط النجمة على أي سوق أو مؤشر أو بوت أو فرصة، وبيطلع هون."))}</p>

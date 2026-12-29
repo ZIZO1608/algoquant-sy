@@ -144,7 +144,7 @@ export default function RegimesPage() {
         )}
       />
       <section className="wrap">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div data-tour="reg-states" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {REGIME_IDS.map((id, i) => {
             const g = REGIME[id];
             return (

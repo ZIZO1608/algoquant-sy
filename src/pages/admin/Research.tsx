@@ -105,7 +105,7 @@ function Schedule({ s, onSaved }: { s: Json; onSaved: () => void }) {
   return (
     <Panel title="Automatic studies" tour="research-schedule">
       <p className="mb-5 text-sm text-mute">The engine studies every indicator again by itself, day and night. Study now never waits for these hours.</p>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div data-tour="research-hours" className="grid gap-5 sm:grid-cols-2">
         <Field label="How often" hint={own ? "After 8 to 48 new candles, whichever number tested best for that indicator." : "Counted from the last study. Nothing is studied while the market is closed, because there are no new prices."}>
           <Select value={own ? "own" : "hours"} onChange={(x) => { setOwn(x === "own"); if (x !== "own" && !every) setEvery("24"); }} options={[{ value: "own", label: "The engine decides (recommended)" }, { value: "hours", label: "After the hours I choose" }]} />
         </Field>
@@ -119,7 +119,9 @@ function Schedule({ s, onSaved }: { s: Json; onSaved: () => void }) {
             <Field label="To"><Select value={to} onChange={setTo} options={hours(to)} /></Field>
           </div>
         )}
-        <Toggle checked={auto} onChange={setAuto} label="Start private trials by itself" hint="A model that passes is followed privately at once, and you get a notification. Visitors see nothing until you press Publish." />
+        <div data-tour="research-auto">
+          <Toggle checked={auto} onChange={setAuto} label="Start private trials by itself" hint="A model that passes is followed privately at once, and you get a notification. Visitors see nothing until you press Publish." />
+        </div>
       </div>
       <p className="mt-5 text-xs leading-relaxed text-mute">Published models and running trials keep the rhythm they were tested with. Studying more often doesn't make a model better.</p>
       {wrong && <p role="alert" className="mt-3 text-sm text-rose-200">{wrong}</p>}
@@ -193,8 +195,8 @@ function Trials({ list, goal, open, stop }: { list: Json[]; goal: number | null;
     <Panel title="Private trials" pad={false} tour="research-trials">
       <p className="px-5 pt-4 text-sm text-mute">Models followed on new prices before you decide. Visitors never see them, even when the public page is on. R is the amount risked on one trade.</p>
       <ul className="mt-2 divide-y divide-ink-line/60">
-        {list.map((t) => (
-          <li key={t.id} className="space-y-3 px-5 py-4">
+        {list.map((t, i) => (
+          <li key={t.id} data-tour={i === 0 ? "research-trial" : undefined} className="space-y-3 px-5 py-4">
             <div className="flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1 font-bold max-sm:basis-full">{t.symbol} · {t.indicator} · {t.timeframe} <span className="font-semibold text-mute">· {MODE[t.mode]}</span></p>
               <span className="text-xs text-mute">{t.ended_at ? `${fmt(t.started_at)} to ${fmt(t.ended_at)}` : `Since ${fmt(t.started_at)}`}</span>

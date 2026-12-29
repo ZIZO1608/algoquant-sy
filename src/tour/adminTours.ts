@@ -341,7 +341,7 @@ export const adminTours: TourDefinition[] = [
         },
       },
       {
-        target: '[data-tour="research-trials"]',
+        target: '[data-tour="research-trial"]',
         optional: true,
         wait: 1500,
         title: { en: "How the trials are doing", ar: "كيف تسير التجارب" },
@@ -351,12 +351,21 @@ export const adminTours: TourDefinition[] = [
         },
       },
       {
-        target: '[data-tour="research-schedule"]',
+        target: '[data-tour="research-hours"]',
         optional: true,
         title: { en: "Choose when it studies", ar: "اختر أوقات الدراسة" },
         text: {
-          en: "Studies run by themselves. Let the engine decide, or give your own hours. Here you also choose whether a model that passes starts its private trial alone.",
-          ar: "الدراسات تعمل وحدها. اترك القرار للمحرك، أو حدد أوقاتك. وهنا تختار أيضاً هل يبدأ النموذج الناجح تجربته الخاصة وحده.",
+          en: "Studies run by themselves. Let the engine decide, or give your own hours. The switch below it limits them to a part of the day.",
+          ar: "الدراسات تعمل وحدها. اترك القرار للمحرك، أو حدد كل كم ساعة. والمفتاح الذي تحته يحصرها في جزء من اليوم.",
+        },
+      },
+      {
+        target: '[data-tour="research-auto"]',
+        optional: true,
+        title: { en: "Let trials start by themselves", ar: "دع التجارب تبدأ وحدها" },
+        text: {
+          en: "When this is on, a model that passes starts its private trial at once and you get a notification. Visitors still see nothing.",
+          ar: "عندما يكون هذا المفتاح مفعّلاً، يبدأ النموذج الناجح تجربته الخاصة فوراً ويصلك تنبيه. ولا يرى الزوار شيئاً.",
         },
       },
       {

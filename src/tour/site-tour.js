@@ -138,6 +138,17 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
   }
   function sideways(el) { var r = el.getBoundingClientRect(); return r.right <= 4 || r.left >= innerWidth - 4; }
 
+  /** On the page but still faded out, like cards that appear only once they are scrolled to. */
+  function asleep(target) {
+    var list;
+    try { list = typeof target === "function" ? [target()] : Array.prototype.slice.call(document.querySelectorAll(target)); } catch (e) { return null; }
+    return list.filter(function (el) {
+      if (!el || !el.isConnected || rendered(el) || sideways(el)) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1 && (el.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true }) : getComputedStyle(el).visibility !== "hidden");
+    })[0] || null;
+  }
+
   /** First match that is really on screen, so one name can be shared by the desktop and the mobile version. */
   function lookup(target) {
     if (!target) return null;
@@ -452,8 +463,12 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
     };
   };
   T.waitFor = async function (target, ms, alive) {
-    var end = Date.now() + ms, el;
-    do { el = lookup(target); if (el) return el; await sleep(60); } while (Date.now() < end && (!alive || alive()));
+    var end = Date.now() + ms, el, nap, woken;
+    do {
+      el = lookup(target); if (el) return el;
+      nap = asleep(target); if (nap && nap !== woken) { woken = nap; await this.scrollTo(nap); } // scrolling there makes it appear
+      await sleep(60);
+    } while (Date.now() < end && (!alive || alive()));
     return null;
   };
   T.visit = async function (path, alive) {
