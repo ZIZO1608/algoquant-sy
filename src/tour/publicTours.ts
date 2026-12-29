@@ -216,10 +216,10 @@ export const publicTours: TourDefinition[] = [
       {
         target: '[data-tour="opp-card"]',
         optional: true, // some hours have no opportunity
-        title: { en: "An opportunity and its reasons", ar: "الفرصة وأسبابها" },
+        title: { en: "How to read an opportunity", ar: "كيف تقرا الفرصة" },
         text: {
-          en: "Red is the stop, green is the way to the target, and the white dot is the price now. Open the line below to see which indicators agree.",
-          ar: "الأحمر هو الوقف، والأخضر الطريق للهدف، والنقطة البيضا السعر هلق. افتح السطر تحت لتشوف أي مؤشرات متفقة.",
+          en: "Red is the stop, green is the way to the target, and the white dot is the price now. If you see a lock instead, your free days are over and a code from us opens it.",
+          ar: "الأحمر هو الوقف، والأخضر الطريق للهدف، والنقطة البيضا السعر هلق. وإذا شفت قفل بدالهم، يعني خلصت أيامك المجانية، وكود من عنا بيفتحها.",
         },
       },
       {
