@@ -417,19 +417,36 @@ function AdminApp() {
 export default function Admin() {
   /** null: still asking the server. false: signed out. */
   const [role, setRole] = useState<Role | false | null>(null);
+  const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     document.documentElement.dir = "ltr";
     document.documentElement.lang = "en";
-    api<{ role: Role }>("/me")
-      .then((r) => setRole(r.role))
-      .catch(() => setRole(false));
-    const out = () => setRole(false);
+    let ended = false; // the server said the session is over (or this page is gone): stop asking
+    let timer = 0;
+    const out = () => {
+      ended = true;
+      setRole(false);
+    };
     window.addEventListener(UNAUTHORIZED, out);
-    return () => window.removeEventListener(UNAUTHORIZED, out);
+    // no answer (a restart during an update, a weak connection) is not a sign-out: ask again
+    const ask = () =>
+      api<{ role: Role }>("/me")
+        .then((r) => !ended && setRole(r.role))
+        .catch(() => {
+          if (ended) return;
+          setWaiting(true);
+          timer = window.setTimeout(ask, 3000);
+        });
+    void ask();
+    return () => {
+      ended = true;
+      clearTimeout(timer);
+      window.removeEventListener(UNAUTHORIZED, out);
+    };
   }, []);
 
-  if (role === null) return <div className="min-h-dvh bg-ink" />;
+  if (role === null) return <div className="grid min-h-dvh place-items-center bg-ink p-5 text-center text-sm text-mute">{waiting && <p role="status">The server isn't answering. Trying again by itself…</p>}</div>;
   return (
     <ToastProvider>
       {role ? (

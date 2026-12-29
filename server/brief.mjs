@@ -76,12 +76,13 @@ function rulesBrief(list) {
   const up = list.filter((f) => leaning(f) === "up");
   const down = list.filter((f) => leaning(f) === "down");
   const edge = edgeOf(up.length, down.length, list.length);
+  const quiet = (up.length + down.length) * 2 < list.length;
   const top = [...list].sort((a, b) => Math.abs(b.d1) - Math.abs(a.d1))[0];
   const names = (a, m, sep) => a.slice(0, 3).map((f) => m[f.symbol]).join(sep);
   return {
     headline: {
-      en: edge === "up" ? "Buyers have the edge today" : edge === "down" ? "Sellers have the edge today" : "Markets are split today",
-      ar: edge === "up" ? "الكفّة اليوم مع المشترين" : edge === "down" ? "الكفّة اليوم مع البائعين" : "الأسواق منقسمة اليوم",
+      en: edge === "up" ? "Buyers have the edge today" : edge === "down" ? "Sellers have the edge today" : quiet ? "Most markets have no clear direction today" : "Markets are split today",
+      ar: edge === "up" ? "الكفّة اليوم مع المشترين" : edge === "down" ? "الكفّة اليوم مع البائعين" : quiet ? "أغلب الأسواق اليوم بلا اتجاه واضح" : "الأسواق منقسمة اليوم",
     },
     summary: {
       en: [`Biggest move: ${EN[top.symbol]}, ${signed(top.d1)}.`, up.length && `Leaning up: ${names(up, EN, ", ")}.`, down.length && `Leaning down: ${names(down, EN, ", ")}.`].filter(Boolean).join(" "),
