@@ -64,6 +64,8 @@ export interface TourEvent {
 export interface TourConfig {
   tours: TourDefinition[];
   lang?: string | (() => string);
+  /** Lets the person choose the tour's language in the menu and on each card: { en: "English", ar: "العربية" }. Their choice is remembered and wins over `lang`. */
+  langs?: Record<string, string>;
   role?: string | string[] | null | (() => string | string[] | null | undefined);
   /** The router's push. Without it the tour loads pages normally and carries on after the reload. */
   navigate?: (path: string) => void;

@@ -65,6 +65,8 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
 .ib{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--st-muted)}
 .ib:hover{background:var(--st-soft);color:var(--st-text)}
 .ib[aria-pressed=true]{color:var(--st-text)}
+.lg{min-height:40px;padding:0 10px;border-radius:10px;font-size:13px;font-weight:600;color:var(--st-text);white-space:nowrap}
+.lg:hover{background:var(--st-soft)}
 .ib[disabled]{opacity:.4;cursor:default}
 .body{overflow:auto;overscroll-behavior:contain;transition:opacity .15s}
 .h{font-size:17px;font-weight:700;line-height:1.35;margin:0 0 6px;text-wrap:balance}
@@ -177,8 +179,23 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
   }
   var T = Tour.prototype;
 
+  /** The person's own choice, when the site offers more than one tour language (config.langs). */
+  T.chosen = function () { var c = this.cfg.langs, l = this.prefs.lang; return c && l && c[l] ? l : null; };
   T.lang = function () {
-    return this.forceLang || val(this.cfg.lang) || document.documentElement.lang || "en";
+    return this.forceLang || this.chosen() || val(this.cfg.lang) || document.documentElement.lang || "en";
+  };
+  /** A button named after the language it switches to. */
+  T.langButton = function () {
+    var c = this.cfg.langs, all = c ? Object.keys(c) : [], l = all[(all.indexOf(this.lang().split("-")[0]) + 1) % all.length];
+    return all.length > 1 ? '<button type="button" class="lg" data-a="lang" data-l="' + esc(l) + '" lang="' + esc(l) + '">' + esc(c[l]) + "</button>" : "";
+  };
+  T.setLang = function (l) {
+    var trigger = this.returnFocus, open = !this.menu.hidden;
+    this.forceLang = null; this.prefs.lang = l; store("l", PREF_KEY, this.prefs);
+    if (this.run) this.save(this.run.i);
+    this.refresh(); // redraws a running step
+    if (open) { this.closeMenu(true); this.openMenu(trigger); }
+    var b = (open ? this.menu : this.card).querySelector("[data-a=lang]"); if (b) b.focus({ preventScroll: true });
   };
   T.pick = function (v) {
     if (v == null) return "";
@@ -307,17 +324,17 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
 
   /* ---------- menu ---------- */
   T.toggleMenu = function () { if (this.menu.hidden) this.openMenu(); else this.closeMenu(); };
-  T.openMenu = function () {
+  T.openMenu = function (trigger0) {
     if (this.run) return;
     var me = this, tours = this.tours(), done = store("l", DONE_KEY) || {};
     var page = this.pageTour();
     if (tours.length === 1 && page.steps.length < 2) return this.start(tours[0].id);
-    this.returnFocus = deepActive();
+    this.returnFocus = trigger0 || deepActive();
     var rows = tours.map(function (t) {
       return { id: t.id, title: me.pick(t.title), sub: me.pick(t.description) || me.t("steps", { n: me.stepsOf(t).length }), done: done[t.id] };
     });
     if (page.steps.length > 1) rows.push({ id: PAGE_TOUR, title: page.title, sub: this.t("steps", { n: page.steps.length }) });
-    this.menu.innerHTML = '<div class="mh"><h2 class="h" id="mh">' + esc(this.t("menuTitle")) + "</h2>" +
+    this.menu.innerHTML = '<div class="mh"><h2 class="h" id="mh">' + esc(this.t("menuTitle")) + "</h2>" + this.langButton() +
       '<button type="button" class="ib" data-a="voice"></button><button type="button" class="ib" data-a="close">' + icon("x") + "</button></div>" +
       '<div class="list">' + (rows.length ? rows.map(function (r) {
         return '<button type="button" class="item" data-id="' + esc(r.id) + '"><span><b>' + esc(r.title) + "</b><small>" + esc(r.sub) + "</small></span>" +
@@ -328,6 +345,7 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
     this.menu.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.dataset.a === "close") me.closeMenu();
+      else if (b.dataset.a === "lang") me.setLang(b.dataset.l);
       else if (b.dataset.a === "voice") me.setVoice(!me.prefs.voice);
       else { me.closeMenu(true); me.start(b.dataset.id); }
     };
@@ -521,7 +539,7 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
     r.drawnLang = this.lang();
     this.root.setAttribute("dir", RTL.test(r.drawnLang) ? "rtl" : "ltr");
     c.innerHTML = '<div class="bar"><i style="width:' + ((r.i + 1) / n) * 100 + '%"></i></div>' +
-      '<div class="top"><span class="count">' + esc(this.t("progress", { i: r.i + 1, n: n })) + "</span>" +
+      '<div class="top"><span class="count">' + esc(this.t("progress", { i: r.i + 1, n: n })) + "</span>" + this.langButton() +
       '<button type="button" class="ib" data-a="auto"></button><button type="button" class="ib" data-a="voice"></button>' +
       '<button type="button" class="ib" data-a="close" aria-label="' + esc(this.t("close")) + '">' + icon("x") + "</button></div>" +
       '<div class="body" aria-live="polite">' + (s.image ? '<img class="img" alt="" src="' + esc(this.pick(s.image)) + '">' : "") +
@@ -533,6 +551,7 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
       var b = e.target.closest("button"); if (!b) return;
       var a = b.dataset.a;
       if (a === "next") me.next(); else if (a === "back") me.prev(); else if (a === "close") me.stop("closed");
+      else if (a === "lang") me.setLang(b.dataset.l);
       else if (a === "voice") me.setVoice(!me.prefs.voice);
       else if (a === "auto") { r.auto = !r.auto; me.paintVoice(); me.save(r.i); me.speak(); }
     };
@@ -626,7 +645,7 @@ button:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
     return !!(s && s.audio && this.pick(s.audio)) || this.voiceFor() !== null;
   };
   T.setVoice = function (on) {
-    this.prefs.voice = on; store("l", PREF_KEY, { voice: on }); this.paintVoice();
+    this.prefs.voice = on; store("l", PREF_KEY, this.prefs); this.paintVoice();
     if (this.run) this.speak();
   };
   T.paintVoice = function () {

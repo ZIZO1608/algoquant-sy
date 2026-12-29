@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { SiteTourProvider } from "./SiteTourProvider";
+import { useI18n } from "../lib/i18n";
 import { tabsFor, type Role } from "../pages/admin/nav";
 import { adminTours } from "./adminTours";
 import type { TourDefinition, TourStep } from "./site-tour";
@@ -21,10 +22,12 @@ function toursFor(role: Role): TourDefinition[] {
     .filter((t) => t.steps.length > 0);
 }
 
-/** Tours for the admin. Mounted only after sign-in, so this text never ships to visitors. The admin is English only.
+/** Tours for the admin. Mounted only after sign-in, so this text never ships to visitors. The admin's screens are English;
+    the tours also speak Arabic: they follow the site's language, and the button in the tour itself changes it.
     The first one opens by itself, once per browser, for the admin of one site: they are usually new here. */
 export default function AdminTour({ role }: { role: Role }) {
   const navigate = useNavigate();
+  const { lang } = useI18n();
   const tours = useMemo(() => toursFor(role), [role]);
-  return <SiteTourProvider tours={tours} lang="en" role={role} navigate={(p) => void navigate(p)} launcher={false} theme={theme} autoStart={role === "owner" ? undefined : "admin-start"} />;
+  return <SiteTourProvider tours={tours} lang={lang} langs={{ en: "English", ar: "العربية" }} role={role} navigate={(p) => void navigate(p)} launcher={false} theme={theme} autoStart={role === "owner" ? undefined : "admin-start"} />;
 }

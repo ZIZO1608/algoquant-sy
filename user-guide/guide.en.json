@@ -164,7 +164,7 @@
             {
               "id": "tour-guided",
               "title": "Let the admin explain itself",
-              "goal": "The admin has guided tours. They point at each part of a page and explain it, in text and out loud.",
+              "goal": "The admin has guided tours. They point at each part of a page and explain it, in text and out loud, in English or Arabic.",
               "steps": [
                 {
                   "text": "Press [[tour]] **Tour** at the top right. On a phone it is the compass button.",
@@ -182,6 +182,10 @@
                       {
                         "key": "page",
                         "label": "**Explain this page**: only the page you are on"
+                      },
+                      {
+                        "key": "lang",
+                        "label": "Switch the tours to Arabic, and back"
                       }
                     ]
                   }

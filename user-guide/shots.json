@@ -1105,6 +1105,49 @@
         {
           "key": "list",
           "selector": "site-tour .menu .item >> nth=0"
+        },
+        {
+          "key": "lang",
+          "selector": "site-tour .menu [data-a=lang]"
+        }
+      ],
+      "clip": "site-tour .menu",
+      "clip_padding": 60
+    },
+    {
+      "id": "tour-menu-ar",
+      "url": "/admin",
+      "wait_for": "text=Page views",
+      "actions": [
+        {
+          "click": "header [data-tour-start]"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "site-tour .menu [data-a=lang][data-l=ar]"
+        },
+        {
+          "eval": "(()=>{document.querySelector('site-tour').shadowRoot.querySelector('.menu').style.maxHeight='none'})()"
+        }
+      ],
+      "callouts": [
+        {
+          "key": "tour",
+          "selector": "header [data-tour-start]"
+        },
+        {
+          "key": "page",
+          "selector": "site-tour .menu .item >> nth=-1"
+        },
+        {
+          "key": "list",
+          "selector": "site-tour .menu .item >> nth=0"
+        },
+        {
+          "key": "lang",
+          "selector": "site-tour .menu [data-a=lang]"
         }
       ],
       "clip": "site-tour .menu",
