@@ -1,0 +1,42 @@
+{
+  "image": "ig-setup.png",
+  "width": 968,
+  "height": 760.5,
+  "url": "http://ai.localhost:3199/admin?tab=instagram",
+  "display_url": "ai.algoquant-sy.com/admin?tab=instagram",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "facts": [
+      29,
+      100,
+      910,
+      224
+    ],
+    "scope": [
+      29,
+      413,
+      292.7,
+      46
+    ],
+    "caps": [
+      646.3,
+      542,
+      292.7,
+      46
+    ],
+    "alerts": [
+      895,
+      629.5,
+      44,
+      24
+    ],
+    "save": [
+      29,
+      687.5,
+      89.4,
+      44
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

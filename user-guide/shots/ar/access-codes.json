@@ -1,0 +1,30 @@
+{
+  "image": "access-codes.png",
+  "width": 336,
+  "height": 451,
+  "url": "http://ai.localhost:3199/admin?tab=settings",
+  "display_url": "ai.algoquant-sy.com/admin?tab=settings",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "who": [
+      29,
+      230,
+      168.9,
+      46
+    ],
+    "new": [
+      205.9,
+      230,
+      101.1,
+      44
+    ],
+    "list": [
+      29,
+      292,
+      278,
+      122
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

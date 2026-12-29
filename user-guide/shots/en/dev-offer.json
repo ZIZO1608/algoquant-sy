@@ -1,0 +1,30 @@
+{
+  "image": "dev-offer.png",
+  "width": 742,
+  "height": 161,
+  "url": "http://ai.localhost:3199/admin?tab=submissions&sub=1",
+  "display_url": "ai.algoquant-sy.com/admin?tab=submissions&sub=1",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "share": [
+      8,
+      83.0,
+      160,
+      46
+    ],
+    "price": [
+      180,
+      83.0,
+      411.7,
+      46
+    ],
+    "send": [
+      603.7,
+      85.0,
+      130.3,
+      44
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

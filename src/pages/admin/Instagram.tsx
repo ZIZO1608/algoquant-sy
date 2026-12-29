@@ -34,19 +34,21 @@ export function Instagram({ openId, onChange }: { openId?: string; onChange: () 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-ink-line bg-ink-3/80 px-4 py-3">
-        <div className={busy ? "pointer-events-none opacity-60" : ""}>
+        <div data-tour="ig-mode" className={busy ? "pointer-events-none opacity-60" : ""}>
           <Segmented value={mode ?? ""} options={Object.entries(MODES).map(([id, m]) => ({ id, label: m.label }))} onChange={setMode} />
         </div>
         <p className="min-w-0 flex-1 basis-56 text-xs text-mute">{mode ? MODES[mode].text : "Loading…"}</p>
-        <Segmented<View>
-          value={view}
-          options={[
-            { id: "chats", label: "Chats" },
-            { id: "try", label: "Try it" },
-            { id: "setup", label: "Setup" },
-          ]}
-          onChange={setView}
-        />
+        <div data-tour="ig-view">
+          <Segmented<View>
+            value={view}
+            options={[
+              { id: "chats", label: "Chats" },
+              { id: "try", label: "Try it" },
+              { id: "setup", label: "Setup" },
+            ]}
+            onChange={setView}
+          />
+        </div>
       </div>
 
       {st && view !== "setup" && (!st.token.saved || !st.lastWebhook || !st.ai.key) && (
@@ -96,7 +98,7 @@ function ChatList({ openId, onChange }: { openId?: string; onChange: () => void 
 
   return (
     <div className="grid h-[calc(100dvh-290px)] min-h-[480px] gap-4 lg:grid-cols-[340px_1fr]">
-      <div className={`min-h-0 min-w-0 flex-col rounded-2xl border border-ink-line bg-ink-3/80 ${open ? "hidden lg:flex" : "flex"}`}>
+      <div data-tour="ig-list" className={`min-h-0 min-w-0 flex-col rounded-2xl border border-ink-line bg-ink-3/80 ${open ? "hidden lg:flex" : "flex"}`}>
         <div className="border-b border-ink-line/70 p-3">
           <div className="relative">
             <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-mute" />

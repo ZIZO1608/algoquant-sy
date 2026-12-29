@@ -1,0 +1,42 @@
+{
+  "image": "bot-files.png",
+  "width": 738,
+  "height": 676,
+  "url": "http://ai.localhost:3199/admin?tab=bots",
+  "display_url": "ai.algoquant-sy.com/admin?tab=bots",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "files": [
+      23,
+      90,
+      342,
+      44
+    ],
+    "folder": [
+      373,
+      90,
+      342,
+      44
+    ],
+    "gets": [
+      543.0,
+      187,
+      115.0,
+      16
+    ],
+    "lock": [
+      671,
+      383,
+      44,
+      24
+    ],
+    "code": [
+      23,
+      585,
+      188.1,
+      44
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

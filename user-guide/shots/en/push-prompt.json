@@ -2,7 +2,7 @@
   "image": "push-prompt.png",
   "width": 776,
   "height": 707,
-  "url": "http://localhost:3199/admin?tab=bots",
+  "url": "http://ai.localhost:3199/admin?tab=bots",
   "display_url": "ai.algoquant-sy.com/admin?tab=bots",
   "clipped": true,
   "device": "desktop",
@@ -44,5 +44,5 @@
       44
     ]
   },
-  "captured": "2026-12-16 00:44"
+  "captured": "2026-12-28 21:31"
 }

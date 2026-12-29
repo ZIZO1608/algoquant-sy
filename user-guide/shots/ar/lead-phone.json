@@ -2,7 +2,7 @@
   "image": "lead-phone.png",
   "width": 906,
   "height": 224,
-  "url": "http://localhost:3199/admin?tab=leads",
+  "url": "http://ai.localhost:3199/admin?tab=leads",
   "display_url": "ai.algoquant-sy.com/admin?tab=leads",
   "clipped": true,
   "device": "desktop",
@@ -20,5 +20,5 @@
       44
     ]
   },
-  "captured": "2026-12-15 02:20"
+  "captured": "2026-12-28 21:31"
 }

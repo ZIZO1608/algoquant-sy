@@ -19,14 +19,25 @@ export const adminTours: TourDefinition[] = [
     description: "Where everything is, and what to check each day",
     steps: [
       {
-        title: "Everything about your site is here",
-        text: "Leads, content and notifications. The owner sees both sites; each site can also have an admin of its own.",
+        roles: ["owner"],
+        title: "Both sites, one place",
+        text: "Leads, content and notifications for the AI site and the trading site. Each site can also have an admin of its own.",
+      },
+      {
+        roles: ["trading"],
+        title: "Welcome to the trading admin",
+        text: "You look after the trading site: its bots, customers, opportunities and leads. This takes about two minutes.",
+      },
+      {
+        roles: ["ai"],
+        title: "Welcome to the AI admin",
+        text: "You look after the AI site: its services, prices, Instagram chats and leads. This takes about two minutes.",
       },
       {
         target: '[data-tour="admin-nav"]',
         ...inSidebar,
         title: "Every job has its page",
-        text: "Sales holds leads and Algo chats. Each site has its own group for its content. Engage is email and notifications. System is settings.",
+        text: "Sales holds leads and chats, and the site's group holds its content. Engage is email and notifications. System is settings and the log.",
       },
       {
         target: '[data-tour="overview-stats"]',
@@ -53,6 +64,11 @@ export const adminTours: TourDefinition[] = [
         ...inSidebar,
         title: "Start your day in Leads",
         text: "The number next to Leads is how many are still waiting for a reply.",
+      },
+      {
+        target: '[data-tour-start]',
+        title: "Every page has its own tour",
+        text: "Press Tour whenever you need it: pick a job, or choose to have the page you are on explained.",
       },
     ],
   },
@@ -91,10 +107,82 @@ export const adminTours: TourDefinition[] = [
     ],
   },
   {
-    id: "admin-content",
+    id: "admin-instagram",
+    path: tab("instagram"),
+    title: "The Instagram agent",
+    description: "Replies, approvals and connecting ManyChat",
+    steps: [
+      {
+        target: '[data-tour="ig-mode"]',
+        title: "Choose who presses send",
+        text: "Off: it stays quiet. Drafts: it writes and you approve each reply. Automatic: it answers by itself and calls you when a person is needed.",
+      },
+      {
+        target: '[data-tour="ig-view"]',
+        title: "Chats, a test, and the setup",
+        text: "Try it lets you talk to the agent like a customer; nothing reaches Instagram. Setup connects ManyChat and holds the facts the agent may use.",
+      },
+      {
+        target: '[data-tour="ig-list"]',
+        optional: true,
+        title: "Who needs you is at the top",
+        text: "Drafts to approve and customers asking for a person come first. If you write a reply yourself, the agent pauses for that chat.",
+      },
+    ],
+  },
+  {
+    id: "admin-market",
+    path: tab("opportunities"),
+    title: "Opportunities and market view",
+    description: "What the trading site says about the markets",
+    steps: [
+      {
+        target: '[data-tour="opps-check"]',
+        title: "The site looks for setups itself",
+        text: "It checks 11 markets every hour and adds an opportunity when several profitable indicators agree. Check now runs it straight away.",
+      },
+      {
+        target: '[data-tour="opps-list"]',
+        optional: true,
+        title: "How each one ended",
+        text: "Target, stop or time ran out: the result stays on the site either way. On an open one you can add a note, or close it at the last price.",
+      },
+      {
+        target: '[data-tour="opps-add"]',
+        title: "Add your own setup",
+        text: "Choose the market and side, write the entry, stop and target, and add a note in both languages. It goes on the site when you add it.",
+      },
+      {
+        path: tab("market"),
+        target: '[data-tour="brief-write"]',
+        title: "The daily market text",
+        text: "Written twice a day from real prices. Press this for a fresh one. Below, you can edit any text or hide it from the site.",
+      },
+      {
+        path: tab("market"),
+        target: '[data-tour="brief-notes"]',
+        title: "Tell the AI what you know",
+        text: "Write news or your opinion in any language, with an end date. The next market view and the Algo chat use it.",
+      },
+      {
+        path: tab("catalog"),
+        target: '[data-tour="catalog-add"]',
+        title: "Extra indicators",
+        text: "Add one from Orbex or your own, with a picture and a link. The tested indicators are on the site already.",
+      },
+      {
+        path: tab("settings"),
+        target: '[data-tour="settings-sections"]',
+        title: "By itself, or after your approval",
+        text: "Switch sections of the trading site on or off, and decide if new opportunities and market views wait for you.",
+      },
+    ],
+  },
+  {
+    id: "admin-bots",
     path: tab("bots"),
-    title: "Bots, services and prices",
-    description: "Change what visitors see on both sites",
+    title: "Bots, developers and customers",
+    description: "The Bot Vault, and who may use what",
     steps: [
       {
         target: '[data-tour="bots-add"]',
@@ -107,6 +195,59 @@ export const adminTours: TourDefinition[] = [
         title: "Who has an account",
         text: "Open a person to give them a paid bot, take one back, or make a link for a new password.",
       },
+      {
+        path: tab("submissions"),
+        target: '[data-tour="subs-kind"]',
+        title: "Bots and ideas people send",
+        text: "Open a developer's bot to test it, send an offer, sign the agreement and record sales. Ideas you mark as Planned show on the site for votes.",
+      },
+      {
+        path: tab("settings"),
+        target: '[data-tour="settings-access"]',
+        title: "Codes for after the free days",
+        text: "Make a code when a client's free days are over. It opens the entry, stop and target in their browser for good. Each code is for one person.",
+      },
+    ],
+  },
+  {
+    id: "admin-research",
+    path: tab("research"),
+    title: "Research: tested models",
+    description: "Studies, private trials and your rules",
+    steps: [
+      {
+        target: '[data-tour="research-studies"]',
+        optional: true,
+        title: "What was studied, and the verdict",
+        text: "Each line is one indicator on one market. Details shows every timeframe and why it was refused. Most are refused, and that is normal.",
+      },
+      {
+        target: '[data-tour="research-studies"]',
+        optional: true,
+        title: "Try privately before you publish",
+        text: "A model that passed waits for you. Try privately follows it on new prices that only the admin sees. Publish puts it on the visitors' page.",
+      },
+      {
+        target: '[data-tour="research-trials"]',
+        optional: true,
+        wait: 1500,
+        title: "How the trials are doing",
+        text: "Finished trades, the total, and the average next to what the study expected. Signals lists each one. A handful of trades proves nothing yet.",
+      },
+      {
+        target: '[data-tour="research-decisions"]',
+        optional: true,
+        title: "Your rules decide what may pass",
+        text: "Saving a change here studies everything again. Loosening a rule only to let a model pass makes the test worthless.",
+      },
+    ],
+  },
+  {
+    id: "admin-content",
+    path: tab("services"),
+    title: "AI services and prices",
+    description: "Change what visitors see on the AI site",
+    steps: [
       {
         path: tab("services"),
         target: '[data-tour="services-add"]',

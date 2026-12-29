@@ -1,0 +1,54 @@
+{
+  "image": "market-view.png",
+  "width": 972,
+  "height": 538,
+  "url": "http://ai.localhost:3199/admin?tab=market",
+  "display_url": "ai.algoquant-sy.com/admin?tab=market",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "write": [
+      414.9,
+      28,
+      167.1,
+      44
+    ],
+    "edit": [
+      418.2,
+      121,
+      69.7,
+      40
+    ],
+    "publish": [
+      495.9,
+      121,
+      65.1,
+      40
+    ],
+    "hide": [
+      509.5,
+      327.6,
+      51.5,
+      40
+    ],
+    "note": [
+      623,
+      102,
+      318,
+      106
+    ],
+    "until": [
+      623,
+      273.5,
+      318,
+      48
+    ],
+    "add": [
+      623,
+      359,
+      318,
+      44
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

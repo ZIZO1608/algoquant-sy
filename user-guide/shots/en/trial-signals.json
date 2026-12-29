@@ -1,0 +1,30 @@
+{
+  "image": "trial-signals.png",
+  "width": 776,
+  "height": 332,
+  "url": "http://ai.localhost:3199/admin?tab=research",
+  "display_url": "ai.algoquant-sy.com/admin?tab=research",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "open": [
+      509.7,
+      159.5,
+      153.6,
+      41
+    ],
+    "how": [
+      509.7,
+      200.5,
+      153.6,
+      53
+    ],
+    "result": [
+      663.3,
+      200.5,
+      86.7,
+      53
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

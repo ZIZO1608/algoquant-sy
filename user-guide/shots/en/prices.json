@@ -2,7 +2,7 @@
   "image": "prices.png",
   "width": 1280,
   "height": 900,
-  "url": "http://localhost:3199/admin?tab=prices",
+  "url": "http://ai.localhost:3199/admin?tab=prices",
   "display_url": "ai.algoquant-sy.com/admin?tab=prices",
   "clipped": false,
   "device": "desktop",
@@ -20,8 +20,8 @@
       38
     ],
     "quote": [
-      411.3,
-      1120.5,
+      433.4,
+      994.5,
       28.7,
       14
     ],
@@ -38,5 +38,5 @@
       44
     ]
   },
-  "captured": "2026-12-15 02:21"
+  "captured": "2026-12-28 21:32"
 }

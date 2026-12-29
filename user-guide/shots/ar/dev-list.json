@@ -1,0 +1,30 @@
+{
+  "image": "dev-list.png",
+  "width": 972,
+  "height": 237,
+  "url": "http://ai.localhost:3199/admin?tab=submissions",
+  "display_url": "ai.algoquant-sy.com/admin?tab=submissions",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "kind": [
+      10,
+      10,
+      271.4,
+      38
+    ],
+    "row": [
+      11,
+      65,
+      950,
+      80
+    ],
+    "reply": [
+      557.0,
+      178,
+      119.6,
+      16
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

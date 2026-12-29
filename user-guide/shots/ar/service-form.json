@@ -2,7 +2,7 @@
   "image": "service-form.png",
   "width": 776,
   "height": 769,
-  "url": "http://localhost:3199/admin?tab=services",
+  "url": "http://ai.localhost:3199/admin?tab=services",
   "display_url": "ai.algoquant-sy.com/admin?tab=services",
   "clipped": true,
   "device": "desktop",
@@ -44,5 +44,5 @@
       44
     ]
   },
-  "captured": "2026-12-15 02:21"
+  "captured": "2026-12-28 21:32"
 }

@@ -211,9 +211,15 @@ function AdminApp() {
   const lastUnread = useRef<number | null>(null);
   const toast = useToast();
 
+  // the address always names the page on screen: the tours find their page by it
+  useEffect(() => {
+    if (asked === tab) return;
+    setParams((p) => (p.set("tab", tab), p), { replace: true });
+  }, [asked, tab, setParams]);
+
   const go: Go = useCallback(
     (next, extra) => {
-      setParams(next === "overview" && !extra ? {} : { tab: next, ...extra });
+      setParams({ tab: next, ...extra });
       setDrawer(false);
       window.scrollTo({ top: 0 });
     },

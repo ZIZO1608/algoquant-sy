@@ -1,0 +1,48 @@
+{
+  "image": "opps-list.png",
+  "width": 972,
+  "height": 414,
+  "url": "http://ai.localhost:3199/admin?tab=opportunities",
+  "display_url": "ai.algoquant-sy.com/admin?tab=opportunities",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "check": [
+      689.1,
+      12,
+      109.0,
+      40
+    ],
+    "add": [
+      810.0,
+      10,
+      152.0,
+      44
+    ],
+    "publish": [
+      717,
+      85,
+      65.1,
+      40
+    ],
+    "discard": [
+      790.1,
+      85,
+      67.6,
+      40
+    ],
+    "note": [
+      801.3,
+      154,
+      75.3,
+      40
+    ],
+    "close": [
+      884.6,
+      154,
+      56.4,
+      40
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

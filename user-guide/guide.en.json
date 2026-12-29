@@ -5,7 +5,7 @@
     "subtitle": "How to follow up leads, update the AI and Trading sites, and keep the system safe",
     "client_name": "AlgoQuant",
     "product_name": "AlgoQuant Admin",
-    "version": "1.1",
+    "version": "1.2",
     "date": "December 2026",
     "confidential": "For internal use only"
   },
@@ -28,6 +28,10 @@
       {
         "title": "Updating the sites",
         "text": "Bots, AI services, prices and push notifications to visitors."
+      },
+      {
+        "title": "The trading site",
+        "text": "Opportunities, market view, customers, developers and tested models."
       },
       {
         "title": "When you need it",
@@ -54,6 +58,7 @@
               "goal": "Use this every time you open the admin on a new device, or after signing out.",
               "time": "1 min",
               "before": [
+                "Your sign-in details: they are on the separate sign-in sheet",
                 "Your username (it is `owner` until you change it)",
                 "Your password"
               ],
@@ -119,7 +124,7 @@
                 "callouts": [
                   {
                     "key": "nav",
-                    "label": "The menu. Every section of the admin, grouped: Insights, Sales, Content, Engage, System. A blue number shows how many new leads or unread alerts are waiting."
+                    "label": "The menu. Every section of the admin, grouped: Insights, Sales, Trading site, AI site, Engage, System. A blue number shows how many are waiting for you."
                   },
                   {
                     "key": "title",
@@ -154,6 +159,38 @@
               ],
               "result": "You can reach every section from the menu on the left. On a phone, the menu is behind the ☰ button at the top left.",
               "tip": "The browser tab shows the number of unread alerts, e.g. *(3) Overview · AlgoQuant Admin*, so you can see new activity from another tab.",
+              "new_page": true
+            },
+            {
+              "id": "tour-guided",
+              "title": "Let the admin explain itself",
+              "goal": "The admin has guided tours. They point at each part of a page and explain it, in text and out loud.",
+              "steps": [
+                {
+                  "text": "Press [[tour]] **Tour** at the top right. On a phone it is the compass button.",
+                  "shot": {
+                    "id": "tour-menu",
+                    "callouts": [
+                      {
+                        "key": "tour",
+                        "label": "**Tour**"
+                      },
+                      {
+                        "key": "list",
+                        "label": "Short tours, one for each kind of job"
+                      },
+                      {
+                        "key": "page",
+                        "label": "**Explain this page**: only the page you are on"
+                      }
+                    ]
+                  }
+                },
+                "Choose a tour. Press **Next** and **Back** to move, and the X to stop.",
+                "Press the loudspeaker on the card to switch the voice on or off."
+              ],
+              "result": "Each tour takes a minute or two. The tours only point and explain: they never save, send or delete anything.",
+              "tip": "A new trading or AI admin gets the first tour by itself, once, after signing in.",
               "new_page": true
             },
             {
@@ -579,6 +616,98 @@
           ]
         },
         {
+          "id": "instagram",
+          "title": "The Instagram agent",
+          "intro": "The agent answers Instagram messages through ManyChat. You decide how much it does alone: **Off** (nobody is answered), **Drafts** (it writes, you approve) or **Automatic** (it answers by itself and calls you when a person is needed).",
+          "tasks": [
+            {
+              "id": "ig-approve",
+              "title": "Approve the agent's replies",
+              "goal": "In **Drafts**, every reply waits for you before the customer sees it.",
+              "steps": [
+                "Press **Instagram** in the menu. Chats that need you are at the top.",
+                {
+                  "text": "Press a chat. The agent's draft is in [[text]]. Change anything you like, then press [[send]] **Approve & send**, or [[discard]] **Discard**.",
+                  "shot": {
+                    "id": "ig-chat",
+                    "callouts": [
+                      {
+                        "key": "mode",
+                        "label": "**Off**, **Drafts** or **Automatic**"
+                      },
+                      {
+                        "key": "list",
+                        "label": "**Needs you**: the customer asked for a person"
+                      },
+                      {
+                        "key": "text",
+                        "label": "The draft, ready to edit"
+                      },
+                      {
+                        "key": "send",
+                        "label": "**Approve & send**"
+                      },
+                      {
+                        "key": "discard",
+                        "label": "**Discard** the draft"
+                      },
+                      {
+                        "key": "pause",
+                        "label": "**Pause** the agent in this chat"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                }
+              ],
+              "result": "The customer gets the reply on Instagram.",
+              "note": "When you write a message yourself, the agent pauses in that chat so you don't both answer. Press **Resume** to give the chat back to it.",
+              "warning": "Instagram only allows a reply within 24 hours of the customer's last message. After that, answer from the Instagram app."
+            },
+            {
+              "id": "ig-knows",
+              "title": "Teach the agent about your business",
+              "goal": "The agent uses only the facts you give it. Good answers here mean fewer drafts to correct.",
+              "steps": [
+                "In **Instagram**, press **Setup** and find **3. What the agent knows**.",
+                {
+                  "text": "Write the questions customers ask, with your answers, in [[facts]]. Then press [[save]] **Save**.",
+                  "shot": {
+                    "id": "ig-setup",
+                    "callouts": [
+                      {
+                        "key": "facts",
+                        "label": "Facts and common questions, in any language"
+                      },
+                      {
+                        "key": "scope",
+                        "label": "What this account is for"
+                      },
+                      {
+                        "key": "caps",
+                        "label": "Most replies in one day"
+                      },
+                      {
+                        "key": "alerts",
+                        "label": "Alerts on your phone"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save**"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                },
+                "Press **Try it** and ask the agent what your customers ask. Nothing is sent to Instagram."
+              ],
+              "result": "The agent uses the new facts from its next reply.",
+              "tip": "Leave it on **Drafts** until you rarely change what it writes. Then switch to **Automatic**.",
+              "note": "It already knows the services, prices and bots saved in the admin. It never names a price that is not written there or here."
+            }
+          ]
+        },
+        {
           "id": "alerts",
           "title": "Alerts on your phone and the inbox",
           "intro": "The admin can tell your phone the moment a lead or chat comes in. Every alert is also kept in the admin's inbox, under the bell.",
@@ -797,7 +926,8 @@
                         "key": "add",
                         "label": "**Add … leads**"
                       }
-                    ]
+                    ],
+                    "size": "tall"
                   }
                 },
                 "Press **Add … leads**. You can also type addresses in **TO** yourself: type one and press Enter.",
@@ -879,7 +1009,7 @@
               "goal": "Use this when a bot is ready to show in the Bot Vault.",
               "time": "5 min",
               "before": [
-                "The bot's file uploaded somewhere with a link (.ex4 / .ex5 file or a download page)",
+                "The bot's files on your computer (.ex4 / .ex5)",
                 "A backtest screenshot uploaded with a link"
               ],
               "steps": [
@@ -891,16 +1021,19 @@
                     "**PLATFORM**: **MQL4 (MetaTrader 4)** or **MQL5 (MetaTrader 5)**.",
                     "**MARKET**: the symbol, e.g. *XAUUSD*, *EURUSD*, *BTCUSD*. A bot on gold, BTC or ETH is also mentioned in market alerts.",
                     "**DESCRIPTION (ENGLISH)** and **الوصف (عربي)**: two or three sentences in each language.",
-                    "**DOWNLOAD LINK**: the file or page. Leave empty to hide the download button.",
+                    "**PRICE**: leave empty or write *Free* and anyone with an account gets it. With a price, the card shows an Order button and you give the bot to the buyer under **Customers**.",
+                    "**DEVELOPER**: shown as *By …* on the card. Leave empty for your own bots.",
+                    "**DOWNLOAD LINK (OPTIONAL)**: only for a bot kept somewhere else. Leave it empty when you upload the files yourself.",
                     "**IMAGE LINK**: the backtest screenshot. A preview appears under the box."
                   ]
                 },
                 "Optional: fill in **PROFIT %**, **WIN RATE %**, **MAX DRAWDOWN %** and **PERIOD** (e.g. *Nov 2026*). They show on the bot card.",
                 "Leave **Show on website** on to publish now, or turn it off to save the bot as hidden.",
                 "**ORDER** sets the position: 1 is first. It is filled in for you.",
-                "Press **Save bot**."
+                "Press **Save and add its files**. The bot is saved and the window stays open.",
+                "Press **Upload files** at the top of the window and pick the bot's files, then press **Close**. The task *Upload a bot's files and lock it to Orbex* explains this part."
               ],
-              "result": "A message *Bot saved* appears and the bot is in the list. If it is shown on the website, the window *Tell your visitors?* opens next: see the next task.",
+              "result": "A message *Bot saved* appears and the bot is in the list. If it is shown on the website, the window *Tell your visitors?* opens after you press **Close**: see the next task.",
               "warning": "Hidden bots stay saved in the admin but don't show in the Vault. Check the card in the list: hidden ones are faded and marked **Hidden**.",
               "overview_shot": {
                 "id": "bot-form",
@@ -921,6 +1054,10 @@
                   {
                     "key": "desc",
                     "label": "Description in English and Arabic"
+                  },
+                  {
+                    "key": "price",
+                    "label": "**PRICE**: empty means free"
                   },
                   {
                     "key": "file",
@@ -944,10 +1081,52 @@
                   },
                   {
                     "key": "save",
-                    "label": "**Save bot**"
+                    "label": "**Save and add its files**"
                   }
                 ]
               }
+            },
+            {
+              "id": "bot-files",
+              "title": "Upload a bot's files and lock it to Orbex",
+              "goal": "Customers download these files after signing in. The lock makes the bot trade only at the allowed broker, on the account the customer added.",
+              "steps": [
+                "In **Bots**, press the pencil on the bot's card. The files are at the top of the window. A new bot must be saved first.",
+                {
+                  "text": "Press [[files]] **Upload files** or [[folder]] **Upload a folder**. Tick [[gets]] **Customers get it** for each file they should receive.",
+                  "shot": {
+                    "id": "bot-files",
+                    "callouts": [
+                      {
+                        "key": "files",
+                        "label": "**Upload files**"
+                      },
+                      {
+                        "key": "folder",
+                        "label": "**Upload a folder**"
+                      },
+                      {
+                        "key": "gets",
+                        "label": "**Customers get it**"
+                      },
+                      {
+                        "key": "lock",
+                        "label": "The lock switch"
+                      },
+                      {
+                        "key": "code",
+                        "label": "**Download the lock code**"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                },
+                "To lock the bot, turn on **Only on Orbex, only on the customer's own account**.",
+                "Press **Download the lock code** and give it to the person who builds the bot. They add it, compile the bot, and you upload the new .ex5 or .ex4 file."
+              ],
+              "result": "Customers who have the bot can download the ticked files. When a copy with the lock runs for the first time, the window says *The lock works*.",
+              "warning": "The switch alone does not protect a finished file. Until the lock code is inside the bot, it runs anywhere. The lock code holds a secret: never send it to customers.",
+              "new_page": true
             },
             {
               "id": "bot-announce",
@@ -1324,6 +1503,550 @@
       ]
     },
     {
+      "title": "The trading site",
+      "audience": [
+        "owner"
+      ],
+      "intro": "Opportunities, the market view, customers, developers and tested models: the pages behind trading.algoquant-sy.com.",
+      "chapters": [
+        {
+          "id": "market",
+          "title": "Opportunities and market view",
+          "intro": "The site looks for setups in 11 markets every hour, and writes a market text twice a day. You decide whether they go out by themselves or wait for you.",
+          "tasks": [
+            {
+              "id": "opps-approve",
+              "title": "Approve or discard an opportunity",
+              "goal": "When new opportunities wait for your approval, visitors see them only after you press Publish.",
+              "steps": [
+                {
+                  "text": "Press **Opportunities** in the menu. The ones marked *Waiting for you* are at the top. Press [[publish]] **Publish** or [[discard]] **Discard**.",
+                  "shot": {
+                    "id": "opps-list",
+                    "callouts": [
+                      {
+                        "key": "check",
+                        "label": "**Check now**: look for setups straight away"
+                      },
+                      {
+                        "key": "add",
+                        "label": "**Add your own**"
+                      },
+                      {
+                        "key": "publish",
+                        "label": "**Publish**"
+                      },
+                      {
+                        "key": "discard",
+                        "label": "**Discard**"
+                      },
+                      {
+                        "key": "note",
+                        "label": "**Note**: your comment, in English and Arabic"
+                      },
+                      {
+                        "key": "close",
+                        "label": "**Close** an open one at the last price"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "A published opportunity shows on the site at once. It ends by itself at its target, at its stop, or when its time runs out.",
+              "note": "The result stays on the site, good or bad. That is what makes the list worth trusting. To let them go out without you, see *Choose what the trading site shows*."
+            },
+            {
+              "id": "opp-add",
+              "title": "Add your own opportunity",
+              "goal": "Use this when you see a setup that the site did not find.",
+              "steps": [
+                "In **Opportunities**, press **Add your own**.",
+                {
+                  "text": "Choose the market, timeframe and side in [[market]]. Write the entry, stop and target in [[levels]], and a note in both languages. Then press [[save]] **Add it to the site**.",
+                  "shot": {
+                    "id": "opp-form",
+                    "callouts": [
+                      {
+                        "key": "market",
+                        "label": "Market, timeframe, buy or sell"
+                      },
+                      {
+                        "key": "levels",
+                        "label": "Entry, stop and target prices"
+                      },
+                      {
+                        "key": "note",
+                        "label": "Why you like it (optional)"
+                      },
+                      {
+                        "key": "notify",
+                        "label": "Also notify visitors who follow opportunities"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Add it to the site**"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                }
+              ],
+              "result": "It appears on the trading site at once, marked in your list as *Added by you*.",
+              "warning": "For a buy, the stop is below the entry and the target above it. For a sell, it is the other way round."
+            },
+            {
+              "id": "view-publish",
+              "title": "Publish, edit or hide the market view",
+              "goal": "The site writes a short text about the markets at 06:00 and 13:00 UTC, from real prices.",
+              "steps": [
+                {
+                  "text": "Press **Market view** in the menu. Read the newest text, then press [[publish]] **Publish**. To change the words first, press [[edit]] **Edit**.",
+                  "shot": {
+                    "id": "market-view",
+                    "callouts": [
+                      {
+                        "key": "write",
+                        "label": "**Write a new one** now"
+                      },
+                      {
+                        "key": "edit",
+                        "label": "**Edit** both languages"
+                      },
+                      {
+                        "key": "publish",
+                        "label": "**Publish** a draft"
+                      },
+                      {
+                        "key": "hide",
+                        "label": "**Hide** one from the site"
+                      },
+                      {
+                        "key": "note",
+                        "label": "Your news or opinion"
+                      },
+                      {
+                        "key": "until",
+                        "label": "**Use it until** this date"
+                      },
+                      {
+                        "key": "add",
+                        "label": "**Add note**"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "Visitors see the newest published text. A *Draft* is seen only by you."
+            },
+            {
+              "id": "view-notes",
+              "title": "Give the AI your own news",
+              "goal": "Your notes go into the next market view and into Algo's answers about the markets.",
+              "steps": [
+                "In **Market view**, find **Teach the AI: your notes**.",
+                "Write the news, a level or your opinion in any language, and choose **Use it until** if it stops being true on some day.",
+                "Press **Add note**."
+              ],
+              "result": "The next market view uses it. Delete a note with the bin when it is no longer true.",
+              "warning": "Notes need a working AI key. Write only what you are happy for visitors to read."
+            },
+            {
+              "id": "ind-add",
+              "title": "Add an extra indicator",
+              "goal": "The tested indicators are on the site already. Add others here, from Orbex or your own.",
+              "steps": [
+                "Press **Indicators** in the menu, then **Add indicator**.",
+                "Write the name and description in both languages. Add the platform, the link to get it, and a link to a picture.",
+                "Leave **Show on website** on, and press **Save indicator**."
+              ],
+              "result": "It shows on the trading site under the Indicator Lab, in search and in favourites."
+            }
+          ]
+        },
+        {
+          "id": "customers",
+          "title": "Customers and access codes",
+          "intro": "Everyone who opens an account on the trading site is in **Customers**. New visitors see everything for a few free days. After that they need an access code to see the entry, stop and target of open opportunities.",
+          "tasks": [
+            {
+              "id": "cust-give",
+              "title": "Give a customer a paid bot, or take it back",
+              "goal": "Use this after a customer pays for a bot.",
+              "steps": [
+                "Press **Customers** in the menu, search the name or email, and press the person.",
+                {
+                  "text": "In [[give]], choose the bot, how many MetaTrader accounts it may run on, and the number of days (empty means no end). Press **Give this bot**.",
+                  "shot": {
+                    "id": "customer",
+                    "callouts": [
+                      {
+                        "key": "has",
+                        "label": "A bot they have, and where it runs"
+                      },
+                      {
+                        "key": "clear",
+                        "label": "**Clear numbers**: they can add another MetaTrader account"
+                      },
+                      {
+                        "key": "back",
+                        "label": "**Take back** the bot"
+                      },
+                      {
+                        "key": "give",
+                        "label": "Give a bot, or change one they have"
+                      },
+                      {
+                        "key": "link",
+                        "label": "**Password link**"
+                      },
+                      {
+                        "key": "block",
+                        "label": "**Block** the account"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                },
+                "To end it early, press **Take back** next to the bot."
+              ],
+              "result": "The customer finds the bot under *My bots* on the site, with its download.",
+              "note": "Only bots with uploaded files can be given. Your note, such as how they paid, is never shown to the customer."
+            },
+            {
+              "id": "cust-help",
+              "title": "Help a customer who forgot their password",
+              "goal": "Make a link that lets them choose a new one. You never see or choose their password.",
+              "steps": [
+                "Open the person in **Customers** and press **Password link**.",
+                "Copy the link and send it only to that customer."
+              ],
+              "result": "They open the link and choose a new password. The link works once.",
+              "warning": "Whoever opens the link can take over the account. Check you are writing to the right person.",
+              "tip": "**Block** signs someone out everywhere. Their locked bots stop opening trades within a day.",
+              "new_page": true
+            },
+            {
+              "id": "code-new",
+              "title": "Give a client an access code",
+              "goal": "For example, once a client has opened their Orbex account.",
+              "steps": [
+                "Open **Settings** and find **Access codes**.",
+                {
+                  "text": "Write who it is for in [[who]] and press [[new]] **New code**. Copy the code and send it.",
+                  "shot": {
+                    "id": "access-codes",
+                    "callouts": [
+                      {
+                        "key": "who",
+                        "label": "Who is it for?"
+                      },
+                      {
+                        "key": "new",
+                        "label": "**New code**"
+                      },
+                      {
+                        "key": "list",
+                        "label": "Codes you made, and which were used"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                }
+              ],
+              "result": "The client types the code on the trading site and sees the entry, stop and target in that browser for good.",
+              "warning": "Copy the code straight away. Afterwards only its last 4 letters are kept. Each code works once."
+            }
+          ]
+        },
+        {
+          "id": "developers",
+          "title": "Developers' bots and ideas",
+          "intro": "Outside developers can offer you a bot, and visitors can suggest ideas. Both arrive in **Developers & ideas**.",
+          "tasks": [
+            {
+              "id": "dev-test",
+              "title": "Review a developer's bot",
+              "goal": "Look at the bot, test it, and share your results with the developer.",
+              "steps": [
+                {
+                  "text": "Press **Developers & ideas** in the menu and press a bot.",
+                  "shot": {
+                    "id": "dev-list",
+                    "callouts": [
+                      {
+                        "key": "kind",
+                        "label": "Bots or ideas"
+                      },
+                      {
+                        "key": "row",
+                        "label": "A bot that arrived"
+                      },
+                      {
+                        "key": "reply",
+                        "label": "The developer wrote last"
+                      }
+                    ]
+                  }
+                },
+                "Read how it trades. Download the file, or open the developer's own results. Press **Mark as testing**.",
+                {
+                  "text": "When you have tested it, write your numbers in [[numbers]] and press [[save]] **Save results**.",
+                  "shot": {
+                    "id": "dev-tests",
+                    "callouts": [
+                      {
+                        "key": "numbers",
+                        "label": "Profit, win rate, drawdown and period"
+                      },
+                      {
+                        "key": "note",
+                        "label": "A comment for the developer"
+                      },
+                      {
+                        "key": "save",
+                        "label": "**Save results**"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "The developer sees your results on their private page. Write to them under **Conversation**.",
+              "danger": "The file comes from outside. Run it only on a test computer with a demo account."
+            },
+            {
+              "id": "dev-offer",
+              "title": "Make an offer, sign and publish",
+              "goal": "Use this when a tested bot is good enough to sell on the site.",
+              "steps": [
+                {
+                  "text": "In the bot's window, write the developer's share in [[share]] and the price in [[price]], then press [[send]] **Send offer**.",
+                  "shot": {
+                    "id": "dev-offer",
+                    "callouts": [
+                      {
+                        "key": "share",
+                        "label": "The developer's share, in %"
+                      },
+                      {
+                        "key": "price",
+                        "label": "Price on the site"
+                      },
+                      {
+                        "key": "send",
+                        "label": "**Send offer**"
+                      }
+                    ],
+                    "size": "small"
+                  }
+                },
+                "The developer signs the agreement on their page. The status changes to *Signed*.",
+                "Open **Agreement**, type your full name, and press **Sign**.",
+                "Press **Add it to the Bot Vault**. The bot starts hidden: add a picture in **Bots**, then tick **Show on site**."
+              ],
+              "result": "The bot is in the Bot Vault, with a signed agreement you can open or print.",
+              "before": [
+                "The company's legal name and the governing law, filled in under **Settings** → **Legal**"
+              ],
+              "note": "Have a lawyer read the agreement text before you send the first offer."
+            },
+            {
+              "id": "dev-sales",
+              "title": "Record a sale and pay the developer",
+              "goal": "Do this for each sale of a developer's bot.",
+              "steps": [
+                "Open the bot in **Developers & ideas** and find **Sales**.",
+                "Write the amount that arrived after fees and refunds, and the date. Press **Add sale**.",
+                "When you have paid the developer, press **Mark paid** on that line."
+              ],
+              "result": "The title shows how much you still owe the developer. They see each sale on their page.",
+              "warning": "Don't write the customer's name in the note: the developer can read it."
+            },
+            {
+              "id": "ideas",
+              "title": "Choose which ideas visitors vote on",
+              "goal": "Visitors suggest bots they would like. You decide which ones appear.",
+              "steps": [
+                "In **Developers & ideas**, press **Ideas** and open one.",
+                "Tidy the title and the text, and press **Save the wording**.",
+                "Press **Planned**, **Being built** or **Published** to show it on the site, or **Declined**."
+              ],
+              "result": "Visitors see the idea and vote for it. The number of votes is on its line."
+            }
+          ]
+        },
+        {
+          "id": "research",
+          "title": "Research: tested models",
+          "intro": "A separate engine tests indicators on past prices, with real costs, and refuses most of them. A model that passes waits for you. The numbers in these pictures are made up.",
+          "note": "A good test on past prices is not a promise about the future. That is why the private trial exists.",
+          "tasks": [
+            {
+              "id": "res-read",
+              "title": "See what was studied and why it was refused",
+              "goal": "Each line is one indicator on one market.",
+              "steps": [
+                {
+                  "text": "Press **Research** in the menu. A model that passed says [[wait]] *Waiting for you*. The other lines say which timeframe came closest, and why it was refused.",
+                  "shot": {
+                    "id": "research-studies",
+                    "callouts": [
+                      {
+                        "key": "details",
+                        "label": "**Details** of every timeframe"
+                      },
+                      {
+                        "key": "wait",
+                        "label": "It passed, and waits for your decision"
+                      },
+                      {
+                        "key": "try",
+                        "label": "**Try privately**"
+                      },
+                      {
+                        "key": "publish",
+                        "label": "**Publish** it for visitors"
+                      },
+                      {
+                        "key": "no",
+                        "label": "**Turn down**"
+                      }
+                    ]
+                  }
+                },
+                "Press **Details** for the full table."
+              ],
+              "result": "You know what passed and what did not. Refused is the normal result.",
+              "warning": "**Owner decisions**, lower on the page, are the rules a model must pass. Saving them studies everything again. Don't loosen a rule only to let a model pass."
+            },
+            {
+              "id": "res-trial",
+              "title": "Follow a model privately before you publish",
+              "goal": "The engine follows the model on new prices, and only the admin sees it. Visitors never do, even when the public page is on.",
+              "steps": [
+                "In **Research**, press **Try privately** next to *Waiting for you*.",
+                {
+                  "text": "The model appears under **Private trials**. Come back now and then, and compare [[avg]] with [[study]].",
+                  "shot": {
+                    "id": "research-trials",
+                    "callouts": [
+                      {
+                        "key": "done",
+                        "label": "Finished trades, out of the number you need"
+                      },
+                      {
+                        "key": "total",
+                        "label": "Total result, costs included"
+                      },
+                      {
+                        "key": "avg",
+                        "label": "Average per trade in the trial"
+                      },
+                      {
+                        "key": "study",
+                        "label": "Average per trade in the study"
+                      },
+                      {
+                        "key": "signals",
+                        "label": "**Signals**"
+                      },
+                      {
+                        "key": "stop",
+                        "label": "**Stop** the trial"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "text": "Press **Signals** to see each trade.",
+                  "shot": {
+                    "id": "trial-signals",
+                    "callouts": [
+                      {
+                        "key": "open",
+                        "label": "Still open"
+                      },
+                      {
+                        "key": "how",
+                        "label": "How and when it ended"
+                      },
+                      {
+                        "key": "result",
+                        "label": "Result, in R"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "result": "After enough trades you can judge the model on prices nobody had seen when it was chosen.",
+              "note": "R is the amount risked on one trade. +0.50 R means it earned half of what was risked.",
+              "warning": "A few good trades prove nothing. Wait for about 30 finished trades, which can take months."
+            },
+            {
+              "id": "res-publish",
+              "title": "Publish a model, or take it off the site",
+              "goal": "Do this only when you are satisfied with the trial.",
+              "steps": [
+                "In **Research**, press **Publish** next to *Waiting for you*.",
+                "The visitors' page is off until you switch on **Tested models** in **Settings**, under **Trading site sections**.",
+                "To remove the model later, press **Take off the site** on its line."
+              ],
+              "result": "Visitors see the timeframe, the levels and the results. The settings behind them stay hidden unless you choose to show them."
+            }
+          ]
+        },
+        {
+          "id": "sections",
+          "title": "What the trading site shows",
+          "tasks": [
+            {
+              "id": "sections-set",
+              "title": "Choose what the trading site shows",
+              "goal": "Switch parts of the site on or off, and decide what needs your approval.",
+              "steps": [
+                {
+                  "text": "Open **Settings** and find **Trading site sections**. Use the switches, such as [[switches]].",
+                  "shot": {
+                    "id": "settings-sections",
+                    "callouts": [
+                      {
+                        "key": "switches",
+                        "label": "Sections of the site, on or off"
+                      },
+                      {
+                        "key": "trial",
+                        "label": "**Free trial, then lock the levels**"
+                      },
+                      {
+                        "key": "days",
+                        "label": "**Free days** for each new visitor"
+                      },
+                      {
+                        "key": "models",
+                        "label": "**Tested models**: the page for published research models"
+                      },
+                      {
+                        "key": "opps",
+                        "label": "Opportunities: by themselves, or after your approval"
+                      },
+                      {
+                        "key": "view",
+                        "label": "Market view: by itself, or after your approval"
+                      }
+                    ],
+                    "size": "tall"
+                  }
+                },
+                "Under **New opportunities** and **New market view**, choose **Wait for my approval** if you want to read them first.",
+                "Press **Save settings** at the bottom."
+              ],
+              "result": "The site changes at once.",
+              "danger": "Leave **Accept opportunities on MetaTrader 5** off until the connector was tested on a demo account. With it on, an accepted opportunity opens a real order."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "Numbers, settings and safety",
       "audience": [
         "owner"
@@ -1609,8 +2332,12 @@
                         "label": "**MODEL (OPENROUTER)**: leave as it is"
                       },
                       {
+                        "key": "algo",
+                        "label": "**ALGO: MESSAGES PER VISITOR**"
+                      },
+                      {
                         "key": "free",
-                        "label": "**FREE QUESTIONS PER BOT**"
+                        "label": "**AGENT DEMOS: QUESTIONS PER BOT**"
                       },
                       {
                         "key": "who",
@@ -1620,10 +2347,12 @@
                         "key": "cap",
                         "label": "**DAILY LIMIT FOR AI REPLIES**"
                       }
-                    ]
+                    ],
+                    "size": "tall"
                   }
                 },
-                "**FREE QUESTIONS PER BOT**: how many questions one visitor can ask each demo and Algo in 24 hours (default 3). After that they see a *set this up for your business* message with your contact buttons. 0 means no limit.",
+                "**ALGO: MESSAGES PER VISITOR**: how many messages one visitor can send to Algo in 24 hours. Empty means the same number as the agent demos. 0 means no limit.",
+                "**AGENT DEMOS: QUESTIONS PER BOT**: how many questions one visitor can ask each demo in 24 hours (default 3). After that they see a *set this up for your business* message with your contact buttons. 0 means no limit.",
                 "**WHO GETS THE LIMIT**: **Every visitor**, or **Only visitors on a phone** (computer visitors then ask freely).",
                 "**DAILY LIMIT FOR AI REPLIES**: the most AI replies per day for the whole site (default 400). Past it, visitors get a friendly *busy* reply and you get one alert. 0 turns the AI off. The hint under the box shows how many were used today.",
                 "Press **Save settings**."
@@ -1780,7 +2509,7 @@
     },
     {
       "action": "Add a bot",
-      "how": "**Bots** → **Add bot** → fill in → **Save bot**"
+      "how": "**Bots** → **Add bot** → fill in → **Save and add its files**"
     },
     {
       "action": "Hide a bot",
@@ -1801,6 +2530,48 @@
     {
       "action": "Send a notification",
       "how": "**Notifications** → **Send a push notification to visitors** → write → **Send to …**"
+    },
+    {
+      "group": "Trading site"
+    },
+    {
+      "action": "Approve an opportunity",
+      "how": "**Opportunities** → **Publish**"
+    },
+    {
+      "action": "Publish the market view",
+      "how": "**Market view** → **Publish**"
+    },
+    {
+      "action": "Give a customer a bot",
+      "how": "**Customers** → press the person → choose → **Give this bot**"
+    },
+    {
+      "action": "Make an access code",
+      "how": "**Settings** → **Access codes** → **New code**"
+    },
+    {
+      "action": "Answer a developer",
+      "how": "**Developers & ideas** → press the bot → **Conversation**"
+    },
+    {
+      "action": "Follow a model privately",
+      "how": "**Research** → **Try privately**"
+    },
+    {
+      "action": "Check a private trial",
+      "how": "**Research** → **Private trials** → **Signals**"
+    },
+    {
+      "group": "Instagram and help"
+    },
+    {
+      "action": "Approve an Instagram reply",
+      "how": "**Instagram** → press the chat → **Approve & send**"
+    },
+    {
+      "action": "Have a page explained",
+      "how": "**Tour** → **Explain this page**"
     },
     {
       "group": "Settings and safety"
@@ -1882,6 +2653,18 @@
     {
       "q": "What happens if the AI daily limit is reached?",
       "a": "Visitors get a friendly *busy* reply from Algo for the rest of the day (UTC), and you get one alert. Raise **DAILY LIMIT FOR AI REPLIES** in **Settings** if it happens often."
+    },
+    {
+      "q": "Can visitors see a private trial?",
+      "a": "No. A trial is shown only in the admin, even when **Tested models** is switched on."
+    },
+    {
+      "q": "Why does Research refuse almost everything?",
+      "a": "Because most settings that look good on past prices fail when they are tested honestly, with costs. That protects your visitors and your name."
+    },
+    {
+      "q": "A client says the entry and stop are locked. What do I do?",
+      "a": "Their free days are over. Make them a code: **Settings** → **Access codes** → **New code**."
     }
   ],
   "troubleshooting": [
@@ -1959,6 +2742,16 @@
       "problem": "A wrong price or text is on the site",
       "cause": "Typed by mistake.",
       "fix": "Correct it in **Prices**, **Bots** or **AI services** and save. Press **Skip, don't send** if you're asked to notify visitors."
+    },
+    {
+      "problem": "**Research** says *The research engine isn't there*",
+      "cause": "The engine is off, restarting or not connected.",
+      "fix": "Wait a few minutes and reload. If it stays, contact the server manager."
+    },
+    {
+      "problem": "**Send offer** can't be pressed",
+      "cause": "The company's legal name or the governing law is missing, or no share was written.",
+      "fix": "Fill in **Settings** → **Legal** and write the share."
     }
   ],
   "glossary": [
@@ -2033,6 +2826,26 @@
     {
       "term": "Backup",
       "definition": "A full copy of the admin's data in one file, to restore if the server is lost."
+    },
+    {
+      "term": "Opportunity",
+      "definition": "A trade setup shown on the trading site, with an entry, a stop and a target."
+    },
+    {
+      "term": "Entry, stop, target",
+      "definition": "The price to start at, the price that ends the trade with a loss, and the price that ends it with a profit."
+    },
+    {
+      "term": "Access code",
+      "definition": "A code that opens the levels for a client after the free days."
+    },
+    {
+      "term": "Private trial",
+      "definition": "Following a tested model on new prices, seen only in the admin."
+    },
+    {
+      "term": "R",
+      "definition": "The amount risked on one trade. +2 R means it earned twice what was risked."
     }
   ],
   "support": {

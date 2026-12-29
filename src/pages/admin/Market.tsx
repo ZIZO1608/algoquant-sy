@@ -44,13 +44,13 @@ export function Opportunities({ go }: { go: Go }) {
           The site checks 11 markets every hour. {d.running ? "Checking now…" : d.updatedAt ? `Last check ${ago(d.updatedAt)}.` : "No check yet."}{" "}
           <button className="font-bold text-aq-light" onClick={() => go("settings")}>Publish by itself or after your approval</button>
         </p>
-        <button className={small} disabled={busy || d.running} onClick={() => run(() => api("/opportunities/refresh", send("POST")), "Checking the markets").then(load)}><RefreshCw size={15} /> Check now</button>
+        <button data-tour="opps-check" className={small} disabled={busy || d.running} onClick={() => run(() => api("/opportunities/refresh", send("POST")), "Checking the markets").then(load)}><RefreshCw size={15} /> Check now</button>
         <button data-tour="opps-add" className="btn-primary" onClick={() => setForm({ symbol: "XAUUSD", tf: "H4", side: "buy", entry: "", stop: "", target: "", note_en: "", note_ar: "", notify: false })}><Plus size={16} /> Add your own</button>
       </div>
       {!d.items.length ? (
         <div className="rounded-2xl border border-dashed border-ink-line"><Empty icon={Target} title="No opportunities yet" text="They appear when several profitable indicators agree, or when you add one." /></div>
       ) : (
-        <ul className="divide-y divide-ink-line overflow-hidden rounded-2xl border border-ink-line bg-ink-3/80">
+        <ul data-tour="opps-list" className="divide-y divide-ink-line overflow-hidden rounded-2xl border border-ink-line bg-ink-3/80">
           {d.items.map((o: Json) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 text-sm">
               <span className="min-w-0 flex-1 basis-52">

@@ -1,0 +1,42 @@
+{
+  "image": "research-studies.png",
+  "width": 968,
+  "height": 340,
+  "url": "http://ai.localhost:3199/admin?tab=research",
+  "display_url": "ai.algoquant-sy.com/admin?tab=research",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "details": [
+      757.8,
+      183,
+      64.3,
+      44
+    ],
+    "wait": [
+      53,
+      283,
+      597.9,
+      20
+    ],
+    "try": [
+      658.9,
+      271,
+      115.0,
+      44
+    ],
+    "publish": [
+      781.9,
+      271,
+      65.1,
+      44
+    ],
+    "no": [
+      855.0,
+      271,
+      84.0,
+      44
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

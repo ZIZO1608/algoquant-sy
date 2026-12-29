@@ -146,7 +146,8 @@
           "key": "sent",
           "selector": "section:has(h2:text-is('Push notifications')) ul >> nth=-1"
         }
-      ]
+      ],
+      "css": "header.sticky{position:static!important}"
     },
     {
       "id": "overview-breakdown",
@@ -366,10 +367,10 @@
           }
         },
         {
-          "select": {
-            "selector": "[role=dialog] label:has-text('Platform') select",
-            "value": "MQL5"
-          }
+          "click": "[role=dialog] label:has-text('Platform') [role=combobox]"
+        },
+        {
+          "click": "[role=option]:has-text('MetaTrader 5')"
         },
         {
           "fill": {
@@ -431,6 +432,10 @@
           "selector": "[role=dialog] form > div.grid >> nth=1"
         },
         {
+          "key": "price",
+          "selector": "[role=dialog] label:has-text('Price')"
+        },
+        {
           "key": "file",
           "selector": "[role=dialog] label:has-text('Download link')"
         },
@@ -452,17 +457,23 @@
         },
         {
           "key": "save",
-          "selector": "[role=dialog] button:has-text('Save bot')"
+          "selector": "[role=dialog] button:has-text('Save and add its files')"
         }
       ],
-      "css": "[role=dialog] img[alt=Preview]{max-height:80px!important;width:auto!important}"
+      "css": "[role=dialog]{zoom:.8}"
     },
     {
       "id": "push-prompt",
       "url": null,
       "actions": [
         {
-          "click": "[role=dialog] button:has-text('Save bot')"
+          "click": "[role=dialog] button:has-text('Save and add its files')"
+        },
+        {
+          "wait_for": "[data-tour=bot-files]"
+        },
+        {
+          "click": "[role=dialog] button:text-is('Close')"
         }
       ],
       "wait_for": "[role=dialog][aria-label='Tell your visitors?']",
@@ -539,10 +550,10 @@
           "wait_for": "[role=dialog]"
         },
         {
-          "select": {
-            "selector": "[role=dialog] label:has-text('Page') select",
-            "value": "agents"
-          }
+          "click": "[role=dialog] label:has-text('Page') [role=combobox]"
+        },
+        {
+          "click": "[role=option]:has-text('AI Agents')"
         },
         {
           "fill": {
@@ -1012,7 +1023,8 @@
           "key": "send",
           "selector": "section:has(h2:has-text('Send a push notification')) button:has-text('Send to')"
         }
-      ]
+      ],
+      "css": "header.sticky{position:static!important}"
     },
     {
       "id": "notif-sent",
@@ -1067,6 +1079,593 @@
       ]
     },
     {
+      "id": "tour-menu",
+      "url": "/admin",
+      "wait_for": "text=Page views",
+      "actions": [
+        {
+          "click": "header [data-tour-start]"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "eval": "(()=>{document.querySelector('site-tour').shadowRoot.querySelector('.menu').style.maxHeight='none'})()"
+        }
+      ],
+      "callouts": [
+        {
+          "key": "tour",
+          "selector": "header [data-tour-start]"
+        },
+        {
+          "key": "page",
+          "selector": "site-tour .menu .item >> nth=-1"
+        },
+        {
+          "key": "list",
+          "selector": "site-tour .menu .item >> nth=0"
+        }
+      ],
+      "clip": "site-tour .menu",
+      "clip_padding": 60
+    },
+    {
+      "id": "opps-list",
+      "url": "/admin?tab=opportunities",
+      "wait_for": "text=ETHUSD",
+      "clip": "main > div",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "check",
+          "selector": "[data-tour=opps-check]"
+        },
+        {
+          "key": "add",
+          "selector": "[data-tour=opps-add]"
+        },
+        {
+          "key": "publish",
+          "selector": "[data-tour=opps-list] button:text-is('Publish')"
+        },
+        {
+          "key": "discard",
+          "selector": "[data-tour=opps-list] button:text-is('Discard')"
+        },
+        {
+          "key": "note",
+          "selector": "[data-tour=opps-list] li:has-text('XAUUSD') button:has-text('Note')"
+        },
+        {
+          "key": "close",
+          "selector": "[data-tour=opps-list] button:text-is('Close')"
+        }
+      ]
+    },
+    {
+      "id": "opp-form",
+      "url": null,
+      "actions": [
+        {
+          "click": "[data-tour=opps-add]"
+        },
+        {
+          "wait_for": "[role=dialog]"
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('entry') input",
+            "value": "4412.5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('stop') input",
+            "value": "4376"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('target') input",
+            "value": "4467"
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] label:has-text('Note (English)') textarea",
+            "value": "Wait for the hourly close."
+          }
+        },
+        {
+          "fill": {
+            "selector": "[role=dialog] textarea[dir=rtl]",
+            "value": "انتظر إغلاق شمعة الساعة."
+          }
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "market",
+          "selector": "[role=dialog] form > div.grid >> nth=0"
+        },
+        {
+          "key": "levels",
+          "selector": "[role=dialog] form > div.grid >> nth=1"
+        },
+        {
+          "key": "note",
+          "selector": "[role=dialog] label:has-text('Note (English)')"
+        },
+        {
+          "key": "notify",
+          "selector": "[role=dialog] [role=switch]"
+        },
+        {
+          "key": "save",
+          "selector": "[role=dialog] button:has-text('Add it to the site')"
+        }
+      ]
+    },
+    {
+      "id": "market-view",
+      "url": "/admin?tab=market",
+      "wait_for": "text=Gold steady",
+      "clip": "main > div",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "write",
+          "selector": "[data-tour=brief-write]"
+        },
+        {
+          "key": "edit",
+          "selector": "main section >> nth=0 >> button:has-text('Edit')"
+        },
+        {
+          "key": "publish",
+          "selector": "main button:text-is('Publish')"
+        },
+        {
+          "key": "hide",
+          "selector": "main button:text-is('Hide')"
+        },
+        {
+          "key": "note",
+          "selector": "[data-tour=brief-notes] textarea"
+        },
+        {
+          "key": "until",
+          "selector": "[data-tour=brief-notes] input[type=date]"
+        },
+        {
+          "key": "add",
+          "selector": "[data-tour=brief-notes] button:has-text('Add note')"
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "url": "/admin?tab=customers",
+      "wait_for": "text=Salma Rahal",
+      "actions": [
+        {
+          "click": "main li button:has-text('Salma Rahal')"
+        },
+        {
+          "wait_for": "[role=dialog] >> text=50012345"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "link",
+          "selector": "[role=dialog] button:has-text('Password link')"
+        },
+        {
+          "key": "block",
+          "selector": "[role=dialog] button:has-text('Block')"
+        },
+        {
+          "key": "has",
+          "selector": "[role=dialog] ul li >> nth=0"
+        },
+        {
+          "key": "clear",
+          "selector": "[role=dialog] button:has-text('Clear numbers')"
+        },
+        {
+          "key": "back",
+          "selector": "[role=dialog] button:has-text('Take back')"
+        },
+        {
+          "key": "give",
+          "selector": "[role=dialog] form"
+        }
+      ]
+    },
+    {
+      "id": "bot-files",
+      "url": "/admin?tab=bots",
+      "wait_for": "text=Gold Scalper",
+      "actions": [
+        {
+          "click": "main article >> nth=0 >> [aria-label=Edit]"
+        },
+        {
+          "wait_for": "[data-tour=bot-files] >> text=GoldScalper.ex5"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "clip": "[data-tour=bot-files]",
+      "clip_padding": 6,
+      "callouts": [
+        {
+          "key": "files",
+          "selector": "[data-tour=bot-files] label:has-text('Upload files')"
+        },
+        {
+          "key": "folder",
+          "selector": "[data-tour=bot-files] label:has-text('Upload a folder')"
+        },
+        {
+          "key": "gets",
+          "selector": "[data-tour=bot-files] li >> nth=0 >> label"
+        },
+        {
+          "key": "lock",
+          "selector": "[data-tour=bot-files] [role=switch]"
+        },
+        {
+          "key": "code",
+          "selector": "[data-tour=bot-files] a:has-text('Download the lock code')"
+        }
+      ]
+    },
+    {
+      "id": "dev-list",
+      "url": "/admin?tab=submissions",
+      "wait_for": "text=London Open Range",
+      "clip": "main > div",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "kind",
+          "selector": "[data-tour=subs-kind]"
+        },
+        {
+          "key": "row",
+          "selector": "main ul li >> nth=0"
+        },
+        {
+          "key": "reply",
+          "selector": "main span:text-is('Waiting for your reply')"
+        }
+      ]
+    },
+    {
+      "id": "dev-tests",
+      "url": null,
+      "actions": [
+        {
+          "click": "main ul li button:has-text('London Open Range')"
+        },
+        {
+          "wait_for": "[role=dialog] >> text=Your test results"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "clip": "[role=dialog] section:has(h3:text-is('Your test results'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "numbers",
+          "selector": "[role=dialog] section:has(h3:text-is('Your test results')) div.grid"
+        },
+        {
+          "key": "note",
+          "selector": "[role=dialog] section:has(h3:text-is('Your test results')) textarea"
+        },
+        {
+          "key": "save",
+          "selector": "[role=dialog] button:has-text('Save results')"
+        }
+      ]
+    },
+    {
+      "id": "dev-offer",
+      "url": null,
+      "clip": "[role=dialog] section:has(h3:has-text('send an offer'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "share",
+          "selector": "[role=dialog] label:has-text(\"Developer's share\") input"
+        },
+        {
+          "key": "price",
+          "selector": "[role=dialog] label:has-text('Price on the site') input"
+        },
+        {
+          "key": "send",
+          "selector": "[role=dialog] button:has-text('Send offer')"
+        }
+      ]
+    },
+    {
+      "id": "settings-sections",
+      "url": "/admin?tab=settings",
+      "css": "header.sticky{position:static!important} form > div.sticky{position:static!important}",
+      "wait_for": "text=Trading site sections",
+      "clip": "[data-tour=settings-sections]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "switches",
+          "selector": "[data-tour=settings-sections] [role=switch] >> nth=0"
+        },
+        {
+          "key": "trial",
+          "selector": "[data-tour=settings-sections] [role=switch] >> nth=3"
+        },
+        {
+          "key": "days",
+          "selector": "[data-tour=settings-sections] label:has-text('Free days') input"
+        },
+        {
+          "key": "models",
+          "selector": "[data-tour=settings-sections] [role=switch] >> nth=5"
+        },
+        {
+          "key": "opps",
+          "selector": "[data-tour=settings-sections] label:has-text('New opportunities') [role=combobox]"
+        },
+        {
+          "key": "view",
+          "selector": "[data-tour=settings-sections] label:has-text('New market view') [role=combobox]"
+        }
+      ]
+    },
+    {
+      "id": "access-codes",
+      "url": null,
+      "css": "header.sticky{position:static!important} form > div.sticky{position:static!important}",
+      "actions": [
+        {
+          "fill": {
+            "selector": "[data-tour=settings-access] input",
+            "value": "Dana, Orbex"
+          }
+        }
+      ],
+      "clip": "[data-tour=settings-access]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "who",
+          "selector": "[data-tour=settings-access] input"
+        },
+        {
+          "key": "new",
+          "selector": "[data-tour=settings-access] button:has-text('New code')"
+        },
+        {
+          "key": "list",
+          "selector": "[data-tour=settings-access] ul"
+        }
+      ]
+    },
+    {
+      "id": "ig-chat",
+      "url": "/admin?tab=instagram",
+      "css": "main button.border-amber-400\\/30{display:none!important}",
+      "wait_for": "text=Rita Mansour",
+      "actions": [
+        {
+          "click": "[data-tour=ig-list] button:has-text('Rita Mansour')"
+        },
+        {
+          "wait_for": "text=Draft from the agent"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "clip": "main > div",
+      "clip_padding": 10,
+      "callouts": [
+        {
+          "key": "mode",
+          "selector": "[data-tour=ig-mode]"
+        },
+        {
+          "key": "list",
+          "selector": "[data-tour=ig-list] button:has-text('Ziad Farah')"
+        },
+        {
+          "key": "text",
+          "selector": "main textarea[aria-label=Reply]"
+        },
+        {
+          "key": "send",
+          "selector": "main button:has-text('Approve & send')"
+        },
+        {
+          "key": "discard",
+          "selector": "main button:text-is('Discard')"
+        },
+        {
+          "key": "pause",
+          "selector": "main button:has-text('Pause')"
+        }
+      ]
+    },
+    {
+      "id": "ig-setup",
+      "url": null,
+      "css": "main button.border-amber-400\\/30{display:none!important}",
+      "actions": [
+        {
+          "click": "[data-tour=ig-view] button:text-is('Setup')"
+        },
+        {
+          "wait_for": "text=3. What the agent knows"
+        },
+        {
+          "fill": {
+            "selector": "section:has(h2:has-text('What the agent knows')) textarea",
+            "value": "Q: How long does a website take?\nA: Two to three weeks after you send us the texts and pictures.\n\nQ: How can I pay?\nA: Bank transfer or cash at the office."
+          }
+        }
+      ],
+      "clip": "section:has(h2:has-text('What the agent knows'))",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "facts",
+          "selector": "section:has(h2:has-text('What the agent knows')) textarea"
+        },
+        {
+          "key": "scope",
+          "selector": "section:has(h2:has-text('What the agent knows')) [role=combobox]"
+        },
+        {
+          "key": "caps",
+          "selector": "section:has(h2:has-text('What the agent knows')) label:has-text('Replies a day, all customers') input"
+        },
+        {
+          "key": "alerts",
+          "selector": "section:has(h2:has-text('What the agent knows')) [role=switch]"
+        },
+        {
+          "key": "save",
+          "selector": "section:has(h2:has-text('What the agent knows')) button:has-text('Save')"
+        }
+      ]
+    },
+    {
+      "id": "research-trials",
+      "url": "/admin?tab=research",
+      "wait_for": "[data-tour=research-trials]",
+      "clip": "[data-tour=research-trials]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "done",
+          "selector": "[data-tour=research-trials] dl > div >> nth=0"
+        },
+        {
+          "key": "total",
+          "selector": "[data-tour=research-trials] dl > div >> nth=1"
+        },
+        {
+          "key": "avg",
+          "selector": "[data-tour=research-trials] dl > div >> nth=2"
+        },
+        {
+          "key": "study",
+          "selector": "[data-tour=research-trials] dl > div >> nth=3"
+        },
+        {
+          "key": "signals",
+          "selector": "[data-tour=research-trials] button:text-is('Signals')"
+        },
+        {
+          "key": "stop",
+          "selector": "[data-tour=research-trials] button:text-is('Stop')"
+        }
+      ]
+    },
+    {
+      "id": "trial-signals",
+      "url": null,
+      "actions": [
+        {
+          "click": "[data-tour=research-trials] button:text-is('Signals')"
+        },
+        {
+          "wait_for": "[role=dialog] table"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "clip": "[role=dialog]",
+      "clip_padding": 4,
+      "callouts": [
+        {
+          "key": "open",
+          "selector": "[role=dialog] tbody tr >> nth=0 >> td >> nth=5"
+        },
+        {
+          "key": "how",
+          "selector": "[role=dialog] tbody tr >> nth=1 >> td >> nth=5"
+        },
+        {
+          "key": "result",
+          "selector": "[role=dialog] tbody tr >> nth=1 >> td >> nth=6"
+        }
+      ]
+    },
+    {
+      "id": "research-studies",
+      "url": null,
+      "actions": [
+        {
+          "press": "Escape"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "click": "[data-tour=research-trials] button:text-is('Stop')"
+        },
+        {
+          "click": "[role=dialog] button:has-text('Stop the trial')"
+        },
+        {
+          "wait_for": "[data-tour=research-studies] button:has-text('Try privately')"
+        },
+        {
+          "wait": 3500
+        }
+      ],
+      "clip": "[data-tour=research-studies]",
+      "clip_padding": 8,
+      "callouts": [
+        {
+          "key": "details",
+          "selector": "[data-tour=research-studies] button:text-is('Details')"
+        },
+        {
+          "key": "wait",
+          "selector": "[data-tour=research-studies] >> text=Waiting for you"
+        },
+        {
+          "key": "try",
+          "selector": "[data-tour=research-studies] button:has-text('Try privately')"
+        },
+        {
+          "key": "publish",
+          "selector": "[data-tour=research-studies] button:text-is('Publish')"
+        },
+        {
+          "key": "no",
+          "selector": "[data-tour=research-studies] button:text-is('Turn down')"
+        }
+      ]
+    },
+    {
       "id": "settings-full",
       "url": "/admin?tab=settings",
       "wait_for": "text=Referral link",
@@ -1086,6 +1685,14 @@
         {
           "key": "savebar",
           "selector": "form > div.sticky"
+        }
+      ],
+      "actions": [
+        {
+          "wait_for": "[data-admin-row=trading]"
+        },
+        {
+          "eval": "(()=>{const w=document.createTreeWalker(document.querySelector('[data-tour=settings-admins]'),4);let n;while(n=w.nextNode())n.data=n.data.replace(/http:\\/\\/(\\w+)\\.localhost:3199/g,'https://$1.algoquant-sy.com').replace(/(\\w+)\\.localhost:3199/g,'$1.algoquant-sy.com')})()"
         }
       ]
     },
@@ -1107,7 +1714,8 @@
           "key": "practice",
           "selector": "section:has(h2:text-is('Orbex')) label:has-text('Free practice trades') input"
         }
-      ]
+      ],
+      "css": "header.sticky{position:static!important} form > div.sticky{position:static!important}"
     },
     {
       "id": "settings-contact",
@@ -1138,13 +1746,14 @@
           "key": "ig",
           "selector": "label:has-text('Instagram') input"
         }
-      ]
+      ],
+      "css": "header.sticky{position:static!important} form > div.sticky{position:static!important}"
     },
     {
       "id": "settings-savebar",
       "url": null,
       "clip": "form > div.sticky",
-      "clip_padding": 2,
+      "clip_padding": 0,
       "callouts": [
         {
           "key": "save",
@@ -1187,18 +1796,23 @@
           "selector": "section:has(h2:has-text('AI chats')) label:has-text('Model') input"
         },
         {
+          "key": "algo",
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Algo: messages per visitor') input"
+        },
+        {
           "key": "free",
-          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Free questions per bot') input"
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Agent demos: questions per bot') input"
         },
         {
           "key": "who",
-          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Who gets the limit') select"
+          "selector": "section:has(h2:has-text('AI chats')) label:has-text('Who gets the limit') [role=combobox]"
         },
         {
           "key": "cap",
           "selector": "section:has(h2:has-text('AI chats')) label:has-text('Daily limit') input"
         }
-      ]
+      ],
+      "css": "header.sticky{position:static!important} form > div.sticky{position:static!important}"
     },
     {
       "id": "settings-backup",

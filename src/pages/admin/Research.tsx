@@ -52,7 +52,7 @@ function Decisions({ data, onSaved }: { data: Json; onSaved: () => void }) {
   const num = (k: string) => <input className="input" type="number" step="any" min={0} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} placeholder="Not decided" />;
   const exec = [{ value: "", label: "Not decided" }, { value: "bars", label: "Candles (stop first when unclear)" }, { value: "quotes", label: "Bid/Ask ticks only" }];
   return (
-    <Panel title="Owner decisions" action={<span className="text-xs text-mute">version {data.policy_version}</span>}>
+    <Panel title="Owner decisions" tour="research-decisions" action={<span className="text-xs text-mute">version {data.policy_version}</span>}>
       <p className="mb-5 text-sm text-mute">Nothing can be published while one of these is empty. They are your rules: the engine suggests no numbers. Saving studies everything again.</p>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {GATES.map(([k, label, hint]) => <Field key={k} label={label} hint={hint}>{num(k)}</Field>)}
@@ -139,7 +139,7 @@ const ENDED: Record<string, string> = { TARGET_REACHED: "Target", STOP_REACHED: 
 
 function Trials({ list, goal, open, stop }: { list: Json[]; goal: number | null; open: (id: number) => void; stop: (t: Json) => void }) {
   return (
-    <Panel title="Private trials" pad={false}>
+    <Panel title="Private trials" pad={false} tour="research-trials">
       <p className="px-5 pt-4 text-sm text-mute">Models followed on new prices before you decide. Visitors never see them, even when the public page is on. R is the amount risked on one trade.</p>
       <ul className="mt-2 divide-y divide-ink-line/60">
         {list.map((t) => (
@@ -251,7 +251,7 @@ export function Research() {
   return (
     <div className="space-y-6">
       {failed && <p role="alert" className="rounded-xl border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">{failed}</p>}
-      <Panel title="Studies" pad={false}>
+      <Panel title="Studies" pad={false} tour="research-studies">
         {data.rows.length ? (
           <ul className="divide-y divide-ink-line/60">
             {(data.rows as Json[]).map((r) => {

@@ -1,0 +1,30 @@
+{
+  "image": "tour-menu.png",
+  "width": 480,
+  "height": 866.28125,
+  "url": "http://ai.localhost:3199/admin?tab=overview",
+  "display_url": "ai.algoquant-sy.com/admin?tab=overview",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "tour": [
+      343.2,
+      10,
+      76.8,
+      40
+    ],
+    "page": [
+      72,
+      734.4,
+      336,
+      59.8
+    ],
+    "list": [
+      72,
+      116,
+      336,
+      59.8
+    ]
+  },
+  "captured": "2026-12-28 21:43"
+}

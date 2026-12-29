@@ -2,7 +2,7 @@
   "image": "login.png",
   "width": 432,
   "height": 440,
-  "url": "http://ai.localhost:3199/admin?tab=settings",
+  "url": "http://ai.localhost:3199/admin?tab=activity",
   "display_url": "ai.algoquant-sy.com/admin",
   "clipped": true,
   "device": "desktop",
@@ -26,5 +26,5 @@
       44
     ]
   },
-  "captured": "2026-12-26 21:41"
+  "captured": "2026-12-28 21:33"
 }

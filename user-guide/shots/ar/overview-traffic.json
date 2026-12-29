@@ -2,7 +2,7 @@
   "image": "overview-traffic.png",
   "width": 972,
   "height": 359,
-  "url": "http://localhost:3199/admin",
+  "url": "http://ai.localhost:3199/admin",
   "display_url": "ai.algoquant-sy.com/admin",
   "clipped": true,
   "device": "desktop",
@@ -20,5 +20,5 @@
       339
     ]
   },
-  "captured": "2026-12-15 02:20"
+  "captured": "2026-12-28 21:31"
 }

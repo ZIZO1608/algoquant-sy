@@ -1,0 +1,48 @@
+{
+  "image": "ig-chat.png",
+  "width": 972,
+  "height": 710,
+  "url": "http://ai.localhost:3199/admin?tab=instagram",
+  "display_url": "ai.algoquant-sy.com/admin?tab=instagram",
+  "clipped": true,
+  "device": "desktop",
+  "boxes": {
+    "mode": [
+      27,
+      23,
+      190.8,
+      38
+    ],
+    "list": [
+      19,
+      238,
+      322,
+      68
+    ],
+    "text": [
+      379,
+      605,
+      420.2,
+      82
+    ],
+    "send": [
+      807.2,
+      643,
+      141.8,
+      44
+    ],
+    "discard": [
+      890.7,
+      581,
+      58.3,
+      16
+    ],
+    "pause": [
+      815.5,
+      103,
+      81.5,
+      40
+    ]
+  },
+  "captured": "2026-12-28 21:32"
+}

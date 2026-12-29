@@ -1,24 +1,24 @@
 {
   "image": "email-confirm.png",
   "width": 520,
-  "height": 361,
-  "url": "http://localhost:3199/admin?tab=email&lead=8",
+  "height": 393,
+  "url": "http://ai.localhost:3199/admin?tab=email&lead=8",
   "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "cancel": [
       289.8,
-      288,
+      320,
       71.3,
       44
     ],
     "send": [
       369.0,
-      288,
+      320,
       126.0,
       44
     ]
   },
-  "captured": "2026-12-15 02:21"
+  "captured": "2026-12-28 21:32"
 }

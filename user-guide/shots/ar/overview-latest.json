@@ -1,8 +1,8 @@
 {
   "image": "overview-latest.png",
   "width": 972,
-  "height": 633,
-  "url": "http://localhost:3199/admin",
+  "height": 545,
+  "url": "http://ai.localhost:3199/admin",
   "display_url": "ai.algoquant-sy.com/admin",
   "clipped": true,
   "device": "desktop",
@@ -29,8 +29,8 @@
       496,
       10.0,
       466,
-      613
+      525
     ]
   },
-  "captured": "2026-12-15 02:20"
+  "captured": "2026-12-28 21:31"
 }

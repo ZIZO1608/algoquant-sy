@@ -2,7 +2,7 @@
   "image": "email-compose.png",
   "width": 1280,
   "height": 900,
-  "url": "http://localhost:3199/admin?tab=email&lead=8",
+  "url": "http://ai.localhost:3199/admin?tab=email&lead=8",
   "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
   "clipped": false,
   "device": "desktop",
@@ -50,5 +50,5 @@
       681
     ]
   },
-  "captured": "2026-12-15 02:21"
+  "captured": "2026-12-28 21:32"
 }

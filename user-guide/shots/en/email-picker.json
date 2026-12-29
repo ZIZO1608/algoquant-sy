@@ -1,8 +1,8 @@
 {
   "image": "email-picker.png",
   "width": 776,
-  "height": 661,
-  "url": "http://localhost:3199/admin?tab=email&lead=8",
+  "height": 711,
+  "url": "http://ai.localhost:3199/admin?tab=email&lead=8",
   "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
   "clipped": true,
   "device": "desktop",
@@ -21,16 +21,16 @@
     ],
     "added": [
       26,
-      286,
+      279,
       724,
       57
     ],
     "add": [
       631.3,
-      588,
+      638,
       119.7,
       44
     ]
   },
-  "captured": "2026-12-15 02:21"
+  "captured": "2026-12-28 21:32"
 }

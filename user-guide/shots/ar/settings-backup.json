@@ -2,7 +2,7 @@
   "image": "settings-backup.png",
   "width": 336,
   "height": 309,
-  "url": "http://localhost:3199/admin?tab=settings",
+  "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
   "device": "desktop",
@@ -20,5 +20,5 @@
       50
     ]
   },
-  "captured": "2026-12-15 02:22"
+  "captured": "2026-12-28 21:33"
 }

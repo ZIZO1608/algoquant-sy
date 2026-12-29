@@ -2,7 +2,7 @@
   "image": "lead-detail.png",
   "width": 776,
   "height": 854.5,
-  "url": "http://localhost:3199/admin?tab=leads",
+  "url": "http://ai.localhost:3199/admin?tab=leads",
   "display_url": "ai.algoquant-sy.com/admin?tab=leads",
   "clipped": true,
   "device": "desktop",
@@ -14,7 +14,7 @@
       44
     ],
     "copy": [
-      196.8,
+      212.5,
       176,
       75.5,
       44
@@ -50,5 +50,5 @@
       32
     ]
   },
-  "captured": "2026-12-15 02:20"
+  "captured": "2026-12-28 21:31"
 }

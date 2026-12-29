@@ -39,7 +39,7 @@ export function Submissions({ go, onChange }: { go: Go; onChange: () => void }) 
 
   return (
     <div className="space-y-4">
-      <div data-tour="subs-kind">
+      <div data-tour="subs-kind" className="w-fit">
         <Segmented
           value={kind}
           onChange={setKind}
