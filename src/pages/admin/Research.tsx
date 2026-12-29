@@ -215,10 +215,10 @@ function Row({ r, act, study, open, trying }: { r: Json; trying: boolean; act: (
       {r.error && line(<TriangleAlert size={16} className="text-rose-300" />, <span className="text-rose-200">{r.error}</span>)}
       {r.winner
         ? line(<CircleCheck size={16} className="text-emerald-300" />, <>On the site: <b>{r.winner.timeframe}</b>, score {n(r.winner.score, 1)}, since {fmt(r.winner.effective_at)}</>, <button className="btn-ghost px-3 text-xs" onClick={() => act(r.winner.version, "suspend")}>Take off the site</button>)
-        : line(<CircleSlash size={16} className="text-mute" />, <span className="text-mute">Nothing on the site.{r.run?.closest ? ` Closest was ${r.run.closest.timeframe}: ${r.run.closest.reasons.map(reason).join("; ")}.` : r.run?.reasons?.length ? ` ${r.run.reasons.map(reason).join("; ")}.` : ""}</span>)}
+        : line(<CircleSlash size={16} className="text-mute" />, <span className="text-mute">Nothing on the site.{r.candidate ? "" : r.run?.closest ? ` Closest was ${r.run.closest.timeframe}: ${r.run.closest.reasons.map(reason).join("; ")}.` : r.run?.reasons?.length ? ` ${r.run.reasons.map(reason).join("; ")}.` : ""}</span>)}
       {r.candidate &&
         line(<FlaskConical size={16} className="text-amber-300" />, <>Waiting for you: <b>{r.candidate.timeframe}</b>, score {n(r.candidate.score, 1)}{r.candidate.blocked && <span className="block text-xs text-amber-200">{r.candidate.blocked}</span>}</>, (
-          <span className="flex flex-wrap gap-2 max-sm:basis-full">
+          <span data-tour="research-try" className="flex flex-wrap gap-2 max-sm:basis-full">
             {trying ? <span className="self-center text-xs font-semibold text-mute">In a private trial</span> : <button className="btn-ghost px-3 text-xs" onClick={() => act(r.candidate.version, "try")}><Eye size={13} /> Try privately</button>}
             <button className="btn-primary px-3 text-xs" disabled={Boolean(r.candidate.blocked)} onClick={() => act(r.candidate.version, "publish")}>Publish</button>
             <button className="btn-ghost px-3 text-xs" onClick={() => act(r.candidate.version, "reject")}>Turn down</button>

@@ -222,7 +222,8 @@ export const adminTours: TourDefinition[] = [
         text: "Each line is one indicator on one market. Details shows every timeframe and why it was refused. Most are refused, and that is normal.",
       },
       {
-        target: '[data-tour="research-studies"]',
+        // the buttons themselves, when a model is waiting
+        target: () => document.querySelector('[data-tour="research-try"]') ?? document.querySelector('[data-tour="research-studies"]'),
         optional: true,
         title: "Try privately before you publish",
         text: "A model that passed waits for you. Try privately follows it on new prices that only the admin sees. Publish puts it on the visitors' page.",
