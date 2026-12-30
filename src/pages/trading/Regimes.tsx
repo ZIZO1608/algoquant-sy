@@ -4,40 +4,40 @@ import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
 import { PageHero, SectionHead } from "../../components/ui";
-import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
+import { INDICATORS, INSTRUMENTS, type Tf } from "../../content/indicators";
 import { REGIME, REGIME_IDS, type Regime, type RegimeId } from "../../content/regimes";
 import { l, useI18n } from "../../lib/i18n";
+import { CHART, STYLE_TFS, useStyle } from "../../lib/style";
 import { fmtWhen, Loading, LOAD_FAILED, marketName, Risk, useApi } from "./bits";
 import { RegimeChip, type Board } from "./Board";
+import { StyleSwitch } from "./StylePicker";
 
 type Cell = [number, number, number]; // trades, wins, net %
 type Study = { tf: Partial<Record<Tf, { regime?: Regime | null; ind: Record<string, { p: number[]; reg?: Partial<Record<RegimeId, Cell>> }[]> }>>; updatedAt: string };
 
-/** Where every market stands on each timeframe. */
+/** Where every market stands on the charts of the visitor's style. */
 function NowTable() {
   const { t, lang } = useI18n();
-  const day = useApi<Board>("/api/board?mode=day", 300_000);
-  const swing = useApi<Board>("/api/board?mode=swing", 300_000);
-  if (!day.data || !swing.data) return day.failed || swing.failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />;
-  const tfs: Tf[] = ["H1", "H4", "D1"];
-  // the hourly regime is on the day board, the 4-hour and daily ones on the swing board
-  const of = (id: string, tf: Tf) => [...day.data!.rows, ...swing.data!.rows].flatMap((r) => (r.id === id ? r.tfs : [])).find((x) => x.tf === tf)?.regime ?? null;
+  const style = useStyle();
+  const { data, failed } = useApi<Board>(`/api/board?mode=${style}`, 300_000);
+  if (!data || data.mode !== style) return failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />;
+  const tfs = STYLE_TFS[style];
   return (
     <>
       <div className="overflow-x-auto rounded-[14px] border border-ink-line bg-ink-2">
-        <table className="w-full min-w-[520px] text-sm">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-ink-line text-xs text-mute">
               <th className="px-4 py-2.5 text-start font-semibold">{t(l("Market", "السوق"))}</th>
-              {tfs.map((tf) => <th key={tf} className="px-3 py-2.5 text-start font-semibold">{t(TF_LABEL[tf])}</th>)}
+              {tfs.map((tf) => <th key={tf} className="px-3 py-2.5 text-start font-semibold">{t(CHART[tf])}</th>)}
             </tr>
           </thead>
           <tbody className="divide-y divide-ink-line">
-            {day.data.rows.map((r, i) => (
+            {data.rows.map((r, i) => (
               <tr key={r.id} data-tour={i === 0 ? "reg-now" : undefined}>
                 <td className="px-4 py-3 font-semibold"><span className="flex items-center gap-2.5"><MarketIcon id={r.id} /> {t(marketName(r.id))}</span></td>
                 {tfs.map((tf) => {
-                  const g = of(r.id, tf);
+                  const g = r.tfs.find((x) => x.tf === tf)?.regime ?? null;
                   return (
                     <td key={tf} className="px-3 py-3">
                       <RegimeChip r={g} small />
@@ -50,7 +50,7 @@ function NowTable() {
           </tbody>
         </table>
       </div>
-      {day.data.updatedAt && <p className="mt-3 text-xs text-mute">{t(l("Worked out from real prices, every hour. Last check:", "محسوبة من أسعار حقيقية، كل ساعة. آخر فحص:"))} {fmtWhen(day.data.updatedAt, lang)}</p>}
+      {data.updatedAt && <p className="mt-3 text-xs text-mute">{t(l("Worked out from real prices, every hour. Last check:", "محسوبة من أسعار حقيقية، كل ساعة. آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
     </>
   );
 }
@@ -59,7 +59,9 @@ function NowTable() {
 function FitTable() {
   const { t } = useI18n();
   const [symbol, setSymbol] = useState("XAUUSD");
-  const [tf, setTf] = useState<Tf>("D1");
+  const tfs = STYLE_TFS[useStyle()];
+  const [picked, setTf] = useState<Tf | null>(null);
+  const tf = picked && tfs.includes(picked) ? picked : tfs.at(-1)!;
   const { data, failed } = useApi<Study>(`/api/indicators/${symbol}`);
   const study = data?.tf?.[tf];
   const rows = study
@@ -81,8 +83,8 @@ function FitTable() {
       <div data-tour="reg-pick" className="mb-4 flex flex-wrap items-center gap-2">
         <Select aria-label={t(l("Market", "السوق"))} withIcon value={symbol} onChange={setSymbol} className="min-h-[44px] w-48 rounded-xl border border-ink-line bg-ink-2 px-3 text-sm outline-none focus:border-aq" options={INSTRUMENTS.map((i) => ({ value: i.id, label: t(i.name), icon: <MarketIcon id={i.id} /> }))} />
         <div className="inline-flex gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
-          {(["H1", "H4", "D1"] as Tf[]).map((x) => (
-            <button key={x} type="button" aria-pressed={tf === x} onClick={() => setTf(x)} className={`min-h-[36px] rounded-lg px-3 text-sm font-bold ${tf === x ? "bg-aq text-white" : "text-mute hover:text-white"}`}>{t(TF_LABEL[x])}</button>
+          {tfs.map((x) => (
+            <button key={x} type="button" aria-pressed={tf === x} onClick={() => setTf(x)} className={`min-h-[36px] rounded-lg px-3 text-sm font-bold ${tf === x ? "bg-aq text-white" : "text-mute hover:text-white"}`}>{t(CHART[x])}</button>
           ))}
         </div>
         {study?.regime && <span className="text-sm text-mute">{t(l("Now:", "هلق:"))} <RegimeChip r={study.regime} small /></span>}
@@ -168,6 +170,7 @@ export default function RegimesPage() {
 
       <section className="wrap mt-16">
         <SectionHead title={l("Where each market is now", "وين كل سوق هلق")} />
+        <StyleSwitch className="mb-4" />
         <NowTable />
       </section>
 

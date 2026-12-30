@@ -162,6 +162,8 @@ addColumn("bots", "win_rate", "win_rate REAL");
 addColumn("bots", "max_dd", "max_dd REAL");
 addColumn("bots", "results_period", "results_period TEXT NOT NULL DEFAULT ''");
 addColumn("bots", "results_at", "results_at TEXT");
+// which trading style a bot is for: day, swing or both (shown with either)
+addColumn("bots", "style", "style TEXT NOT NULL DEFAULT 'both'");
 // manual = written in the admin, suggested = drafted after a change and approved, auto = market alert
 addColumn("broadcasts", "topic", "topic TEXT NOT NULL DEFAULT ''");
 addColumn("broadcasts", "kind", "kind TEXT NOT NULL DEFAULT 'manual'");

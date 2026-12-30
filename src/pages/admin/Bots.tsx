@@ -8,7 +8,7 @@ import { PushPrompt, type PushDraft } from "./push";
 import { tr, trx } from "./tr";
 
 const emptyBot = {
-  name: "", platform: "MQL5", market: "", desc_en: "", desc_ar: "", file_url: "", image_url: "", visible: true, sort: 0,
+  name: "", platform: "MQL5", market: "", style: "both", desc_en: "", desc_ar: "", file_url: "", image_url: "", visible: true, sort: 0,
   profit_pct: "", win_rate: "", max_dd: "", results_period: "", developer: "", price: "",
 };
 /** Numbers come back as null when empty; the form works with strings. */
@@ -140,7 +140,7 @@ export function Bots() {
           <div className="space-y-4">
           {edit.id && <BotFiles key={edit.id} bot={edit} onChange={load} />}
           <form onSubmit={save} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label={tr("Name")}>
                 <input className="input" required value={edit.name} onChange={set("name")} />
               </Field>
@@ -149,6 +149,9 @@ export function Bots() {
               </Field>
               <Field label={tr("Market")} hint={tr("e.g. XAUUSD, EURUSD")}>
                 <input className="input" dir="ltr" value={edit.market} onChange={set("market")} />
+              </Field>
+              <Field label={tr("Trading style")} hint={tr("Visitors only see the bots of the style they picked.")}>
+                <Select value={edit.style ?? "both"} onChange={(value) => set("style")({ target: { value } })} options={[{ value: "both", label: tr("Both styles") }, { value: "day", label: tr("Day trader") }, { value: "swing", label: tr("Long-term trader") }]} />
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

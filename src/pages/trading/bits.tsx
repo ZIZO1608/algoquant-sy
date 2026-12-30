@@ -5,11 +5,12 @@ import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { IndicatorIcon } from "../../components/IndicatorIcon";
 import { Select } from "../../components/Select";
-import { FORMULA, INDICATORS, INSTRUMENTS, TF_LABEL, TFS, type IndicatorId, type Tf } from "../../content/indicators";
+import { FORMULA, INDICATORS, INSTRUMENTS, TF_LABEL, type IndicatorId, type Tf } from "../../content/indicators";
 import { riskLine } from "../../content/trading";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type Lang, type L } from "../../lib/i18n";
 import { useAccount } from "../../lib/account";
+import { CHART, STYLE_NAME, STYLE_TFS, useStyle } from "../../lib/style";
 import { addAlert, askSignIn, removeAlert, useDesk } from "../../lib/my";
 
 // Small pieces shared by the newer trading pages (opportunities, market view, desk, submissions, MetaTrader link).
@@ -18,12 +19,15 @@ import { addAlert, askSignIn, removeAlert, useDesk } from "../../lib/my";
 export function useApi<T>(url: string, every = 0) {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
+  const wanted = useRef(url);
+  wanted.current = url;
   const load = useCallback(
     () =>
       fetch(url)
         .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((j: T) => (setData(j), setFailed(false)))
-        .catch(() => setFailed(true)),
+        // the address changed meanwhile (another market or style): a late answer to the old one is dropped
+        .then((j: T) => wanted.current === url && (setData(j), setFailed(false)))
+        .catch(() => wanted.current === url && setFailed(true)),
     [url],
   );
   useEffect(() => {
@@ -206,7 +210,9 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
   const [dir, setDir] = useState<"above" | "below">("above");
   const [price, setPrice] = useState("");
   const [ind, setInd] = useState<IndicatorId>("rsi");
-  const [tf, setTf] = useState<Tf>("H1");
+  const style = useStyle();
+  const [ownTf, setTf] = useState<Tf | null>(null);
+  const tf = ownTf && STYLE_TFS[style].includes(ownTf) ? ownTf : STYLE_TFS[style].at(-1)!;
   const [side, setSide] = useState<AlertSide>("any");
   const [state, setState] = useState<"" | "busy" | "error">("");
   const std = FORMULA[ind].vars.map((v) => v.std);
@@ -215,7 +221,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
     if (guest) return askSignIn();
     setState("busy");
     try {
-      await addAlert(kind === "price" ? { kind, symbol: sym, price: Number(price), dir } : kind === "signal" ? { kind, symbol: sym, ind, tf, p: std, src: "close", side } : { kind, symbol: sym });
+      await addAlert(kind === "price" ? { kind, symbol: sym, price: Number(price), dir } : kind === "signal" ? { kind, symbol: sym, ind, tf, p: std, src: "close", side } : { kind, symbol: sym, style });
       setState("");
       onSaved();
     } catch (e) {
@@ -245,7 +251,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
         <>
           <div className="grid grid-cols-[1.4fr_1fr] gap-2">
             <Select aria-label={t(l("Indicator", "المؤشر"))} value={ind} onChange={setInd} options={INDICATORS.map((i) => ({ value: i.id, label: t(i.name), icon: <IndicatorIcon id={i.id} size={28} className="shrink-0" /> }))} />
-            <Select aria-label={t(l("Timeframe", "الفريم"))} value={tf} onChange={setTf} options={TFS.map((x) => ({ value: x, label: t(TF_LABEL[x]) }))} />
+            <Select aria-label={t(l("Timeframe", "الفريم"))} value={tf} onChange={setTf} options={STYLE_TFS[style].map((x) => ({ value: x, label: t(CHART[x]) }))} />
           </div>
           <SidePicker value={side} onChange={setSide} />
           <p className="text-xs text-mute">
@@ -254,7 +260,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
           </p>
         </>
       )}
-      {kind === "opportunity" && <p className="text-sm leading-relaxed text-mute">{t(l(`We'll write to you when a new opportunity on ${marketName(sym).en} passes our checks.`, `منبعتلك أول ما تنزل فرصة جديدة على ${marketName(sym).ar} ناجحة بفحوصاتنا.`))}</p>}
+      {kind === "opportunity" && <p className="text-sm leading-relaxed text-mute">{t(l(`We'll write to you when a new ${style === "day" ? "day-trading" : "long-term"} opportunity on ${marketName(sym).en} passes our checks.`, `منبعتلك أول ما تنزل فرصة جديدة على ${marketName(sym).ar} (${STYLE_NAME[style].ar}) ناجحة بفحوصاتنا.`))}</p>}
       {kind === "price" && (
         <div className="grid grid-cols-2 gap-3">
           <Field label={t(l("When it goes", "لما يصير"))}>

@@ -60,9 +60,9 @@ if (!db.prepare("SELECT 1 FROM pragma_table_info('opportunities') WHERE name = '
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 const now = () => new Date().toISOString();
-/** How many of the last closed bars still count as "just changed", and how long an opportunity is followed. */
+/** How many of the last closed bars still count as "just changed", and how long an opportunity is followed: a day trade ends within a day. */
 const FRESH = { H1: 2, H4: 1, D1: 1 };
-const LIFE = { H1: 2 * DAY, H4: 7 * DAY, D1: 30 * DAY };
+const LIFE = { H1: DAY, H4: 7 * DAY, D1: 30 * DAY };
 const NAMES = { sma: "SMA", ema: "EMA", cross: "EMA", macd: "MACD", rsi: "RSI", bb: "Bollinger", stoch: "Stochastic", fib: "Fibonacci" };
 export const settingLabel = (ind, p) => `${NAMES[ind]} ${ind === "fib" ? `${(p[1] * 100).toFixed(1)}%` : p.join("/")}`;
 
@@ -502,11 +502,11 @@ export const leanSide = (buys, sells) => {
   return n && Math.max(buys, sells) / n >= 0.6 ? (buys > sells ? 1 : -1) : 0;
 };
 
-/** The settings worth listening to on one market, over every timeframe, with the side and price of their last signal. */
-function leanOf(symbol) {
+/** The settings worth listening to on one market and the timeframes of one style, with the side and price of their last signal. */
+function leanOf(symbol, tfs) {
   const study = summaryOf(symbol);
   const all = [];
-  for (const tf of TFS)
+  for (const tf of tfs)
     for (const [ind, list] of Object.entries(SETTINGS))
       list.forEach((p, k) => {
         const f = flipOf(symbol, tf, ind, k);
@@ -519,38 +519,53 @@ function leanOf(symbol) {
   const side = leanSide(buys, sells);
   const best = all.sort((a, b) => b.net - a.net).map(({ net: _net, ...x }) => x);
   const top = side ? best.filter((x) => x.side === side).slice(0, 5) : [1, -1].flatMap((s) => best.filter((x) => x.side === s).slice(0, 3));
-  return { side, buys, sells, tfs: TFS.map((tf) => ({ tf, buys: count(all.filter((x) => x.tf === tf), 1), sells: count(all.filter((x) => x.tf === tf), -1) })), top };
+  return { side, buys, sells, tfs: tfs.map((tf) => ({ tf, buys: count(all.filter((x) => x.tf === tf), 1), sells: count(all.filter((x) => x.tf === tf), -1) })), top };
 }
 
 /**
- * The short answer, one row per market: its published opportunities (one per timeframe at most), and where the tested
- * indicators point. A draft waiting for approval is never in it. Opportunities first, the rest in the usual order.
+ * The short answer for one trading style, one row per market: its published opportunity, and where the tested indicators
+ * of that style point. Styles are never mixed: each reads its own charts, so they can honestly disagree. A market has one
+ * answer, its newest opportunity; an older one in the same style is in `more`. A draft waiting for approval is never in it.
  */
-export function summaryView() {
-  const boards = [boardView("day"), boardView("swing")];
-  const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC").all().map(publicOpp);
-  const rows = INSTRUMENTS.map(({ id }) => {
-    const [day, swing] = boards.map((b) => b.rows.find((r) => r.id === id));
-    const known = day.dataStatus === "ready" || day.dataStatus === "closed";
-    const lean = known ? leanOf(id) : { side: 0, buys: 0, sells: 0, tfs: [], top: [] };
-    // a signal that was held back says more than "quiet"
-    const why = [swing, day].map((r) => r.why).find((w) => w && w !== "quiet" && (w !== "nothing" || !(lean.buys + lean.sells))) ?? "quiet";
-    return { id, last: day.last, dataStatus: day.dataStatus, why, opps: open.filter((o) => o.symbol === id), lean };
+function summaryRows(mode, open) {
+  const rows = boardView(mode).rows.map((r) => {
+    const known = r.dataStatus === "ready" || r.dataStatus === "closed";
+    const lean = known ? leanOf(r.id, MODES[mode]) : { side: 0, buys: 0, sells: 0, tfs: [], top: [] };
+    const opps = open.filter((o) => o.symbol === r.id && MODES[mode].includes(o.tf));
+    return { id: r.id, last: r.last, dataStatus: r.dataStatus, why: r.why ?? "quiet", opps: opps.slice(0, 1), more: opps.slice(1), lean };
   });
-  return { updatedAt: signalsUpdatedAt(), rows: rows.sort((a, b) => Number(b.opps.length > 0) - Number(a.opps.length > 0)) };
+  return rows.sort((a, b) => b.opps.length - a.opps.length);
+}
+export function summaryView() {
+  const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC").all().map(publicOpp);
+  return { updatedAt: signalsUpdatedAt(), day: summaryRows("day", open), swing: summaryRows("swing", open) };
+}
+
+/** How one style's tested indicators stand on a market, from the last hourly check. */
+export function styleVotes(symbol, mode) {
+  const sum = (k) => MODES[mode].reduce((n, tf) => n + (state.get(symbol)?.view?.[tf]?.[k] ?? 0), 0);
+  const [buys, sells] = [sum("buys"), sum("sells")];
+  return { buys, sells, leaning: { 1: "up", "-1": "down", 0: "mixed" }[leanSide(buys, sells)] };
 }
 
 export function opportunitiesView() {
   const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC LIMIT 60").all().map(publicOpp);
-  const past = db.prepare("SELECT * FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') ORDER BY closed_at DESC LIMIT 30").all().map(publicOpp);
-  const record = db
+  // the record and the closed list are kept per style: the page only ever shows one
+  const inStyle = (mode) => `tf IN (${MODES[mode].map((tf) => `'${tf}'`).join(", ")})`;
+  const past = Object.keys(MODES)
+    .flatMap((mode) => db.prepare(`SELECT * FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') AND ${inStyle(mode)} ORDER BY closed_at DESC LIMIT 30`).all())
+    .sort((a, b) => (a.closed_at < b.closed_at ? 1 : -1))
+    .map(publicOpp);
+  const recordOf = (where) => db
     .prepare(
       `SELECT COUNT(*) AS n, COALESCE(SUM(status = 'target'), 0) AS target, COALESCE(SUM(status = 'stop'), 0) AS stop,
          COALESCE(SUM(result_pct > 0), 0) AS wins, ROUND(COALESCE(SUM(result_pct), 0), 2) AS net
-       FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') AND closed_at >= ?`,
+       FROM opportunities WHERE status IN ('target', 'stop', 'expired', 'closed') AND closed_at >= ? AND ${where}`,
     )
     .get(new Date(Date.now() - 90 * DAY).toISOString());
-  return { open, past, record, updatedAt: signalsUpdatedAt() };
+  const records = Object.fromEntries(Object.keys(MODES).map((mode) => [mode, recordOf(inStyle(mode))]));
+  // "record" is what a page opened before the styles were split still reads
+  return { open, past, records, record: recordOf("1"), updatedAt: signalsUpdatedAt() };
 }
 
 /**
@@ -571,7 +586,10 @@ export function addSignalRoutes(app, { tooMany, accessOf = () => ({ full: true }
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     c.header("Cache-Control", "no-store");
     const v = summaryView();
-    return c.json(accessOf(c).full ? v : { ...v, rows: v.rows.map((r) => ({ ...r, opps: r.opps.map(lockOpp) })) });
+    const lock = (rows) => (accessOf(c).full ? rows : rows.map((r) => ({ ...r, opps: r.opps.map(lockOpp), more: r.more.map(lockOpp) })));
+    const [day, swing] = [lock(v.day), lock(v.swing)];
+    // "rows" is what a page opened before the two styles were split still reads
+    return c.json({ updatedAt: v.updatedAt, day, swing, rows: day });
   });
   app.get("/api/board/candles/:symbol", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);

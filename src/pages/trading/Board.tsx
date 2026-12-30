@@ -2,10 +2,11 @@ import { Calculator, Check, ChevronDown, Minus, X } from "lucide-react";
 import { useState } from "react";
 import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
-import { TF_LABEL, type Tf } from "../../content/indicators";
+import { type Tf } from "../../content/indicators";
 import { CHECKS, REGIME, WHY, WHY_SHORT, type Regime } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { favFirst, useDesk } from "../../lib/my";
+import { CHART, STYLE_NAME, type Style } from "../../lib/style";
 import { positionSize, SPECS } from "../../lib/sizing";
 import { Dialog, fmtPx, Loading, LOAD_FAILED, marketName, useApi } from "./bits";
 import { hasLevels, type WithLevels } from "./Access";
@@ -19,15 +20,7 @@ export type BoardRow = {
   regime: Regime | null; tfs: { tf: Tf; regime: Regime | null; good: number; buys: number; sells: number }[];
   held: { side: 1 | -1; why: string; tf: Tf; checks: Checks }[]; opp: Opportunity | null;
 };
-export type Board = { mode: "day" | "swing"; tfs: Tf[]; updatedAt: string | null; rows: BoardRow[] };
-export type Mode = "both" | "day" | "swing";
-
-export const MODE_NAME: Record<Mode, L> = {
-  both: l("Compare both", "مقارنة النمطين"),
-  day: l("Day trading", "تداول يومي"),
-  swing: l("Longer trades", "صفقات ممتدة"),
-};
-export const MODE_TFS: Record<"day" | "swing", Tf[]> = { day: ["H1"], swing: ["H4", "D1"] };
+export type Board = { mode: Style; tfs: Tf[]; updatedAt: string | null; rows: BoardRow[] };
 
 export function RegimeChip({ r, small }: { r: Regime | null | undefined; small?: boolean }) {
   const { t } = useI18n();
@@ -197,7 +190,7 @@ function Cell({ r }: { r: BoardRow }) {
         <RegimeChip r={r.regime} small />
       </div>
       {r.opp ? (
-        <a href={`#o${r.opp.id}`} className="text-xs font-semibold text-aq-light">{t(TF_LABEL[r.opp.tf])} · {t(l("see the levels", "شوف المستويات"))}</a>
+        <a href={`#o${r.opp.id}`} className="text-xs font-semibold text-aq-light">{t(CHART[r.opp.tf])} · {t(l("see the levels", "شوف المستويات"))}</a>
       ) : (
         r.why && <span title={t(WHY[r.why] ?? WHY.quiet)} className="text-xs leading-snug text-mute">{t(WHY_SHORT[r.why] ?? WHY_SHORT.quiet)}</span>
       )}
@@ -205,68 +198,55 @@ function Cell({ r }: { r: BoardRow }) {
   );
 }
 
-/** Every market, and what each trading style says about it right now. */
-export function MarketBoard({ mode }: { mode: Mode }) {
+/** Every market, and what one trading style says about it right now. */
+export function MarketBoard({ mode }: { mode: Style }) {
   const { t } = useI18n();
-  const day = useApi<Board>("/api/board?mode=day", 120_000);
-  const swing = useApi<Board>("/api/board?mode=swing", 120_000);
+  const { data, failed } = useApi<Board>(`/api/board?mode=${mode}`, 120_000);
   const [open, setOpen] = useState<string | null>(null);
   const { favorites } = useDesk();
-  const boards = (mode === "both" ? [day, swing] : mode === "day" ? [day] : [swing]).map((b) => b.data);
-  const failed = (mode !== "swing" && day.failed) || (mode !== "day" && swing.failed);
-  if (boards.some((b) => !b)) return failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />;
-  const list = boards as Board[];
-  const starred = (id: string) => favorites.includes(`market:${id}`) || list.some((b) => b.rows.some((r) => r.id === id && r.opp && favorites.includes(`opportunity:${r.opp.id}`)));
-  const ids = favFirst(list[0].rows.map((r) => r.id), starred);
+  // right after a switch the old style's rows are still in hand: they must not show under the new name
+  if (!data || data.mode !== mode) return failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />;
+  const rows = favFirst(data.rows, (r) => favorites.includes(`market:${r.id}`) || Boolean(r.opp && favorites.includes(`opportunity:${r.opp.id}`)));
   return (
     <div className="overflow-hidden rounded-[14px] border border-ink-line bg-ink-2">
-      <div className={`hidden gap-3 border-b border-ink-line px-4 py-2.5 text-xs font-semibold text-mute sm:grid ${list.length === 2 ? "grid-cols-[1.1fr_1fr_1fr_auto]" : "grid-cols-[1.1fr_2fr_auto]"}`}>
+      <div className="hidden grid-cols-[1.1fr_2fr_auto] gap-3 border-b border-ink-line px-4 py-2.5 text-xs font-semibold text-mute sm:grid">
         <span>{t(l("Market", "السوق"))}</span>
-        {list.map((b) => <span key={b.mode}>{t(MODE_NAME[b.mode])} <bdi dir="ltr" className="font-normal">({b.tfs.join(" · ")})</bdi></span>)}
+        <span>{t(STYLE_NAME[mode])} <span className="font-normal">({data.tfs.map((x) => t(CHART[x])).join(" · ")})</span></span>
         <span className="w-8" />
       </div>
       <ul className="divide-y divide-ink-line">
-        {ids.map((id, at) => {
-          const rows = list.map((b) => b.rows.find((r) => r.id === id)!);
-          const expanded = open === id;
+        {rows.map((r, at) => {
+          const expanded = open === r.id;
           return (
-            <li key={id} data-tour={at === 0 ? "board-row" : undefined}>
-              <div className={`grid items-center gap-3 px-4 py-3 ${list.length === 2 ? "grid-cols-2 sm:grid-cols-[1.1fr_1fr_1fr_auto]" : "grid-cols-[1fr_auto] sm:grid-cols-[1.1fr_2fr_auto]"}`}>
-                <div className={`min-w-0 ${list.length === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
-                  <p className="flex items-center gap-2 font-semibold"><MarketIcon id={id} /> {t(marketName(id))}</p>
-                  {rows[0].last != null && <p dir="ltr" className="num text-xs text-mute rtl:text-right">{fmtPx(rows[0].last)}</p>}
+            <li key={r.id} data-tour={at === 0 ? "board-row" : undefined}>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1.1fr_2fr_auto]">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-semibold"><MarketIcon id={r.id} /> {t(marketName(r.id))}</p>
+                  {r.last != null && <p dir="ltr" className="num text-xs text-mute rtl:text-right">{fmtPx(r.last)}</p>}
                 </div>
-                {rows.map((r, i) => (
-                  <div key={i}>
-                    {list.length === 2 && <p className="mb-1 text-[11px] text-mute sm:hidden">{t(MODE_NAME[list[i].mode])}</p>}
-                    <Cell r={r} />
-                  </div>
-                ))}
-                <button type="button" aria-expanded={expanded} aria-label={t(l("Why?", "ليش؟"))} onClick={() => setOpen(expanded ? null : id)} className={`grid h-9 w-9 place-items-center justify-self-end rounded-lg text-mute hover:bg-white/5 hover:text-white ${list.length === 2 ? "col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto" : ""}`}>
+                <Cell r={r} />
+                <button type="button" aria-expanded={expanded} aria-label={t(l("Why?", "ليش؟"))} onClick={() => setOpen(expanded ? null : r.id)} className="grid h-9 w-9 place-items-center justify-self-end rounded-lg text-mute hover:bg-white/5 hover:text-white">
                   <ChevronDown size={16} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
                 </button>
               </div>
               {expanded && (
-                <div className="animate-fade-in grid gap-3 px-4 pb-4 sm:grid-cols-2">
-                  {rows.map((r, i) => (
-                    <div key={i} className="rounded-xl border border-ink-line bg-ink/60 p-3 text-sm">
-                      <p className="mb-2 text-xs font-semibold text-mute">{t(MODE_NAME[list[i].mode])}</p>
-                      <p className="leading-relaxed text-[#c4d4ea]">{r.opp ? t(l("An opportunity is open: see its card above for the levels and the checks.", "في فرصة مفتوحة: شوف بطاقتها فوق للمستويات والفحوصات.")) : t(WHY[r.why ?? "quiet"] ?? WHY.quiet)}</p>
-                      <ul className="mt-3 space-y-1.5 text-xs text-mute">
-                        {r.tfs.map((x) => (
-                          <li key={x.tf} className="flex flex-wrap items-center gap-2">
-                            <bdi dir="ltr" className="w-7 font-semibold text-white">{x.tf}</bdi>
-                            <RegimeChip r={x.regime} small />
-                            {x.good > 0 ? (
-                              <span>{t(l(`${x.good} tested settings: ${x.buys} buy, ${x.sells} sell`, `${x.good} إعدادات مختبرة: ${x.buys} شراء، ${x.sells} بيع`))}</span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1"><Minus size={12} /> {t(l("no setting passed", "ولا إعداد نجح"))}</span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                <div className="animate-fade-in px-4 pb-4">
+                  <div className="rounded-xl border border-ink-line bg-ink/60 p-3 text-sm">
+                    <p className="leading-relaxed text-[#c4d4ea]">{r.opp ? t(l("An opportunity is open: see its card above for the levels and the checks.", "في فرصة مفتوحة: شوف بطاقتها فوق للمستويات والفحوصات.")) : t(WHY[r.why ?? "quiet"] ?? WHY.quiet)}</p>
+                    <ul className="mt-3 space-y-1.5 text-xs text-mute">
+                      {r.tfs.map((x) => (
+                        <li key={x.tf} className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-white">{t(CHART[x.tf])}</span>
+                          <RegimeChip r={x.regime} small />
+                          {x.good > 0 ? (
+                            <span>{t(l(`${x.good} tested settings: ${x.buys} buy, ${x.sells} sell`, `${x.good} إعدادات مختبرة: ${x.buys} شراء، ${x.sells} بيع`))}</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1"><Minus size={12} /> {t(l("no setting passed", "ولا إعداد نجح"))}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               )}
             </li>

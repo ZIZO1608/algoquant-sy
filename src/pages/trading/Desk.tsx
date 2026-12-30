@@ -13,6 +13,7 @@ import { l, useI18n, type L } from "../../lib/i18n";
 import { clearDesk, linkPush, loadDesk, readInbox, removeAlert, useDesk, type Alert } from "../../lib/my";
 import { setSound, useSound } from "../../lib/sound";
 import { AlertDialog, Dialog, fmtPx, fmtWhen, Loading, marketName, pct, Side, sideText, tone, useApi } from "./bits";
+import { STYLE_NAME } from "../../lib/style";
 import type { Opportunities } from "./Opportunities";
 
 function Block({ title, icon: Icon, action, children, tour }: { title: L; icon: LucideIcon; action?: ReactNode; children: ReactNode; tour?: string }) {
@@ -70,7 +71,7 @@ export default function DeskPage() {
     ) : a.kind === "signal" ? (
       <><bdi dir="ltr" className="text-white">{a.spec.label}</bdi> ({t(TF_LABEL[a.spec.tf as Tf])}) {t(sideText(a.spec.side))}</>
     ) : (
-      t(l("a new opportunity appears", "تنزل فرصة جديدة"))
+      <>{t(l("a new opportunity appears", "تنزل فرصة جديدة"))}{a.spec.style && ` (${t(STYLE_NAME[a.spec.style])})`}</>
     );
   const row = "flex min-h-[52px] items-center gap-3 border-b border-ink-line text-sm last:border-0";
 

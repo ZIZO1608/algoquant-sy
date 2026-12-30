@@ -5,6 +5,8 @@ export type Bot = {
   name: string;
   platform: "MQL4" | "MQL5";
   market: string;
+  /** which trading style it is for: "both" shows with either */
+  style: "day" | "swing" | "both";
   desc_en: string;
   desc_ar: string;
   file_url: string;

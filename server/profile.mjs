@@ -8,7 +8,7 @@ import { db, getSettings } from "./db.mjs";
 import { sendToRows } from "./push.mjs";
 import { INSTRUMENTS, SETTINGS, TFS } from "./indicators.mjs";
 import { SOURCES, validParams } from "./optimizer.mjs";
-import { flipOf, flipOfOwn, livePrices, settingLabel, sourceMoved } from "./signals.mjs";
+import { flipOf, flipOfOwn, livePrices, MODES, settingLabel, sourceMoved } from "./signals.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS profiles (
@@ -196,7 +196,7 @@ const sameSignal = (a, b) => ["tf", "ind", "k", "src"].every((k) => a[k] === b[k
 /** { spec } for a valid alert request, or { error }. */
 function alertSpec(b) {
   if (!known(b.symbol)) return { error: "unknown market" };
-  if (b.kind === "opportunity") return { spec: {} };
+  if (b.kind === "opportunity") return { spec: Object.hasOwn(MODES, b.style) ? { style: b.style } : {} };
   if (b.kind === "price") {
     const price = Number(b.price);
     if (!(price > 0) || price > 1e9 || !["above", "below"].includes(b.dir)) return { error: "price and direction are required" };
@@ -353,7 +353,9 @@ export async function checkPriceAlerts() {
 export function checkSignalAlerts(newOpps) {
   for (const a of db.prepare("SELECT * FROM alerts WHERE active = 1 AND kind IN ('signal', 'opportunity')").all()) {
     if (a.kind === "opportunity") {
-      const o = newOpps.find((x) => x.symbol === a.symbol);
+      // alerts from before the two styles have none: they hear about both
+      const { style } = JSON.parse(a.spec);
+      const o = newOpps.find((x) => x.symbol === a.symbol && (!style || MODES[style].includes(x.tf)));
       if (!o) continue;
       fired.run(now(), 1, String(o.id), a.id);
       const buy = o.side === 1;

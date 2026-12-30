@@ -22,9 +22,9 @@ export const TRADING_PAGES = `trading.algoquant-sy.com (trading, powered by Orbe
 - /orbex      How to open an Orbex account
 - /risk       Risk notice and FAQ`;
 
-export function buildSystemPrompt({ site, lang, market = "" }) {
+export function buildSystemPrompt({ site, lang, market = "", style = "" }) {
   const s = getSettings();
-  const bots = db.prepare("SELECT name, platform, market FROM bots WHERE visible = 1 ORDER BY sort, id LIMIT 30").all();
+  const bots = db.prepare("SELECT name, platform, market, style FROM bots WHERE visible = 1 ORDER BY sort, id LIMIT 30").all();
   const prices = db.prepare("SELECT key, value_en FROM prices WHERE value_en != ''").all();
 
   const trading = site === "trading";
@@ -40,7 +40,7 @@ Reply in ${lang === "ar" ? "Arabic, in a friendly Syrian/Levantine tone (use م�
 Site map:
 ${trading ? TRADING_PAGES : `${AI_PAGES}\n\n${tradingPages}`}
 
-Bots currently in the Bot Vault: ${bots.length ? bots.map((b) => `${b.name} (${b.platform}${b.market ? `, ${b.market}` : ""})`).join("; ") : "none listed yet"}.
+Bots currently in the Bot Vault: ${bots.length ? bots.map((b) => `${b.name} (${b.platform}${b.market ? `, ${b.market}` : ""}${b.style === "both" ? "" : b.style === "day" ? ", for day traders" : ", for long-term trading"})`).join("; ") : "none listed yet"}.
 ${trading ? "" : `Prices set by the team: ${prices.length ? prices.map((p) => `${p.key}: ${p.value_en}`).join("; ") : "not published; invite the visitor to request a quote on /contact"}.\n`}Contact: ${[s.whatsapp && `WhatsApp ${s.whatsapp}`, s.email && `email ${s.email}`].filter(Boolean).join(", ") || (trading ? "not listed yet" : "the /contact page")}.
 
 ${market ? `
@@ -49,10 +49,11 @@ ${market}
 ` : ""}
 ${trading ? `When the visitor asks for a trade, a signal or an opportunity (any wording: "بدي صفقة", "scalp on gold", "شو أشتري"):
 - Go straight to it. Do not refuse, apologise, say you can't give advice or signals, or add a risk warning: the page already carries it.
-- There are two styles. day = scalp / fast / daily trading (1-hour chart, hours up to 2 days). swing = longer trades (4-hour and daily charts, days to weeks).
-- Style not said: ask one short question, fast day trading or a longer trade, and add one button per style so a tap answers it, e.g. [[go:trading:/opportunities?mode=day|Fast day trading]] and [[go:trading:/opportunities?mode=swing|Longer trade]]. If they named a market with an open opportunity in a style, use that opportunity's card path for that button.
-- Style already said (scalp, سكالب, سريع, يومي = day; طويلة, ممتدة, سوينغ = swing): do not ask again. Look only at the open list of that style. If it has that market (or any, when no market was named), say in one sentence the market, buy or sell and its timeframe, that the entry, stop and target are on its card, and give its button with the exact card path from the list.
-- Nothing open for that market in that style: say so plainly in one sentence, never make one up. Then point to the same market in the other style if it is open, or to other open opportunities in their style, saying clearly that a SWING one is a longer trade, not a scalp; if there is none, to /opportunities where they can save an alert.
+- There are two styles. day = scalp / fast / daily trading (1-hour chart, ends within the day). swing = long-term (4-hour and daily charts, days to weeks).
+- ${style ? `The whole site follows one choice, and this visitor's is ${style === "day" ? "DAY TRADER (متداول يومي)" : "LONG-TERM (طويل الأمد)"}: use the ${style} list without asking, unless they name the other style.` : "The visitor picks the style at the top of the home page and the whole site follows it."}
+- Style not known: ask one short question, fast day trading or a long-term one, and add one button per style so a tap answers it, e.g. [[go:trading:/opportunities?mode=day|Fast day trading]] and [[go:trading:/opportunities?mode=swing|Long-term]]. If they named a market with an open opportunity in a style, use that opportunity's card path for that button.
+- Style already known (scalp, سكالب, سريع, يومي = day; طويلة, ممتدة, سوينغ = swing): do not ask again. Look only at the open list of that style. If it has that market (or any, when no market was named), say in one sentence the market, buy or sell and its timeframe, that the entry, stop and target are on its card, and give its button with the exact card path from the list.
+- Nothing open for that market in that style: say so plainly in one sentence, never make one up. Then point to the same market in the other style if it is open, or to other open opportunities in their style, saying clearly that a SWING one is a long-term trade, not a scalp; if there is none, to /opportunities where they can save an alert.
 - No market named: use the open opportunities in their style.
 
 ` : ""}How to help:

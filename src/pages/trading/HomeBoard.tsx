@@ -1,23 +1,24 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, Clock3, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
-import { GlideThumb } from "../../components/GlideThumb";
 import { Magnetic } from "../../components/motion";
 import { RollText } from "../../components/RollText";
 import { SearchBar } from "../../components/Search";
 import { Words } from "../../components/ui";
-import { TF_LABEL, type Tf } from "../../content/indicators";
+import { type Tf } from "../../content/indicators";
 import { REGIME, WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { candles as allCandles, changePct, fmtPrice, liveOf, useMarket, type Candle } from "../../lib/market";
 import { favFirst, toggleFavorite, useDesk } from "../../lib/my";
+import { CHART, STYLE_NAME, STYLE_TFS, STYLES, useStyle, type Style } from "../../lib/style";
 import { orbexLink } from "../../lib/track";
 import { hasLevels, LockedLevels, TrialBar } from "./Access";
 import { Select } from "../../components/Select";
 import { AlertForm, AlertSaved, LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
-import { CheckList, MODE_TFS, RegimeChip, RowBadge, SizeButton, savedSize, storeSize, sideOf, type Board, type BoardRow } from "./Board";
+import { CheckList, RegimeChip, RowBadge, SizeButton, savedSize, storeSize, sideOf, type Board, type BoardRow } from "./Board";
+import { StylePicker, StyleSwitch } from "./StylePicker";
 import { SummaryBoard } from "./Summary";
 import { useConfig } from "../../lib/config";
 import { CandleChart } from "./CandleChart";
@@ -26,8 +27,6 @@ import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./Mar
 // The trading site's first screen: a live hero (the chart, the chosen market's price and what the board says about
 // it, and a strip of every market) and under it the opportunity board laid out like the owner's AlgoQuant Academy
 // design. Prices are live (/api/market/stream); signals come from the study (/api/board), never from made-up numbers.
-
-type Mode = "day" | "swing";
 
 type Filter = "ALL" | "BUY" | "SELL" | "SPLIT" | "DATA";
 const filterOf = (r: BoardRow): Filter => (r.signal === "DATA" ? "DATA" : ({ 1: "BUY", "-1": "SELL", 0: "SPLIT" } as const)[sideOf(r)]);
@@ -38,9 +37,9 @@ const FILTERS: { k: Filter; name: L }[] = [
   { k: "SPLIT", name: l("Split", "منقسمة") },
   { k: "DATA", name: l("No data", "بيانات ناقصة") },
 ];
-const MODE_NOTE: Record<Mode | "compare", L> = {
-  day: l("Day trading: the 1-hour chart. Trades last hours to two days, and costs weigh more.", "اليومي: شارت الساعة. الصفقة من كم ساعة ليومين، والتكاليف بتأثر أكتر."),
-  swing: l("Longer trades: the 4-hour and daily charts. Trades last days to weeks; mind gaps and overnight costs.", "الممتد: شارت 4 ساعات واليومي. الصفقة من أيام لأسابيع، وانتبه للفجوات وتكلفة التبييت."),
+const STYLE_NOTE: Record<Style | "compare", L> = {
+  day: l("Day trader: the 1-hour chart. Trades end within the day, and costs weigh more.", "المتداول اليومي: شارت الساعة. الصفقة بتخلص خلال يوم، والتكاليف بتأثر أكتر."),
+  swing: l("Long-term: the 4-hour and daily charts. Trades last days to weeks; mind gaps and overnight costs.", "طويل الأمد: شارت 4 ساعات وشارت اليوم. الصفقة من أيام لأسابيع، وانتبه للفجوات وتكلفة التبييت."),
   compare: l("Both styles side by side, each tested on its own. A different answer isn't a mistake: they look at different time spans.", "النمطين جنب بعض، وكل واحد مختبر لحاله. إذا اختلفوا مو غلط: كل واحد عم يشوف مدة مختلفة."),
 };
 /** A small line of the last 24 hourly closes. */
@@ -56,7 +55,7 @@ function Spark({ v }: { v: number[] }) {
 }
 
 /** One market in one style: why the board says what it says, the chart, and the levels or the reason there are none. */
-function Detail({ r, mode, tf, compact }: { r: BoardRow; mode: Mode; tf: Tf; compact?: boolean }) {
+function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) {
   const { t } = useI18n();
   const g = REGIME[r.regime?.id ?? "unclear"];
   const o = r.opp;
@@ -107,7 +106,7 @@ function Detail({ r, mode, tf, compact }: { r: BoardRow; mode: Mode; tf: Tf; com
       {!compact && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {o && <SizeButton o={o} />}
-          <Link to={`/opportunities?mode=${mode}#board`} className="btn-ghost text-sm">{t(l("Open opportunities and their record", "الفرص المفتوحة وسجلها"))}</Link>
+          <Link to="/opportunities#board" className="btn-ghost text-sm">{t(l("Open opportunities and their record", "الفرص المفتوحة وسجلها"))}</Link>
           <Link to="/regimes" className="inline-flex items-center gap-1 px-2 text-sm font-semibold text-aq-light">{t(l("Understand market states", "افهم حالة السوق"))} <ArrowLeft size={14} className="ltr:rotate-180" /></Link>
         </div>
       )}
@@ -122,9 +121,12 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   const { t } = useI18n();
   const { tickers } = useMarket();
   const livePx = (id: string, fallback: number | null) => tickers[liveOf(id)?.pair ?? ""]?.p ?? fallback;
-  const [mode, setMode] = useState<Mode>("day");
-  const [compare, setCompare] = useState(false);
-  const [tf, setTf] = useState<Tf>("H1");
+  const mode = useStyle();
+  // the two styles side by side only on request, and only until the visitor changes style
+  const [comparing, setComparing] = useState<Style | null>(null);
+  const compare = comparing === mode;
+  const [pickedTf, setTf] = useState<Tf | null>(null);
+  const tf = pickedTf && STYLE_TFS[mode].includes(pickedTf) ? pickedTf : STYLE_TFS[mode].at(-1)!;
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
   const { favorites } = useDesk();
@@ -147,11 +149,6 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
     return favFirst(found, (r) => favs.includes(r.id));
   }, [board, filter, onlyFavs, favs, query]);
 
-  const pickMode = (m: Mode) => {
-    setMode(m);
-    setCompare(false);
-    setTf(MODE_TFS[m].at(-1)!);
-  };
   const setNum = (k: "capital" | "risk") => (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = { ...size, [k]: Number(e.target.value) };
     setSize(next);
@@ -178,7 +175,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
           <Select withIcon value={active} onChange={setActive} className={field} options={(board?.rows ?? []).map((r) => ({ value: r.id, label: `${t(marketName(r.id))} · ${r.id}`, icon: <MarketIcon id={r.id} /> }))} />
         </label>
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Timeframe", "الإطار الزمني"))}
-          <Select value={tf} onChange={setTf} disabled={MODE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={MODE_TFS[mode].map((x) => ({ value: x, label: t(TF_LABEL[x]) }))} />
+          <Select value={tf} onChange={setTf} disabled={STYLE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={STYLE_TFS[mode].map((x) => ({ value: x, label: t(CHART[x]) }))} />
         </label>
         <label className="text-sm">{t(l("Account", "رأس المال"))} <span className="text-xs text-mute">USD</span>
           <span className="relative block"><Wallet size={15} className="pointer-events-none absolute top-1/2 mt-0.5 -translate-y-1/2 text-mute ltr:left-3 rtl:right-3" /><input type="number" inputMode="decimal" min={1} dir="ltr" value={size.capital} onChange={setNum("capital")} className={`${field} ps-9`} /></span>
@@ -193,28 +190,25 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
         </div>
       </div>
       {/* the trading style, right above the markets it changes */}
-      <div role="group" aria-label={t(l("Trading style", "نمط التداول"))} className="relative mt-4 flex w-fit max-w-full flex-wrap rounded-xl border border-ink-line bg-ink-2 p-1 text-sm">
-        <GlideThumb on={compare ? "compare" : mode} />
-        {([["day", Clock3, l("Day trading", "تداول يومي")], ["swing", TrendingUp, l("Longer trades", "صفقات ممتدة")]] as const).map(([m, Icon, name]) => (
-          <button key={m} type="button" aria-pressed={mode === m && !compare} onClick={() => pickMode(m)} className={`relative flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold transition-colors ${mode === m && !compare ? "text-white" : "text-mute hover:text-white"}`}><Icon size={15} /> {t(name)}</button>
-        ))}
-        <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} className={`relative flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 font-semibold transition-colors ${compare ? "text-white" : "text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare", "مقارنة"))}</button>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <StyleSwitch />
+        <button type="button" aria-pressed={compare} onClick={() => setComparing(compare ? null : mode)} className={`flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition-colors ${compare ? "border-aq bg-aq/15 text-white" : "border-ink-line text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare the two", "قارن بين التنين"))}</button>
       </div>
-      <p className="mt-2 flex items-start gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" /> {t(MODE_NOTE[compare ? "compare" : mode])}</p>
+      <p className="mt-2 flex items-start gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" /> {t(STYLE_NOTE[compare ? "compare" : mode])}</p>
 
       {!board ? (
         <div className="mt-4">{failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />}</div>
       ) : compare ? (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          {(["day", "swing"] as Mode[]).map((m) => {
+          {STYLES.map((m) => {
             const r = (m === "day" ? day : swing).data?.rows.find((x) => x.id === active);
             return (
               <article key={m} className="rounded-[14px] border border-ink-line bg-ink-2 p-4">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="font-bold">{t(m === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(marketName(active))}</h3>
+                  <h3 className="font-bold">{t(STYLE_NAME[m])} · {t(marketName(active))}</h3>
                   {r && <RowBadge r={r} />}
                 </div>
-                {r ? <Detail r={r} mode={m} tf={MODE_TFS[m].at(-1)!} compact /> : <Loading />}
+                {r ? <Detail r={r} tf={STYLE_TFS[m].at(-1)!} compact /> : <Loading />}
               </article>
             );
           })}
@@ -269,12 +263,12 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
                     <MarketIcon id={row.id} size={48} />
                     <div className="min-w-0">
                       <h3 className="truncate text-xl font-bold">{t(marketName(row.id))} <bdi dir="ltr" className="text-sm font-normal text-mute">{row.id}</bdi></h3>
-                      <p className="text-xs text-mute">{t(mode === "day" ? l("Day trading", "تداول يومي") : l("Longer trades", "صفقات ممتدة"))} · {t(TF_LABEL[row.opp?.tf ?? tf])}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
+                      <p className="text-xs text-mute">{t(STYLE_NAME[mode])} · {t(CHART[row.opp?.tf ?? tf])}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1"><RowBadge r={row} /><RegimeChip r={row.regime} small /></div>
                 </div>
-                <Detail r={row} mode={mode} tf={tf} />
+                <Detail r={row} tf={tf} />
               </>
             ) : (
               <Loading />
@@ -337,22 +331,21 @@ function StripCell({ id, on, onPick }: { id: string; on: boolean; onPick: () => 
   );
 }
 
-/** What the board says about the chosen market, in both styles, right next to its live price. */
-function Verdict({ day, swing, id }: { day: Board | null; swing: Board | null; id: string }) {
+/** What the board says about the chosen market in the visitor's style, right next to its live price. */
+function Verdict({ board, id }: { board: Board | null; id: string }) {
   const { t } = useI18n();
-  const rows = [[l("Day", "يومي"), day?.rows.find((r) => r.id === id)], [l("Longer", "ممتد"), swing?.rows.find((r) => r.id === id)]] as const;
+  const style = useStyle();
+  const r = board?.rows.find((x) => x.id === id);
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ink-line pt-3">
-      {rows.map(([name, r]) => (
-        <a key={name.en} href="#board" className="rounded-xl bg-ink/60 px-3 py-2 hover:bg-white/5">
-          <span className="mb-1 block text-[11px] text-mute">{t(name)}</span>
-          {r ? (
-            <span className="flex flex-wrap items-center gap-1.5"><RowBadge r={r} /><RegimeChip r={r.regime} small /></span>
-          ) : (
-            <span className="block h-6 w-24 animate-pulse rounded bg-ink-3" />
-          )}
-        </a>
-      ))}
+    <div className="mt-3 border-t border-ink-line pt-3">
+      <a href="#board" className="block rounded-xl bg-ink/60 px-3 py-2 hover:bg-white/5">
+        <span className="mb-1 block text-[11px] text-mute">{t(STYLE_NAME[style])}</span>
+        {r ? (
+          <span className="flex flex-wrap items-center gap-1.5"><RowBadge r={r} /><RegimeChip r={r.regime} small /></span>
+        ) : (
+          <span className="block h-6 w-24 animate-pulse rounded bg-ink-3" />
+        )}
+      </a>
     </div>
   );
 }
@@ -361,6 +354,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
   const { t } = useI18n();
   const { status, tickers, feed, closed: shut } = useMarket();
   const { features } = useConfig();
+  const style = useStyle();
   const m = liveOf(active)!;
   const tk = tickers[m.pair];
   const ch = changePct(tk);
@@ -370,7 +364,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
   // Orbex tells within minutes; the board's own check runs once an hour
   const closed = feed.includes(m.pair) ? shut.includes(m.pair) : day.data?.rows.find((r) => r.id === active)?.dataStatus === "closed";
   return (
-    <section className="relative overflow-hidden pt-7 sm:pt-14">
+    <section className="relative overflow-hidden pt-5 sm:pt-8">
       <div className="grid-bg pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[460px] w-[860px] -translate-x-1/2 rounded-full bg-aq/15 blur-[120px]" />
 
@@ -424,7 +418,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
               {ch !== null && <Change v={ch} />}
               {tk?.h != null && tk.l != null && <span className="num ms-auto text-xs font-normal text-mute">L {fmtPrice(tk.l, m.digits)} · H {fmtPrice(tk.h, m.digits)}</span>}
             </div>
-            <Verdict day={day.data} swing={swing.data} id={active} />
+            <Verdict board={(style === "day" ? day : swing).data} id={active} />
           </div>
           <HeroAlert id={active} last={tk?.p ?? null} />
         </motion.div>
@@ -447,12 +441,18 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
 
 /** The trading home's top: the live hero and the opportunity board, looking at the same market. */
 export function TradingHome() {
+  const { t } = useI18n();
   const day = useApi<Board>("/api/board?mode=day", 120_000);
   const swing = useApi<Board>("/api/board?mode=swing", 120_000);
   const [active, setActive] = useState("XAUUSD");
   const { features } = useConfig();
   return (
     <>
+      {/* the first question: everything below, and every other page, follows the answer */}
+      <div className="wrap py-5 sm:py-7">
+        <p className="mb-2.5 text-lg font-extrabold sm:text-xl">{t(l("What kind of trader are you?", "شو نوع تداولك؟"))} <span className="text-sm font-normal text-mute">{t(l("The whole site follows your choice.", "كل الموقع بيمشي على اختيارك."))}</span></p>
+        <StylePicker />
+      </div>
       <Hero day={day} swing={swing} active={active} setActive={setActive} />
       {features.opportunities && <SummaryBoard className="pt-8 sm:pt-14" />}
       <OpportunityBoard day={day} swing={swing} active={active} setActive={setActive} />

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GlideThumb } from "../../components/GlideThumb";
 import { candlePct, DIMMED, dimStep, enterAt, ENTER_MS, fmtPct, reducedMotion } from "../../lib/chartMotion";
 import { l, useI18n } from "../../lib/i18n";
+import { useStyle } from "../../lib/style";
 import { ClosedTag } from "./LiveBoard";
 import { candles as liveCandles, fmtPrice, useMarket, type Candle, type Market } from "../../lib/market";
 
@@ -57,7 +58,9 @@ function applyLive(bars: Candle[], pair: string, tf: Tf, price: number) {
 export function MarketChart({ market }: { market: Market }) {
   const { t, lang } = useI18n();
   const { tickers, feed, closed } = useMarket();
-  const [tf, setTf] = useState<Tf>("H1");
+  const style = useStyle();
+  const [ownTf, setTf] = useState<Tf | null>(null);
+  const tf = ownTf ?? (style === "day" ? "H1" : "D1");
   const [line, setLine] = useState(false);
   const [avg, setAvg] = useState(true);
   const [full, setFull] = useState(false);

@@ -4,16 +4,18 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { PageHero, SectionHead } from "../../components/ui";
-import { INDICATORS, INSTRUMENTS, TF_LABEL, type Tf } from "../../content/indicators";
+import { INDICATORS, INSTRUMENTS, type Tf } from "../../content/indicators";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { favFirst, useDesk } from "../../lib/my";
 import { play } from "../../lib/sound";
+import { CHART, HOLD, setStyle, STYLE_NAME, styleOf, STYLE_TFS, useStyle, type Style } from "../../lib/style";
 import { orbexLink, track } from "../../lib/track";
 import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, Side, tone, useApi } from "./bits";
 import { Brief, MarketView, type Insights } from "./Insights";
 import { hasLevels, LockedLevels, TrialBar, type WithLevels } from "./Access";
-import { CheckList, MarketBoard, MODE_NAME, MODE_TFS, SizeButton, type Checks, type Mode } from "./Board";
+import { CheckList, MarketBoard, SizeButton, type Checks } from "./Board";
+import { StyleSwitch } from "./StylePicker";
 import { SummaryBoard } from "./Summary";
 
 type Reason = { ind: string; k: number; label: string; trades: number; wins: number; net: number; pf: number | null };
@@ -23,7 +25,8 @@ export type Opportunity = {
   status: "open" | "target" | "stop" | "expired" | "closed"; openedAt: string; expiresAt: string; closedAt: string | null; closePrice: number | null; result: number | null; last: number | null;
   checks?: Checks;
 };
-export type Opportunities = { open: Opportunity[]; past: Opportunity[]; record: { n: number; target: number; stop: number; wins: number; net: number }; updatedAt: string | null };
+type OppRecord = { n: number; target: number; stop: number; wins: number; net: number };
+export type Opportunities = { open: Opportunity[]; past: Opportunity[]; records: Record<Style, OppRecord>; updatedAt: string | null };
 
 const OUTCOME: Record<string, L> = {
   target: l("Reached the target", "وصلت الهدف"),
@@ -86,10 +89,10 @@ export function OpportunityCard({ o, tour, embedded }: { o: Opportunity; tour?: 
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold">{name}</h3>
             <Side side={o.side} />
-            <span className="chip">{t(TF_LABEL[o.tf])}</span>
+            <span className="chip">{t(HOLD[o.tf])}</span>
           </div>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-mute">
-            <Clock size={13} aria-hidden /> {fmtWhen(o.openedAt, lang)}
+            <Clock size={13} aria-hidden /> {fmtWhen(o.openedAt, lang)} · {t(CHART[o.tf])}
           </p>
         </div>
         <Fav kind="opportunity" id={o.id} name={`${name} ${o.side === 1 ? t(l("buy", "شراء")) : t(l("sell", "بيع"))}`} className="-me-2 -mt-2" />
@@ -199,24 +202,40 @@ export default function OpportunitiesPage() {
   const [alert, setAlert] = useState(false);
   const { hash, search } = useLocation();
   const navigate = useNavigate();
-  const q = new URLSearchParams(search).get("mode");
-  const mode: Mode = q === "day" || q === "swing" ? q : "both";
-  const setMode = (m: Mode) => navigate({ search: m === "both" ? "" : `?mode=${m}`, hash: "" }, { replace: true });
+  const mode = useStyle();
+  const clearAddress = () => (search || hash) && navigate({ search: "", hash: "" }, { replace: true });
+  // a link can name the style (?mode=swing) or one trade (#o12): the page switches to that style, or the trade isn't on it
+  const asked = new URLSearchParams(search).get("mode");
+  useEffect(() => {
+    if (asked === "day" || asked === "swing") setStyle(asked);
+  }, [asked]);
   // a notification opens /opportunities#o12: the cards arrive after the page, so scroll once they are there
   // (again when the market view above or below them has loaded and moved everything)
   const ready = Boolean(data);
   const viewReady = Boolean(view.data) || view.failed;
   useEffect(() => {
+    const linked = [...(data?.open ?? []), ...(data?.past ?? [])].find((o) => `#o${o.id}` === hash);
+    if (linked) setStyle(styleOf(linked.tf));
+  }, [ready, hash]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
     if (!hash || !(ready || viewReady)) return;
     const el = document.getElementById(hash.slice(1));
     el?.scrollIntoView({ block: el.tagName === "SECTION" ? "start" : "center" });
-  }, [ready, viewReady, hash]);
-  const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()].filter((g) => data?.open.some((o) => INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === g.en));
+  }, [ready, viewReady, hash, mode]);
+  const mine = data?.open.filter((o) => STYLE_TFS[mode].includes(o.tf)) ?? [];
+  const past = data?.past.filter((o) => STYLE_TFS[mode].includes(o.tf)) ?? [];
+  const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()].filter((g) => mine.some((o) => INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === g.en));
   const { favorites } = useDesk();
-  const matching = data?.open.filter((o) => (group === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === group) && (mode === "both" || MODE_TFS[mode].includes(o.tf))) ?? [];
+  // a group picked in the other style may have nothing here
+  const shownGroup = groups.some((g) => g.en === group) ? group : "all";
+  const matching = mine.filter((o) => shownGroup === "all" || INSTRUMENTS.find((i) => i.id === o.symbol)?.group.en === shownGroup);
   // starred opportunities, and any on a starred market, come first
   const open = favFirst(matching, (o) => favorites.includes(`opportunity:${o.id}`) || favorites.includes(`market:${o.symbol}`));
-  const r = data?.record;
+  // one answer per market: its newest opportunity (highest id). An older one still being followed waits in a closed list
+  const newest = (o: Opportunity) => !mine.some((x) => x.symbol === o.symbol && x.id > o.id);
+  const main = open.filter(newest);
+  const older = open.filter((o) => !newest(o));
+  const r = data?.records[mode];
   return (
     <>
       <PageHero
@@ -240,24 +259,16 @@ export default function OpportunitiesPage() {
       {showOpps && (
       <section className="wrap scroll-mt-20" id="open">
         <TrialBar />
-        <div role="tablist" aria-label={t(l("Trading style", "نمط التداول"))} className="mb-4 inline-flex flex-wrap gap-1 rounded-xl border border-ink-line bg-ink-2 p-1">
-          {(["both", "day", "swing"] as Mode[]).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`min-h-[40px] rounded-lg px-4 text-sm font-bold transition ${mode === m ? "bg-aq text-white" : "text-mute hover:text-white"}`}>
-              {t(MODE_NAME[m])}
-            </button>
-          ))}
-        </div>
+        <StyleSwitch className="mb-4" onPick={clearAddress} />
         <p className="mb-5 text-xs leading-relaxed text-mute">
           {t(mode === "day"
-            ? l("Day trading reads the 1-hour chart: shorter trades, followed for up to 2 days. Costs weigh more on small moves.", "التداول اليومي بيقرا شارت الساعة: صفقات أقصر، منتابعها لحد يومين. التكاليف بتأثر أكتر على الحركات الصغيرة.")
-            : mode === "swing"
-              ? l("Longer trades read the 4-hour and daily charts, followed for up to 7 and 30 days.", "الصفقات الممتدة بتقرا شارت 4 ساعات واليومي، منتابعها لحد 7 و30 يوم.")
-              : l("Both styles are tested separately, each on its own timeframes. Pick one to see only its opportunities.", "كل نمط مختبر لحاله، كل واحد على إطاراته. اختار واحد لتشوف فرصه بس."))}
+            ? l("Read from the 1-hour chart, and followed for a day at most. Costs weigh more on small moves.", "محسوبة من شارت الساعة، ومنتابعها لحد يوم واحد. التكاليف بتأثر أكتر على الحركات الصغيرة.")
+            : l("Read from the 4-hour and daily charts, and followed for up to 7 and 30 days.", "محسوبة من شارت 4 ساعات وشارت اليوم، ومنتابعها لحد 7 و30 يوم."))}
         </p>
         {groups.length > 1 && (
           <div className="mb-5 flex flex-wrap gap-2">
             {[{ en: "all", ar: "الكل" }, ...groups].map((g) => (
-              <button key={g.en} type="button" aria-pressed={group === g.en} onClick={() => setGroup(g.en)} className={`min-h-[44px] rounded-xl border px-4 text-sm font-bold transition ${group === g.en ? "border-aq bg-aq/15" : "border-ink-line text-mute hover:text-white"}`}>
+              <button key={g.en} type="button" aria-pressed={shownGroup === g.en} onClick={() => setGroup(g.en)} className={`min-h-[44px] rounded-xl border px-4 text-sm font-bold transition ${shownGroup === g.en ? "border-aq bg-aq/15" : "border-ink-line text-mute hover:text-white"}`}>
                 {g.en === "all" ? t(l("All", "الكل")) : t(g)}
               </button>
             ))}
@@ -266,7 +277,15 @@ export default function OpportunitiesPage() {
         {!data ? (
           failed ? <Empty title={LOAD_FAILED} /> : <Loading />
         ) : open.length ? (
-          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{open.map((o, i) => <OpportunityCard key={o.id} o={o} tour={i === 0} />)}</div>
+          <>
+            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{main.map((o, i) => <OpportunityCard key={o.id} o={o} tour={i === 0} />)}</div>
+            {older.length > 0 && (
+              <details key={hash} open={older.some((o) => `#o${o.id}` === hash)} className="mt-5 rounded-[14px] border border-ink-line p-4">
+                <summary className="min-h-[36px] cursor-pointer text-sm font-semibold text-[#c4d4ea]">{t(l(`Older ones we still follow (${older.length})`, `فرص أقدم لسا منتابعها (${older.length})`))} <span className="font-normal text-mute">{t(l("A newer one on the same market replaced them.", "طلعت بعدها فرصة أحدث على نفس السوق."))}</span></summary>
+                <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{older.map((o) => <OpportunityCard key={o.id} o={o} />)}</div>
+              </details>
+            )}
+          </>
         ) : (
           <Empty title={l("No opportunity right now", "ما في فرصة هلق")} text={l("We'd rather show nothing than a weak setup. Save an alert and we'll tell you when one appears.", "أحسن ما نعرض شي ضعيف. احفظ تنبيه ومنخبرك لما تطلع فرصة.")}>
             <button type="button" onClick={() => setAlert(true)} className="btn-primary"><Bell size={16} /> {t(l("Tell me", "خبرني"))}</button>
@@ -297,7 +316,7 @@ export default function OpportunitiesPage() {
 
       {showOpps && r && r.n > 0 && (
         <section className="wrap mt-20" data-tour="opp-record">
-          <SectionHead title={l("How the past ones ended", "كيف خلصت الفرص السابقة")} lead={l("Every closed opportunity stays here, the losing ones too. Last 90 days.", "كل فرصة مسكّرة بتضل هون، حتى الخسرانة. آخر 90 يوم.")} />
+          <SectionHead kicker={STYLE_NAME[mode]} title={l("How the past ones ended", "كيف خلصت الفرص السابقة")} lead={l("Every closed opportunity stays here, the losing ones too. Last 90 days.", "كل فرصة مسكّرة بتضل هون، حتى الخسرانة. آخر 90 يوم.")} />
           <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {([
               [l("Closed", "مسكّرة"), String(r.n), ""],
@@ -309,7 +328,7 @@ export default function OpportunitiesPage() {
             ))}
           </dl>
           <ul className="divide-y divide-ink-line rounded-[14px] border border-ink-line bg-ink-2">
-            {data!.past.map((o) => (
+            {past.map((o) => (
               <li key={o.id} id={`o${o.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
                 <MarketIcon id={o.symbol} />
                 <span className="font-semibold">{t(marketName(o.symbol))}</span>

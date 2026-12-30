@@ -6,8 +6,10 @@ import { Select } from "../../components/Select";
 import { PageHero, SectionHead } from "../../components/ui";
 import type { IndicatorId } from "../../content/indicators";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { useStyle, type Style } from "../../lib/style";
 import { fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, Risk, Side, useApi } from "./bits";
 import { Candles, type Bar } from "./CandleChart";
+import { StylePicker } from "./StylePicker";
 
 // Results of the research engine (research/). This page only reads what was approved: the visitor picks the section, the
 // market and the indicator, and gets the one timeframe that won. The settings that lost are never sent here.
@@ -36,10 +38,11 @@ type Signal = {
 type Latest = { status: "ACTIVE" | "NONE"; signal: Signal | null; previous?: Signal | null };
 type Series = { timeframe: string; candles: Bar[] };
 
-const MODES: { id: Mode; name: L; note: L }[] = [
-  { id: "scalp", name: l("Scalping", "سكالبينج"), note: l("5 minutes to 1 hour charts, closed within 4 hours", "شارت من 5 دقايق لساعة، والإغلاق خلال 4 ساعات") },
-  { id: "long", name: l("Long term", "طويل الأمد"), note: l("1 hour to daily charts, held up to 5 trading days", "شارت من ساعة ليوم، وبتضل لحد 5 أيام تداول") },
-];
+/** Our two styles are the engine's two modes: day is "scalp", long-term is "long". */
+const NOTE: Record<Style, L> = {
+  day: l("5 minutes to 1 hour charts, closed within 4 hours", "شارت من 5 دقايق لساعة، والإغلاق خلال 4 ساعات"),
+  swing: l("1 hour to daily charts, held up to 5 trading days", "شارت من ساعة ليوم، وبتضل لحد 5 أيام تداول"),
+};
 const NAMES: Record<string, { name: L; icon: IndicatorId | null }> = {
   RSI: { name: l("RSI", "RSI"), icon: "rsi" },
   MACD: { name: l("MACD", "الماكدي"), icon: "macd" },
@@ -254,7 +257,7 @@ function Chart({ version, signal }: { version: string; signal: Signal | null }) 
 
 export default function ResearchPage() {
   const { t } = useI18n();
-  const [mode, setMode] = useState<Mode>("scalp");
+  const mode: Mode = useStyle() === "day" ? "scalp" : "long";
   const [symbol, setSymbol] = useState("XAUUSD");
   const [indicator, setIndicator] = useState("RSI");
   const syms = useApi<{ symbols: { id: string }[] }>(`/api/v1/symbols?mode=${mode}`);
@@ -280,14 +283,7 @@ export default function ResearchPage() {
         )}
       />
       <section className="wrap">
-        <div role="radiogroup" aria-label={t(l("Section", "القسم"))} className="grid gap-3 sm:grid-cols-2">
-          {MODES.map((x) => (
-            <button key={x.id} type="button" role="radio" aria-checked={mode === x.id} onClick={() => setMode(x.id)} className={`rounded-[14px] border p-4 text-start transition-colors ${mode === x.id ? "border-aq bg-aq/15" : "border-ink-line bg-ink-2 hover:border-aq/50"}`}>
-              <b className="block text-lg">{t(x.name)}</b>
-              <span className="text-sm text-mute">{t(x.note)}</span>
-            </button>
-          ))}
-        </div>
+        <StylePicker note={NOTE} />
         <div data-tour="model-pick" className="mb-6 mt-3 grid gap-3 sm:grid-cols-2">
           <Select aria-label={t(l("Market", "السوق"))} withIcon className={cls} value={symbol} onChange={setSymbol} options={(syms.data?.symbols ?? [{ id: symbol }]).map((x) => ({ value: x.id, label: t(marketName(x.id)), icon: <MarketIcon id={x.id} /> }))} />
           <Select

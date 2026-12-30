@@ -6,12 +6,15 @@ import { Fav } from "../../components/Fav";
 import { SectionHead } from "../../components/ui";
 import { INSTRUMENTS } from "../../content/indicators";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { STYLE_NAME, useStyle, type Style } from "../../lib/style";
 import { favFirst, useDesk } from "../../lib/my";
 import { Observatory } from "./Observatory";
 import { AlertDialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, tone } from "./bits";
 
 type Row = { symbol: string; last: number; d1: number | null; w1: number | null; m1: number | null; rsi: number | null; atrPct: number | null; hi20: number; lo20: number; buys: number; sells: number; leaning: "up" | "down" | "mixed" };
-type Data = { brief: { headline: L; summary: L; markets: Record<string, L>; source: "ai" | "rules"; at: string } | null; markets: Row[]; updatedAt: string | null };
+/** As sent: the votes of the tested indicators, separately for each trading style. */
+type Sent = Omit<Row, "buys" | "sells" | "leaning"> & { styles: Record<Style, Pick<Row, "buys" | "sells" | "leaning">> };
+type Data = { brief: { headline: L; summary: L; markets: Record<string, L>; source: "ai" | "rules"; at: string } | null; markets: Sent[]; updatedAt: string | null };
 
 const LEAN = {
   up: { text: l("Leaning up", "ميل للصعود"), icon: ArrowUpRight, c: "text-emerald-300" },
@@ -95,7 +98,11 @@ export function MarketView({ data, failed }: { data: Data | null; failed: boolea
     el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     el?.animate([{ borderColor: "#089bfb" }, { borderColor: "#1b3456" }], { duration: 1600 });
   };
-  const rows = INSTRUMENTS.map((i) => data?.markets.find((m) => m.symbol === i.id)).filter((x): x is Row => !!x);
+  const style = useStyle();
+  const rows = INSTRUMENTS.flatMap((i): Row[] => {
+    const m = data?.markets.find((x) => x.symbol === i.id);
+    return m ? [{ ...m, ...m.styles[style] }] : [];
+  });
   return (
     <section id="view" className="wrap mt-16 scroll-mt-20 space-y-10">
       {!data ? (
@@ -103,7 +110,7 @@ export function MarketView({ data, failed }: { data: Data | null; failed: boolea
       ) : rows.length > 0 ? (
         <>
           <div>
-            <SectionHead title={l("Market view", "فهم السوق")} lead={l("Every number here comes from real prices and the indicators we tested on them.", "كل رقم هون من أسعار حقيقية ومن المؤشرات اللي اختبرناها عليها.")} />
+            <SectionHead kicker={STYLE_NAME[style]} title={l("Market view", "فهم السوق")} lead={l("Every number here comes from real prices and the indicators we tested on them.", "كل رقم هون من أسعار حقيقية ومن المؤشرات اللي اختبرناها عليها.")} />
             <Observatory rows={rows} updatedAt={data.updatedAt} onPick={pick} />
           </div>
           <div>

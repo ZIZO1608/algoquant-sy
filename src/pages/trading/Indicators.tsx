@@ -22,8 +22,10 @@ import {
   type LabTf,
 } from "../../content/indicators";
 import { l, useI18n, type Lang } from "../../lib/i18n";
+import { setStyle, STYLE_LAB_TFS, styleOf, useStyle } from "../../lib/style";
 import { SignalAlert } from "./bits";
 import { Optimizer } from "./Optimizer";
+import { StyleSwitch } from "./StylePicker";
 
 // Results of the daily indicator study (server/indicators.mjs).
 
@@ -357,9 +359,16 @@ export function IndicatorLab() {
   const { t, lang } = useI18n();
   const [params, setParams] = useSearchParams();
   const symbol = INSTRUMENTS.some((i) => i.id === params.get("s")) ? params.get("s")! : "XAUUSD";
-  const tf = (LAB_TFS as readonly string[]).includes(params.get("tf") || "") ? (params.get("tf") as LabTf) : "H1";
+  const style = useStyle();
+  const tfs = STYLE_LAB_TFS[style];
+  const asked = LAB_TFS.find((x) => x === params.get("tf"));
+  const tf: LabTf = asked && tfs.includes(asked) ? asked : style === "day" ? "H1" : "D1";
+  // a link to one chart (from an alert or a favourite) opens on the style that chart belongs to
+  useEffect(() => {
+    if (asked) setStyle(styleOf(asked));
+  }, [asked]);
   const periods = isFast(tf) ? FAST_PERIODS : PERIODS;
-  const period = (periods as readonly string[]).includes(params.get("p") || "") ? (params.get("p") as Period) : "1M";
+  const period = (periods as readonly string[]).includes(params.get("p") || "") ? (params.get("p") as Period) : style === "day" ? "1M" : "1Y"; // a month of daily bars is a handful of trades
   const set = (k: string, v: string) =>
     setParams(
       (prev) => {
@@ -407,6 +416,19 @@ export function IndicatorLab() {
 
   return (
     <section className="wrap space-y-6">
+      <StyleSwitch
+        onPick={() =>
+          setParams(
+            (prev) => {
+              const n = new URLSearchParams(prev);
+              n.delete("tf");
+              n.delete("p");
+              return n;
+            },
+            { replace: true, preventScrollReset: true },
+          )
+        }
+      />
       {/* 1. the market */}
       <div className="card p-4 sm:p-5" data-tour="ind-market">
         <p className="mb-3 text-sm font-semibold">{t(l("1. Pick a market", "1. اختار السوق"))}</p>
@@ -436,7 +458,7 @@ export function IndicatorLab() {
       <div data-tour="ind-options" className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="text-sm font-semibold">{t(l("2. Your chart timeframe", "2. فريم الشارت تبعك"))}</p>
-          <Seg label={t(l("Timeframe", "الفريم"))} value={tf} onChange={(v) => set("tf", v)} options={LAB_TFS.map((x) => ({ id: x, text: t(TF_LABEL[x]) }))} />
+          <Seg label={t(l("Timeframe", "الفريم"))} value={tf} onChange={(v) => set("tf", v)} options={tfs.map((x) => ({ id: x, text: t(TF_LABEL[x]) }))} />
         </div>
         <div className="space-y-2">
           <p className="text-sm font-semibold">{t(l("3. Test period", "3. فترة الاختبار"))}</p>

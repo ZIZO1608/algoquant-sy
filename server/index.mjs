@@ -249,7 +249,7 @@ function publicConfig() {
   const extras = botExtras();
   const bots = db
     .prepare(
-      "SELECT id, name, platform, desc_en, desc_ar, market, file_url, image_url, profit_pct, win_rate, max_dd, results_period, developer, price, created_at FROM bots WHERE visible = 1 ORDER BY sort, id",
+      "SELECT id, name, platform, desc_en, desc_ar, market, style, file_url, image_url, profit_pct, win_rate, max_dd, results_period, developer, price, created_at FROM bots WHERE visible = 1 ORDER BY sort, id",
     )
     .all()
     // a bot with a price is sold by message: its file link stays with the team
@@ -482,7 +482,7 @@ app.post("/api/chat", async (c) => {
   }
 
   const res = await streamCompletion({
-    messages: [{ role: "system", content: buildSystemPrompt({ site, lang, market: site === "trading" ? marketContext() : "" }) }, ...history],
+    messages: [{ role: "system", content: buildSystemPrompt({ site, lang, market: site === "trading" ? marketContext() : "", style: ["day", "swing"].includes(b.style) ? b.style : "" }) }, ...history],
     maxTokens: 600,
     temperature: 0.5,
     onDone: (full) => insert.run(sessionId, site, "assistant", full, now()),
@@ -850,6 +850,7 @@ const botFields = (b) => ({
   name: clean(b.name, 120),
   platform: b.platform === "MQL4" ? "MQL4" : "MQL5",
   market: clean(b.market, 80),
+  style: ["day", "swing"].includes(b.style) ? b.style : "both",
   desc_en: clean(b.desc_en, 1500),
   desc_ar: clean(b.desc_ar, 1500),
   file_url: clean(b.file_url, 500),
@@ -876,8 +877,8 @@ admin.post("/bots", async (c) => {
   if (botUrlError(f)) return c.json({ error: botUrlError(f) }, 400);
   const r = db
     .prepare(
-      `INSERT INTO bots (name, platform, market, desc_en, desc_ar, file_url, image_url, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, developer, price, created_at)
-       VALUES (@name, @platform, @market, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @profit_pct, @win_rate, @max_dd, @results_period, @results_at, @developer, @price, @created_at)`,
+      `INSERT INTO bots (name, platform, market, style, desc_en, desc_ar, file_url, image_url, visible, sort, profit_pct, win_rate, max_dd, results_period, results_at, developer, price, created_at)
+       VALUES (@name, @platform, @market, @style, @desc_en, @desc_ar, @file_url, @image_url, @visible, @sort, @profit_pct, @win_rate, @max_dd, @results_period, @results_at, @developer, @price, @created_at)`,
     )
     .run({ ...f, results_at: f.profit_pct != null ? now() : null, created_at: now() });
   audit(c, "bot.create", f.name);
@@ -887,16 +888,17 @@ admin.post("/bots", async (c) => {
 });
 admin.put("/bots/:id", async (c) => {
   const id = Number(c.req.param("id"));
-  const f = botFields(await c.req.json().catch(() => ({})));
+  const b = await c.req.json().catch(() => ({}));
+  const f = botFields(b);
   if (!f.name) return c.json({ error: "name is required" }, 400);
   if (botUrlError(f)) return c.json({ error: botUrlError(f) }, 400);
   const old = db.prepare("SELECT * FROM bots WHERE id = ?").get(id);
   if (!old) return c.json({ error: "not found" }, 404);
   const resultsChanged = RESULT_KEYS.some((k) => (old[k] ?? null) !== (f[k] ?? null) && !(k === "results_period" && !old[k] && !f[k]));
   db.prepare(
-    `UPDATE bots SET name=@name, platform=@platform, market=@market, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url,
+    `UPDATE bots SET name=@name, platform=@platform, market=@market, style=@style, desc_en=@desc_en, desc_ar=@desc_ar, file_url=@file_url, image_url=@image_url,
        visible=@visible, sort=@sort, profit_pct=@profit_pct, win_rate=@win_rate, max_dd=@max_dd, results_period=@results_period, results_at=@results_at, developer=@developer, price=@price WHERE id=@id`,
-  ).run({ ...f, results_at: resultsChanged ? now() : old.results_at, id });
+  ).run({ ...f, style: b.style === undefined ? old.style : f.style, results_at: resultsChanged ? now() : old.results_at, id }); // an admin page opened before the style existed doesn't send it
   audit(c, "bot.update", f.name);
   if (f.visible || old.visible) pagesChanged("trading", ["/bots"]);
   // Offer a notification only for news: the bot just went live, or it has new results. Other edits stay quiet.

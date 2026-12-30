@@ -19,6 +19,7 @@ import { LiveBoard } from "./LiveBoard";
 import { MarketChart } from "./MarketChart";
 import { JourneyPath } from "./JourneyPath";
 import { PriceStrip } from "./PriceStrip";
+import { StyleSwitch } from "./StylePicker";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
 import { useAccount } from "../../lib/account";
@@ -26,6 +27,7 @@ import { useConfig, type Bot as BotItem } from "../../lib/config";
 import { useScrollReveal, useSpotlight } from "../../lib/reveal";
 import { AlertDialog, Empty, fmtPx, Loading, marketName, Side, useApi } from "./bits";
 import type { Opportunities as Opps } from "./Opportunities";
+import { setStyle, STYLE_NAME, STYLE_TFS, useStyle } from "../../lib/style";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
 import { orbexLink, track } from "../../lib/track";
@@ -197,7 +199,8 @@ function RightNow() {
   const { data: ins } = useApi<{ brief: { headline: L; summary: L } | null }>("/api/insights");
   const { data: opps } = useApi<Opps>("/api/opportunities");
   const brief = features.insights ? ins?.brief : null;
-  const open = features.opportunities ? (opps?.open.slice(0, 4) ?? []) : [];
+  const style = useStyle();
+  const open = features.opportunities ? (opps?.open.filter((o) => STYLE_TFS[style].includes(o.tf)).filter((o, i, all) => all.findIndex((x) => x.symbol === o.symbol) === i).slice(0, 4) ?? []) : [];
   if (!brief && !open.length) return null;
   return (
     <section className="wrap mt-24" data-tour="right-now">
@@ -212,7 +215,7 @@ function RightNow() {
         )}
         {open.length > 0 && (
           <div className="card flex flex-col p-7">
-            <h3 className="mb-3 text-2xl font-bold">{t(l("New opportunities", "فرص جديدة"))}</h3>
+            <h3 className="mb-3 text-2xl font-bold">{t(l("New opportunities", "فرص جديدة"))} <span className="text-aq-light">· {t(STYLE_NAME[style])}</span></h3>
             <ul className="mb-4">
               {open.map((o) => (
                 <li key={o.id} className="border-b border-ink-line last:border-0">
@@ -419,7 +422,16 @@ function SellBand() {
 
 function Bots() {
   const { t, lang } = useI18n();
-  const { bots } = useConfig();
+  const { bots: all } = useConfig();
+  const style = useStyle();
+  const bots = all.filter((b) => b.style === "both" || b.style === style);
+  // a saved link to one bot (#bot-5) opens on the style that bot is for
+  const { hash } = useLocation();
+  useEffect(() => {
+    const linked = all.find((b) => `#bot-${b.id}` === hash);
+    if (linked && linked.style !== "both") setStyle(linked.style);
+    if (linked) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" }));
+  }, [hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const [filter, setFilter] = useState<"all" | "MQL4" | "MQL5">("all");
   const [market, setMarket] = useState("all");
   // only offer the market groups that some bot actually trades
@@ -435,6 +447,7 @@ function Bots() {
       />
       <section className="wrap">
         <SellBand />
+        <StyleSwitch className="mb-4" />
         <div data-tour="bots-filters" className="mb-6 flex flex-wrap items-center gap-2">
           {(["all", "MQL4", "MQL5"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={chip(filter === f)} aria-pressed={filter === f}>
@@ -466,6 +479,11 @@ function Bots() {
               {t(l("Show all bots", "اعرض كل البوتات"))}
             </button>
           </Reveal>
+        ) : list.length === 0 && all.length > 0 ? (
+          <Reveal className="card flex flex-col items-center py-12 text-center">
+            <Bot size={36} className="mb-4 text-aq-light" />
+            <p className="max-w-md text-mute">{t(style === "day" ? l("No bot for day traders yet. The ones we have are for long-term trading.", "لسا ما في بوت للمتداول اليومي. الموجودين هلق للتداول طويل الأمد.") : l("No bot for long-term trading yet. The ones we have are for day traders.", "لسا ما في بوت لطويل الأمد. الموجودين هلق للمتداول اليومي."))}</p>
+          </Reveal>
         ) : list.length === 0 ? (
           <Reveal className="card flex flex-col items-center py-16 text-center" data-tour="bots-empty">
             <Bot size={40} className="mb-4 text-aq-light" />
@@ -492,6 +510,7 @@ function Bots() {
                       <span className="chip border-emerald-400/40 bg-emerald-500/10 text-emerald-300">{t(l("New", "جديد"))}</span>
                     )}
                     <span className="chip">{b.platform === "MQL4" ? "MT4" : "MT5"}</span>
+                    {b.style !== "both" && <span className="chip">{t(STYLE_NAME[b.style])}</span>}
                     {b.locked && <span className="chip"><Lock size={12} /> {t(l("Orbex only", "على Orbex بس"))}</span>}
                     {b.market && (
                       <span className="chip border-ink-line bg-white/5 text-[#c9d7ea]" dir="ltr">

@@ -2,13 +2,15 @@ import { Bell, ChevronDown, Lock } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
-import { INDICATORS, TF_LABEL, type Tf } from "../../content/indicators";
+import { INDICATORS, type Tf } from "../../content/indicators";
 import { WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { liveOf, useMarket } from "../../lib/market";
+import { CHART, HOLD, STYLE_NAME, useStyle, type Style } from "../../lib/style";
 import { DirectionBadge } from "./Board";
 import { AlertDialog, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, Side, useApi } from "./bits";
 import { OpportunityCard, type Opportunity } from "./Opportunities";
+import { StyleSwitch } from "./StylePicker";
 
 // The first thing a visitor sees: one line per market with buy or sell and the price, and everything else one tap away.
 // Two kinds of line, and they must never look the same: a published opportunity (entry, stop and target, it passed the
@@ -19,8 +21,8 @@ type Lean = {
   tfs: { tf: Tf; buys: number; sells: number }[];
   top: { ind: string; label: string; tf: Tf; side: 1 | -1; t: number; p: number }[];
 };
-type Row = { id: string; last: number | null; dataStatus: "ready" | "stale" | "closed" | "unavailable"; why: string | null; opps: Opportunity[]; lean: Lean };
-type Summary = { updatedAt: string | null; rows: Row[] };
+type Row = { id: string; last: number | null; dataStatus: "ready" | "stale" | "closed" | "unavailable"; why: string | null; /** the newest open opportunity, or none */ opps: Opportunity[]; /** older ones still open in the same style */ more: Opportunity[]; lean: Lean };
+type Summary = Record<Style, Row[]> & { updatedAt: string | null };
 
 const FILTERS: [string, L][] = [["all", l("All", "الكل")], ["1", l("Buy", "شراء")], ["-1", l("Sell", "بيع")]];
 const sidesOf = (r: Row): number[] => (r.opps.length ? r.opps.map((o) => o.side) : [r.lean.side]);
@@ -42,7 +44,7 @@ function LeanDetail({ r }: { r: Row }) {
           <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-rose-400/60"><span className="bg-emerald-400" style={{ width: `${(buys / total) * 100}%` }} /></div>
           <ul className="mt-3 flex flex-wrap gap-2 text-xs text-mute">
             {tfs.filter((x) => x.buys + x.sells > 0).map((x) => (
-              <li key={x.tf} className="rounded-lg border border-ink-line px-2.5 py-1">{t(TF_LABEL[x.tf])}: <span className="text-emerald-300">{x.buys} {t(l("buy", "شراء"))}</span> · <span className="text-rose-300">{x.sells} {t(l("sell", "بيع"))}</span></li>
+              <li key={x.tf} className="rounded-lg border border-ink-line px-2.5 py-1">{t(CHART[x.tf])}: <span className="text-emerald-300">{x.buys} {t(l("buy", "شراء"))}</span> · <span className="text-rose-300">{x.sells} {t(l("sell", "بيع"))}</span></li>
             ))}
           </ul>
         </>
@@ -54,7 +56,7 @@ function LeanDetail({ r }: { r: Row }) {
             {top.map((x) => (
               <li key={`${x.tf}${x.label}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                 <Side side={x.side} />
-                <span className="min-w-0 text-[#c4d4ea]">{t(INDICATORS.find((i) => i.id === x.ind)?.name ?? l(x.ind, x.ind))} <bdi dir="ltr" className="text-xs text-mute">{x.label} · {x.tf}</bdi></span>
+                <span className="min-w-0 text-[#c4d4ea]">{t(INDICATORS.find((i) => i.id === x.ind)?.name ?? l(x.ind, x.ind))} <bdi dir="ltr" className="text-xs text-mute">{x.label}</bdi> <span className="text-xs text-mute">· {t(CHART[x.tf])}</span></span>
                 <span className="ms-auto text-end"><bdi dir="ltr" className="num font-bold">{fmtPx(x.p)}</bdi> <span className="block text-[11px] text-mute">{fmtWhen(new Date(x.t).toISOString(), lang)}</span></span>
               </li>
             ))}
@@ -105,7 +107,7 @@ function MarketRow({ r, open, onToggle, tour }: { r: Row; open: boolean; onToggl
               {o ? (
                 <>
                   <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                    <span className="flex items-center gap-2 max-sm:flex-row-reverse"><DirectionBadge side={o.side} solid /> <span className="text-xs text-mute">{t(TF_LABEL[o.tf])}</span></span>
+                    <span className="flex items-center gap-2 max-sm:flex-row-reverse"><DirectionBadge side={o.side} solid /> <span className="text-xs text-mute">{t(HOLD[o.tf])}</span></span>
                     <span className="text-xs text-mute sm:hidden">
                       {t(l("from", "من"))} {o.entry == null ? <Lock size={12} className="inline" aria-label={t(l("locked", "مقفول"))} /> : <bdi dir="ltr" className="num text-sm font-bold text-white">{fmtPx(o.entry)}</bdi>}
                     </span>
@@ -133,24 +135,32 @@ function MarketRow({ r, open, onToggle, tour }: { r: Row; open: boolean; onToggl
         <div className="animate-fade-in grid items-start gap-3 bg-ink/40 p-3 sm:p-5 lg:grid-cols-2">
           {r.opps.map((o) => <OpportunityCard key={o.id} o={o} embedded />)}
           <LeanDetail r={r} />
+          {r.more.length > 0 && (
+            <p className="text-sm leading-relaxed text-mute lg:col-span-2">
+              {t(l("An older one is still being followed:", "في وحدة أقدم لسا منتابعها:"))}{" "}
+              {r.more.map((o) => <Link key={o.id} to={`/opportunities#o${o.id}`} className="me-3 font-semibold text-aq-light">{o.side === 1 ? t(l("Buy", "شراء")) : t(l("Sell", "بيع"))} · {t(CHART[o.tf])}</Link>)}
+            </p>
+          )}
         </div>
       )}
     </li>
   );
 }
 
-/** Every market with buy or sell and its price. Published opportunities come first. */
+/** Every market with buy or sell and its price, in the visitor's own trading style only. Published opportunities come first. */
 export function SummaryBoard({ className = "" }: { className?: string }) {
   const { t, lang } = useI18n();
   const { data, failed } = useApi<Summary>("/api/summary", 60_000);
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
-  const rows = data?.rows.filter((r) => filter === "all" || sidesOf(r).includes(Number(filter))) ?? [];
+  const style = useStyle();
+  const rows = data?.[style].filter((r) => filter === "all" || sidesOf(r).includes(Number(filter))) ?? [];
   return (
     <section id="summary" className={`wrap scroll-mt-24 ${className}`}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-extrabold sm:text-3xl">{t(l("Buy or sell, right now", "شراء ولا بيع، هلق"))}</h2>
+          <StyleSwitch className="mb-4" />
+          <h2 className="text-2xl font-extrabold sm:text-3xl">{t(l("Buy or sell, right now", "شراء ولا بيع، هلق"))} <span className="text-aq-light">· {t(STYLE_NAME[style])}</span></h2>
           <p className="mt-1 text-sm text-mute">{t(l("Tap a market for its entry, stop, target and indicators.", "اضغط على السوق لتشوف الدخول والوقف والهدف والمؤشرات."))}</p>
         </div>
         <div role="group" aria-label={t(l("Show", "عرض"))} className="flex gap-1.5">

@@ -8,7 +8,7 @@ export type Alert = {
   id: number;
   kind: "price" | "signal" | "opportunity";
   symbol: string;
-  spec: { price?: number; dir?: "above" | "below"; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; label?: string };
+  spec: { price?: number; dir?: "above" | "below"; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; label?: string; /** opportunity: only this trading style */ style?: "day" | "swing" };
   active: boolean;
   firedAt: string | null;
 };
@@ -100,7 +100,7 @@ export async function toggleFavorite(kind: FavKind, ref: string | number) {
   }
   return on;
 }
-export async function addAlert(a: { kind: Alert["kind"]; symbol: string; price?: number; dir?: string; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string }) {
+export async function addAlert(a: { kind: Alert["kind"]; symbol: string; price?: number; dir?: string; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; style?: "day" | "swing" }) {
   set(await call("alerts", "POST", a));
   play("success");
   void linkPush();

@@ -5,7 +5,7 @@
 // sentence or two about the notes; an answer that isn't usable is left out.
 import { db, getSettings } from "./db.mjs";
 import { INSTRUMENTS } from "./indicators.mjs";
-import { factsOf, MODES, opportunitiesView, signalsUpdatedAt } from "./signals.mjs";
+import { factsOf, MODES, opportunitiesView, signalsUpdatedAt, styleVotes } from "./signals.mjs";
 import { openrouterKey } from "./ai.mjs";
 import { notifyAdmin } from "./push.mjs";
 
@@ -51,16 +51,16 @@ const signed = (v) => `${v > 0 ? "+" : ""}${v}%`;
 const signedAr = (v) => `\u2066${signed(v)}\u2069`;
 
 function ruleText(f) {
-  const lean = leaning(f);
+  // only the big trend: the signals next to this text are the ones of the visitor's own trading style
   const hot = f.rsi >= 70 ? "hot" : f.rsi <= 30 ? "cold" : "";
   const en = [
     `${signed(f.d1)} today, ${signed(f.w1)} this week.`,
-    lean === "up" ? "The bigger trend is up and most tested signals point to buying." : lean === "down" ? "The bigger trend is down and most tested signals point to selling." : "Trend and signals disagree, so waiting is reasonable.",
+    f.above50 ? "The bigger trend, on the daily chart, is up." : "The bigger trend, on the daily chart, is down.",
     hot === "hot" ? "It has risen a lot already, so a pullback wouldn't be a surprise." : hot === "cold" ? "It has fallen a lot already, so a bounce wouldn't be a surprise." : "",
   ];
   const ar = [
     `${signedAr(f.d1)} اليوم، و${signedAr(f.w1)} هالأسبوع.`,
-    lean === "up" ? "الاتجاه الكبير صاعد ومعظم الإشارات المدروسة مع الشراء." : lean === "down" ? "الاتجاه الكبير هابط ومعظم الإشارات المدروسة مع البيع." : "الاتجاه والإشارات مو متفقين، فالانتظار منطقي.",
+    f.above50 ? "الاتجاه الكبير، على شارت اليوم، صاعد." : "الاتجاه الكبير، على شارت اليوم، هابط.",
     hot === "hot" ? "طلع كتير، فممكن يصحّح شوي." : hot === "cold" ? "نزل كتير، فممكن يرتد شوي." : "",
   ];
   return { en: en.filter(Boolean).join(" "), ar: ar.filter(Boolean).join(" ") };
@@ -85,8 +85,8 @@ function rulesBrief(list) {
       ar: edge === "up" ? "الكفّة اليوم مع المشترين" : edge === "down" ? "الكفّة اليوم مع البائعين" : quiet ? "أغلب الأسواق اليوم بلا اتجاه واضح" : "الأسواق منقسمة اليوم",
     },
     summary: {
-      en: [`Biggest move: ${EN[top.symbol]}, ${signed(top.d1)}.`, up.length && `Leaning up: ${names(up, EN, ", ")}.`, down.length && `Leaning down: ${names(down, EN, ", ")}.`].filter(Boolean).join(" "),
-      ar: [`أكبر حركة: ${AR[top.symbol]}، ${signedAr(top.d1)}.`, up.length && `مايل للصعود: ${names(up, AR, "، ")}.`, down.length && `مايل للهبوط: ${names(down, AR, "، ")}.`].filter(Boolean).join(" "),
+      en: [`Biggest move: ${EN[top.symbol]}, ${signed(top.d1)}.`, up.length && `Bigger picture up: ${names(up, EN, ", ")}.`, down.length && `Bigger picture down: ${names(down, EN, ", ")}.`].filter(Boolean).join(" "),
+      ar: [`أكبر حركة: ${AR[top.symbol]}، ${signedAr(top.d1)}.`, up.length && `الصورة الكبيرة صاعدة: ${names(up, AR, "، ")}.`, down.length && `الصورة الكبيرة هابطة: ${names(down, AR, "، ")}.`].filter(Boolean).join(" "),
     },
     markets: Object.fromEntries(list.map((f) => [f.symbol, ruleText(f)])),
   };
@@ -181,7 +181,7 @@ export function briefView() {
   const list = INSTRUMENTS.map((i) => factsOf(i.id)).filter(Boolean);
   return {
     brief: show ? { ...JSON.parse(b.body), source: b.source, at: b.created_at } : null,
-    markets: list.map((f) => ({ symbol: f.symbol, last: f.last, d1: f.d1, w1: f.w1, m1: f.m1, rsi: f.rsi, atrPct: f.atrPct, hi20: f.hi20, lo20: f.lo20, buys: f.buys, sells: f.sells, leaning: leaning(f) })),
+    markets: list.map((f) => ({ symbol: f.symbol, last: f.last, d1: f.d1, w1: f.w1, m1: f.m1, rsi: f.rsi, atrPct: f.atrPct, hi20: f.hi20, lo20: f.lo20, buys: f.buys, sells: f.sells, leaning: leaning(f), styles: { day: styleVotes(f.symbol, "day"), swing: styleVotes(f.symbol, "swing") } })),
     updatedAt: signalsUpdatedAt(),
   };
 }

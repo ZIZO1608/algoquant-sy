@@ -6,6 +6,7 @@ import { siteHref, type Site } from "../lib/site";
 import { getConsent, orbexLink, track } from "../lib/track";
 import { useConfig } from "../lib/config";
 import { useQuota } from "../lib/quota";
+import { getStyle } from "../lib/style";
 
 const UnlockDialog = lazy(() => import("../pages/trading/Access").then((m) => ({ default: m.UnlockDialog })));
 
@@ -166,7 +167,7 @@ export function AlgoChat({ site }: { site: Site }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next, site, lang, sessionId: sessionId() }),
+        body: JSON.stringify({ messages: next, site, lang, sessionId: sessionId(), ...(site === "trading" && { style: getStyle() }) }),
       });
       if (quota.fromResponse("algo", res)) track(site, "algo_limit");
       if (!res.body) throw new Error("no body");

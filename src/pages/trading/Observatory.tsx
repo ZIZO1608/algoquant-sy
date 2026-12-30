@@ -6,6 +6,7 @@ import { Fav } from "../../components/Fav";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { favFirst, useDesk } from "../../lib/my";
 import { fmtPx, marketName, pct, tone, useApi } from "./bits";
+import { STYLE_TFS, useStyle } from "../../lib/style";
 import type { Opportunities } from "./Opportunities";
 
 // "Market observatory": the top of the market page. Every number is computed from the same real data as the cards
@@ -70,8 +71,9 @@ export function Observatory({ rows, updatedAt, onPick }: { rows: Row[]; updatedA
   const aligned = rows.filter((m) => m.leaning !== "mixed").length;
   // 0 when every market is split half and half, 100 when every indicator on every market says the same thing
   const pulse = rows.length ? Math.round(rows.reduce((s, m) => s + (strength(m) - 50) * 2, 0) / rows.length) : 0;
-  const open = opps?.open ?? [];
-  const rec = opps?.record;
+  const style = useStyle();
+  const open = opps?.open.filter((o) => STYLE_TFS[style].includes(o.tf)) ?? [];
+  const rec = opps?.records[style];
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();

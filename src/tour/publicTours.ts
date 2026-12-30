@@ -120,6 +120,14 @@ export const publicTours: TourDefinition[] = [
         },
       },
       {
+        target: '[data-tour="trade-style"]',
+        title: { en: "Day trader or long-term?", ar: "يومي ولا طويل الأمد؟" },
+        text: {
+          en: "Choose this first. The opportunities, the indicators and the bots all follow it, and you can change it any time.",
+          ar: "اختار هاد أول شي. الفرص والمؤشرات والبوتات كلها بتمشي عليه، وفيك تغيّره بأي وقت.",
+        },
+      },
+      {
         target: '[data-tour="trade-price-panel"]',
         title: { en: "Prices, live", ar: "الأسعار مباشرة" },
         text: {
@@ -345,8 +353,8 @@ export const publicTours: TourDefinition[] = [
         optional: true, // only once the board has loaded
         title: { en: "Where each market is now", ar: "وين كل سوق هلق" },
         text: {
-          en: "One market can trend on the daily chart and go sideways on the hourly one. Check the timeframe you trade on.",
-          ar: "نفس السوق ممكن يكون باتجاه على اليومي وعم يمشي بالعرض على الساعة. شوف الفريم اللي بتتداول عليه.",
+          en: "You see the charts of your own trading style. The switch above the table shows the other one.",
+          ar: "بتشوف شارتات نمطك بس. والزر فوق الجدول بيبدّل للنمط التاني.",
         },
       },
       {
@@ -378,8 +386,8 @@ export const publicTours: TourDefinition[] = [
         target: '[data-tour="model-pick"]',
         title: { en: "Pick a market and an indicator", ar: "اختار السوق والمؤشر" },
         text: {
-          en: "Above them, choose Scalping or Long term, whichever is closer to how you trade.",
-          ar: "وفوقهم اختار سكالبينج أو طويل الأمد، حسب أسلوبك بالتداول.",
+          en: "Above them you can switch between Day trader and Long-term.",
+          ar: "وفوقهم فيك تبدّل بين متداول يومي وطويل الأمد.",
         },
       },
       {
@@ -422,8 +430,8 @@ export const publicTours: TourDefinition[] = [
         target: '[data-tour="bots-filters"]',
         title: { en: "Match your MetaTrader", ar: "حسب الـ MetaTrader تبعك" },
         text: {
-          en: "Show only bots for MT4 or MT5, whichever you use.",
-          ar: "اعرض بس بوتات MT4 أو MT5، حسب اللي بتستخدمه.",
+          en: "You see the bots of your trading style. Here, keep only MT4 or MT5, whichever you use.",
+          ar: "بتشوف بوتات نمطك. ومن هون اعرض بس MT4 أو MT5، حسب اللي بتستخدمه.",
         },
       },
       {

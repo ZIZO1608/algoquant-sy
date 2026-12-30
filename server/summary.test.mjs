@@ -22,8 +22,8 @@ const row = { symbol: "XAUUSD", tf: "H1", summary: JSON.stringify({ ind: { sma: 
 const used = cols.filter((c) => c.name in row || (c.notnull && c.dflt_value === null));
 db.prepare(`INSERT INTO indicator_study (${used.map((c) => c.name).join(", ")}) VALUES (${used.map(() => "?").join(", ")})`).run(...used.map((c) => row[c.name] ?? ""));
 
-const { addSignalRoutes, createOpportunity, leanSide, summaryView } = await import("./signals.mjs");
-const gold = (v = summaryView()) => v.rows.find((r) => r.id === "XAUUSD");
+const { addSignalRoutes, createOpportunity, leanSide, opportunitiesView, summaryView } = await import("./signals.mjs");
+const gold = (v = summaryView()) => v.day.find((r) => r.id === "XAUUSD");
 
 test("a side needs 60% of the indicators", () => {
   assert.deepEqual([leanSide(6, 4), leanSide(4, 6), leanSide(8, 6), leanSide(6, 6), leanSide(0, 0)], [1, -1, 0, 0, 0]);
@@ -36,19 +36,39 @@ test("the direction counts only settings that made money, strongest first, with 
 });
 
 test("a market without data has no direction", () => {
-  const r = summaryView().rows.find((x) => x.id === "ETHUSD");
+  const r = summaryView().day.find((x) => x.id === "ETHUSD");
   assert.deepEqual([r.dataStatus, r.lean.side, r.lean.buys], ["unavailable", 0, 0]);
 });
 
 test("a draft stays private, a published one is first with its levels, and they are locked after the free days", async () => {
   const o = { symbol: "GBPUSD", tf: "H4", side: 1, entry: 1.27, stop: 1.26, target: 1.29 };
   createOpportunity(o, { status: "draft" });
-  assert.ok(summaryView().rows.every((r) => !r.opps.length));
+  assert.ok([...summaryView().day, ...summaryView().swing].every((r) => !r.opps.length));
   createOpportunity({ ...o, tf: "H1" });
-  assert.equal(summaryView().rows[0].id, "GBPUSD");
-  assert.equal(summaryView().rows[0].opps[0].entry, 1.27);
+  assert.equal(summaryView().day[0].id, "GBPUSD");
+  assert.equal(summaryView().day[0].opps[0].entry, 1.27);
   const app = new Hono();
   addSignalRoutes(app, { tooMany: () => false, accessOf: () => ({ full: false }) });
-  const locked = (await (await app.request("/api/summary")).json()).rows[0].opps[0];
+  const locked = (await (await app.request("/api/summary")).json()).day[0].opps[0];
   assert.deepEqual([locked.side, locked.entry, locked.stop, locked.target, locked.locked], [1, null, null, null, true]);
+});
+
+test("the two styles never mix: each list has only its own signals, and one answer per market", () => {
+  const row = (mode, id) => summaryView()[mode].find((r) => r.id === id);
+  // gold only has hourly signals in this test, so the long-term list has nothing to say about it
+  assert.deepEqual([row("day", "XAUUSD").lean.side, row("swing", "XAUUSD").lean.side, row("swing", "XAUUSD").lean.buys], [1, 0, 0]);
+  assert.equal(row("swing", "GBPUSD").opps.length, 0);
+  createOpportunity({ symbol: "EURUSD", tf: "H1", side: 1, entry: 1.1, stop: 1.09, target: 1.12 });
+  createOpportunity({ symbol: "EURUSD", tf: "H4", side: -1, entry: 1.1, stop: 1.12, target: 1.07 });
+  createOpportunity({ symbol: "EURUSD", tf: "D1", side: 1, entry: 1.1, stop: 1.05, target: 1.2 });
+  assert.deepEqual(row("day", "EURUSD").opps.map((o) => [o.tf, o.side]), [["H1", 1]]);
+  assert.deepEqual([row("swing", "EURUSD").opps.map((o) => o.tf), row("swing", "EURUSD").more.map((o) => o.tf)], [["D1"], ["H4"]]);
+});
+
+test("a day trade is followed for a day, and each style has its own record", () => {
+  const o = db.prepare("SELECT * FROM opportunities WHERE symbol = 'EURUSD' AND tf = 'H1'").get();
+  assert.equal(Math.round((Date.parse(o.expires_at) - Date.parse(o.opened_at)) / 3600_000), 24);
+  db.prepare("UPDATE opportunities SET status = 'stop', result_pct = -1, closed_at = ? WHERE id = ?").run(new Date().toISOString(), o.id);
+  const { records, record, past } = opportunitiesView();
+  assert.deepEqual([records.day.n, records.day.stop, records.swing.n, record.n, past.length], [1, 1, 0, 1, 1]);
 });
