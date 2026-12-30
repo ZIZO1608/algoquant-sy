@@ -63,6 +63,14 @@ const now = () => new Date().toISOString();
 /** How many of the last closed bars still count as "just changed", and how long an opportunity is followed: a day trade ends within a day. */
 const FRESH = { H1: 2, H4: 1, D1: 1 };
 const LIFE = { H1: DAY, H4: 7 * DAY, D1: 30 * DAY };
+/** Open day trades from when they were followed for two days end after one, like the page says. */
+export function capDayTrades() {
+  for (const o of db.prepare("SELECT id, opened_at, expires_at FROM opportunities WHERE tf = 'H1' AND status IN ('open', 'draft')").all()) {
+    const end = new Date(Date.parse(o.opened_at) + LIFE.H1).toISOString();
+    if (end < o.expires_at) db.prepare("UPDATE opportunities SET expires_at = ? WHERE id = ?").run(end, o.id);
+  }
+}
+capDayTrades();
 const NAMES = { sma: "SMA", ema: "EMA", cross: "EMA", macd: "MACD", rsi: "RSI", bb: "Bollinger", stoch: "Stochastic", fib: "Fibonacci" };
 export const settingLabel = (ind, p) => `${NAMES[ind]} ${ind === "fib" ? `${(p[1] * 100).toFixed(1)}%` : p.join("/")}`;
 
@@ -255,18 +263,21 @@ export const resultPct = (o, price) => Math.round(o.side * (price / o.entry - 1)
 
 /**
  * Follows one open opportunity through the bars that started after it opened. When one bar touches both levels
- * there is no telling which came first, so it counts as the stop.
+ * there is no telling which came first, so it counts as the stop. What the price does after its time ran out is not
+ * part of the trade.
  */
 export function outcome(o, b, at = Date.now()) {
   const from = Date.parse(o.opened_at);
+  const end = Date.parse(o.expires_at);
   for (let i = 0; i < b.t.length; i++) {
     if (b.t[i] < from) continue;
+    if (b.t[i] >= end) return { status: "expired", price: b.c[Math.max(0, i - 1)], t: end };
     const hitStop = o.side === 1 ? b.l[i] <= o.stop : b.h[i] >= o.stop;
     const hitTarget = o.side === 1 ? b.h[i] >= o.target : b.l[i] <= o.target;
     if (hitStop) return { status: "stop", price: o.stop, t: b.t[i] + HOUR };
     if (hitTarget) return { status: "target", price: o.target, t: b.t[i] + HOUR };
   }
-  if (at >= Date.parse(o.expires_at)) return { status: "expired", price: b.c.at(-1), t: at };
+  if (at >= end) return { status: "expired", price: b.c.at(-1), t: at };
   return null;
 }
 
@@ -463,7 +474,8 @@ export function boardView(mode) {
       const s = state.get(id);
       const opp = open.find((o) => o.symbol === id && tfs.includes(o.tf)) || null;
       const views = tfs.map((tf) => ({ tf, ...(s?.view?.[tf] || {}) }));
-      const main = views.at(-1);
+      // the state shown next to a trade is the one of the chart that trade was read from
+      const main = views.find((v) => v.tf === opp?.tf) ?? views.at(-1);
       // "unavailable": we couldn't fetch it lately; "closed": fetched fine, but the market isn't trading
       const dataStatus = !s ? "unavailable" : Date.now() - Date.parse(s.at) > STALE_MS ? "stale" : s.open === false ? "closed" : "ready";
       const good = views.reduce((n, v) => n + (v.good || 0), 0);

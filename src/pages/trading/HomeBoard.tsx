@@ -57,7 +57,8 @@ function Spark({ v }: { v: number[] }) {
 /** One market in one style: why the board says what it says, the chart, and the levels or the reason there are none. */
 function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) {
   const { t } = useI18n();
-  const g = REGIME[r.regime?.id ?? "unclear"];
+  const regime = r.tfs.find((x) => x.tf === tf)?.regime ?? null;
+  const g = REGIME[regime?.id ?? "unclear"];
   const o = r.opp;
   const checks = o?.checks ?? r.held[0]?.checks;
   const lv = o && hasLevels(o) ? o : null;
@@ -66,9 +67,9 @@ function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) 
     <>
       <div className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${g.chip}`}>
         <span className="flex items-center gap-2 text-sm font-bold"><TrendingUp size={16} /> {t(g.name)}</span>
-        <span className="text-xs opacity-90">{t(g.short)}{r.regime?.adx != null && <> · <bdi dir="ltr">ADX {Math.round(r.regime.adx)}</bdi></>}</span>
+        <span className="text-xs opacity-90">{t(g.short)}{regime?.adx != null && <> · <bdi dir="ltr">ADX {Math.round(regime.adx)}</bdi></>}</span>
       </div>
-      <div className="mt-3"><CandleChart id={r.id} tf={o?.tf ?? tf} levels={lv} /></div>
+      <div className="mt-3"><CandleChart id={r.id} tf={tf} levels={lv} /></div>
       {o && !lv ? (
         <div className="mt-3"><LockedLevels compact={compact} /></div>
       ) : lv ? (
@@ -125,8 +126,8 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   // the two styles side by side only on request, and only until the visitor changes style
   const [comparing, setComparing] = useState<Style | null>(null);
   const compare = comparing === mode;
-  const [pickedTf, setTf] = useState<Tf | null>(null);
-  const tf = pickedTf && STYLE_TFS[mode].includes(pickedTf) ? pickedTf : STYLE_TFS[mode].at(-1)!;
+  // the chart picked for one market; without a pick, the chart its trade was read from
+  const [picked, setPicked] = useState<{ id: string; tf: Tf } | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
   const { favorites } = useDesk();
@@ -156,6 +157,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   };
   const budget = size.capital > 0 && size.risk > 0 && size.risk <= 100 ? (size.capital * size.risk) / 100 : null;
   const row = board?.rows.find((r) => r.id === active) ?? null;
+  const tf = picked?.id === active && STYLE_TFS[mode].includes(picked.tf) ? picked.tf : row?.opp?.tf ?? STYLE_TFS[mode].at(-1)!;
   const field = "mt-1 w-full rounded-xl border border-ink-line bg-ink px-3 py-2.5 text-base outline-none focus:border-aq";
 
   return (
@@ -175,7 +177,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
           <Select withIcon value={active} onChange={setActive} className={field} options={(board?.rows ?? []).map((r) => ({ value: r.id, label: `${t(marketName(r.id))} · ${r.id}`, icon: <MarketIcon id={r.id} /> }))} />
         </label>
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Timeframe", "الإطار الزمني"))}
-          <Select value={tf} onChange={setTf} disabled={STYLE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={STYLE_TFS[mode].map((x) => ({ value: x, label: t(CHART[x]) }))} />
+          <Select value={tf} onChange={(v) => setPicked({ id: active, tf: v })} disabled={STYLE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={STYLE_TFS[mode].map((x) => ({ value: x, label: t(CHART[x]) }))} />
         </label>
         <label className="text-sm">{t(l("Account", "رأس المال"))} <span className="text-xs text-mute">USD</span>
           <span className="relative block"><Wallet size={15} className="pointer-events-none absolute top-1/2 mt-0.5 -translate-y-1/2 text-mute ltr:left-3 rtl:right-3" /><input type="number" inputMode="decimal" min={1} dir="ltr" value={size.capital} onChange={setNum("capital")} className={`${field} ps-9`} /></span>
@@ -208,7 +210,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
                   <h3 className="font-bold">{t(STYLE_NAME[m])} · {t(marketName(active))}</h3>
                   {r && <RowBadge r={r} />}
                 </div>
-                {r ? <Detail r={r} tf={STYLE_TFS[m].at(-1)!} compact /> : <Loading />}
+                {r ? <Detail r={r} tf={r.opp?.tf ?? STYLE_TFS[m].at(-1)!} compact /> : <Loading />}
               </article>
             );
           })}
@@ -220,7 +222,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-lg font-bold">{t(l("All markets", "كل الأسواق"))}</h3>
-                <p className="text-xs text-mute">{t(l(`${board.rows.length} markets · real prices, updated hourly`, `${board.rows.length} أسواق · أسعار حقيقية، بتتحدّث كل ساعة`))}</p>
+                <p className="text-xs text-mute">{t(l(`${board.rows.length} markets · real prices, updated hourly`, `${board.rows.length} سوق · أسعار حقيقية، بتتحدّث كل ساعة`))}</p>
               </div>
               <button type="button" aria-pressed={onlyFavs} aria-label={t(l("Show favourites only", "المفضلة بس"))} onClick={() => setOnlyFavs(!onlyFavs)} className={`grid h-10 w-10 place-items-center rounded-xl border border-ink-line ${onlyFavs ? "bg-amber-400/15 text-amber-300" : "text-mute hover:text-white"}`}><Star size={16} /></button>
             </div>
@@ -263,10 +265,10 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
                     <MarketIcon id={row.id} size={48} />
                     <div className="min-w-0">
                       <h3 className="truncate text-xl font-bold">{t(marketName(row.id))} <bdi dir="ltr" className="text-sm font-normal text-mute">{row.id}</bdi></h3>
-                      <p className="text-xs text-mute">{t(STYLE_NAME[mode])} · {t(CHART[row.opp?.tf ?? tf])}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
+                      <p className="text-xs text-mute">{t(STYLE_NAME[mode])} · {t(CHART[tf])}{row.opp && row.opp.tf !== tf && <> · {t(l(`the trade is from the ${CHART[row.opp.tf].en}`, `الصفقة من ${CHART[row.opp.tf].ar}`))}</>}{livePx(row.id, row.last) != null && <> · <bdi dir="ltr" className="num">{fmtPx(livePx(row.id, row.last)!)}</bdi></>}</p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1"><RowBadge r={row} /><RegimeChip r={row.regime} small /></div>
+                  <div className="flex shrink-0 flex-col items-end gap-1"><RowBadge r={row} /><RegimeChip r={row.tfs.find((x) => x.tf === tf)?.regime} small /></div>
                 </div>
                 <Detail r={row} tf={tf} />
               </>
@@ -318,8 +320,10 @@ function StripCell({ id, on, onPick }: { id: string; on: boolean; onPick: () => 
     <button type="button" onClick={onPick} aria-pressed={on} className={`relative min-w-[150px] flex-1 px-4 py-3 text-start transition-colors ${on ? "bg-aq/15" : "hover:bg-white/5"}`}>
       <span className="flex items-center justify-between gap-2">
         <MarketIcon id={id} size={24} />
-        <bdi dir="ltr" className="me-auto text-xs font-bold">{m.label}</bdi>
-        <span className="truncate text-[11px] text-mute">{t(marketName(id))}</span>
+        <span className="me-auto min-w-0 leading-tight">
+          <bdi dir="ltr" className="block text-xs font-bold">{m.label}</bdi>
+          <span className="block whitespace-nowrap text-[11px] text-mute">{t(marketName(id))}</span>
+        </span>
       </span>
       <span className="mt-1 flex items-baseline justify-between gap-2" dir="ltr">
         <span className="num text-base font-bold">{tk ? fmtPrice(tk.p, m.digits) : "–"}</span>

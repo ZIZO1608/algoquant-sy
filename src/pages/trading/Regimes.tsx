@@ -41,7 +41,7 @@ function NowTable() {
                   return (
                     <td key={tf} className="px-3 py-3">
                       <RegimeChip r={g} small />
-                      {g?.adx != null && <span className="mt-1 block text-[11px] text-mute">ADX <bdi dir="ltr" className="num">{g.adx}</bdi> · {t(l(`for ${g.bars} bars`, `من ${g.bars} شمعة`))}</span>}
+                      {g?.adx != null && <span className="mt-1 block text-[11px] text-mute">ADX <bdi dir="ltr" className="num">{g.adx}</bdi> · {t(l(g.bars === 1 ? "since the last bar" : `for ${g.bars} bars`, g.bars === 1 ? "من آخر شمعة" : g.bars === 2 ? "من شمعتين" : `من ${g.bars} ${g.bars <= 10 ? "شمعات" : "شمعة"}`))}</span>}
                     </td>
                   );
                 })}

@@ -17,12 +17,15 @@ db.exec("CREATE TABLE IF NOT EXISTS signal_state (symbol TEXT PRIMARY KEY, state
 db.prepare("INSERT INTO signal_state (symbol, state, updated_at) VALUES (?, ?, ?)").run(
   "XAUUSD", JSON.stringify({ at, last: 3600, open: true, tf: { H1: { sma: [[1, 1000, 3590], [1, 2000, 3580], [-1, 3000, 3610], [-1, 4000, 3620]] } }, view: { H1: { studied: true, good: 3, buys: 2, sells: 1, held: [] } } }), at,
 );
+// bitcoin: the 4-hour chart rises, the daily one falls
+const stateView = (id) => ({ studied: true, good: 1, buys: 1, sells: 0, held: [], regime: { id } });
+db.prepare("INSERT INTO signal_state (symbol, state, updated_at) VALUES (?, ?, ?)").run("BTCUSD", JSON.stringify({ at, last: 1, open: true, tf: {}, view: { H4: stateView("up"), D1: stateView("down") } }), at);
 const cols = db.prepare("PRAGMA table_info(indicator_study)").all();
 const row = { symbol: "XAUUSD", tf: "H1", summary: JSON.stringify({ ind: { sma: [w(4), w(9), w(6), { w: { ...good, "3M": [5, 1, -2] } }] } }), trades: "{}", updated_at: at };
 const used = cols.filter((c) => c.name in row || (c.notnull && c.dflt_value === null));
 db.prepare(`INSERT INTO indicator_study (${used.map((c) => c.name).join(", ")}) VALUES (${used.map(() => "?").join(", ")})`).run(...used.map((c) => row[c.name] ?? ""));
 
-const { addSignalRoutes, createOpportunity, leanSide, opportunitiesView, summaryView } = await import("./signals.mjs");
+const { addSignalRoutes, boardView, capDayTrades, createOpportunity, leanSide, opportunitiesView, outcome, summaryView } = await import("./signals.mjs");
 const gold = (v = summaryView()) => v.day.find((r) => r.id === "XAUUSD");
 
 test("a side needs 60% of the indicators", () => {
@@ -71,4 +74,24 @@ test("a day trade is followed for a day, and each style has its own record", () 
   db.prepare("UPDATE opportunities SET status = 'stop', result_pct = -1, closed_at = ? WHERE id = ?").run(new Date().toISOString(), o.id);
   const { records, record, past } = opportunitiesView();
   assert.deepEqual([records.day.n, records.day.stop, records.swing.n, record.n, past.length], [1, 1, 0, 1, 1]);
+});
+
+test("a day trade opened under the old two days ends after one, whatever the price did later", () => {
+  createOpportunity({ symbol: "US30", tf: "H1", side: -1, entry: 100, stop: 110, target: 80 });
+  const get = () => db.prepare("SELECT * FROM opportunities WHERE symbol = 'US30'").get();
+  const H = 3600_000, opened = Date.now() - 41 * H;
+  db.prepare("UPDATE opportunities SET opened_at = ?, expires_at = ? WHERE id = ?").run(new Date(opened).toISOString(), new Date(opened + 48 * H).toISOString(), get().id);
+  capDayTrades();
+  assert.equal(Date.parse(get().expires_at) - opened, 24 * H);
+  // the stop is only touched in hour 30
+  const t = Array.from({ length: 41 }, (_, i) => opened + i * H);
+  const r = outcome(get(), { t, h: t.map((_, i) => (i === 30 ? 120 : 101)), l: t.map(() => 95), c: t.map((_, i) => 100 - i / 10) });
+  assert.deepEqual([r.status, r.price, r.t], ["expired", 97.7, opened + 24 * H]);
+});
+
+test("the state next to a trade comes from that trade's own chart", () => {
+  const row = () => boardView("swing").rows.find((r) => r.id === "BTCUSD");
+  assert.equal(row().regime.id, "down");
+  createOpportunity({ symbol: "BTCUSD", tf: "H4", side: 1, entry: 1, stop: 0.9, target: 1.2 });
+  assert.equal(row().regime.id, "up");
 });

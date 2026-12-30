@@ -10,6 +10,8 @@ export function CountUp({ text }: { text: string }) {
 
   useEffect(() => {
     const node = ref.current?.firstChild;
+    // a change of language: the clean-up below has just put the old text back
+    if (node) node.nodeValue = text;
     const found = text.match(/\d[\d,]*(?:\.\d+)?/);
     if (!node || !found || done.current || reducedMotion() || typeof IntersectionObserver === "undefined") return;
     const [num] = found;

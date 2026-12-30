@@ -37,6 +37,7 @@ function LeanDetail({ r }: { r: Row }) {
     <div className="card p-5">
       {total > 0 && (
         <>
+          <p className="mb-2 text-sm font-semibold">{t(l("All tested indicators, right now", "كل المؤشرات المختبرة، هلق"))}</p>
           <div className="flex items-center justify-between text-sm font-bold">
             <span className="text-emerald-300">{t(l(`${buys} say buy`, `${buys} مع الشراء`))}</span>
             <span className="text-rose-300">{t(l(`${sells} say sell`, `${sells} مع البيع`))}</span>

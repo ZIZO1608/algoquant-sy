@@ -7,6 +7,7 @@ import { PageHero, SectionHead } from "../../components/ui";
 import { INDICATORS, INSTRUMENTS, type Tf } from "../../content/indicators";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
+import { liveOf, useMarket } from "../../lib/market";
 import { favFirst, useDesk } from "../../lib/my";
 import { play } from "../../lib/sound";
 import { CHART, HOLD, setStyle, STYLE_NAME, styleOf, STYLE_TFS, useStyle, type Style } from "../../lib/style";
@@ -74,7 +75,10 @@ function Levels({ o }: { o: WithLevels }) {
 }
 
 /** `embedded`: inside another list, so it doesn't claim the #o12 address of the real card. */
-export function OpportunityCard({ o, tour, embedded }: { o: Opportunity; tour?: boolean; embedded?: boolean }) {
+export function OpportunityCard({ o: sent, tour, embedded }: { o: Opportunity; tour?: boolean; embedded?: boolean }) {
+  // the live price, like everywhere else on the page; the hourly one until it arrives
+  const { tickers } = useMarket();
+  const o = { ...sent, last: tickers[liveOf(sent.symbol)?.pair ?? ""]?.p ?? sent.last };
   const { t, lang } = useI18n();
   const { features } = useConfig();
   const [why, setWhy] = useState(false);
@@ -109,7 +113,7 @@ export function OpportunityCard({ o, tour, embedded }: { o: Opportunity; tour?: 
       {o.reasons.length > 0 && (
         <div className="mt-4 border-t border-ink-line pt-2">
           <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className="flex min-h-[44px] w-full items-center justify-between gap-2 text-start text-sm font-semibold">
-            <span>{t(l(`${o.agree} of ${o.total} tested indicators agree`, `${o.agree} من ${o.total} مؤشرات مختبرة متفقين`))}</span>
+            <span>{t(l(`${o.agree} of ${o.total} tested indicators agreed when it opened`, `${o.agree} من ${o.total} مؤشر مختبر كانوا متفقين لما انفتحت`))}</span>
             <ChevronDown size={16} className={`shrink-0 text-mute transition-transform ${why ? "rotate-180" : ""}`} />
           </button>
           {why && (
