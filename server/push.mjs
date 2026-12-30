@@ -1,5 +1,6 @@
 // Web Push: VAPID keys, subscriptions, admin alerts and visitor broadcasts.
 import { generateVAPIDKeys, sendNotification } from "web-push";
+import { alertInArabic } from "./alerts-ar.mjs";
 import { db, getSettings, setSetting } from "./db.mjs";
 
 const now = () => new Date().toISOString();
@@ -106,6 +107,12 @@ export async function sendToRows(rows, payloadFor) {
   return { sent, failed };
 }
 
+/** What one admin device gets: in Arabic when its admin is in Arabic. */
+export const adminAlert = (row, alert, link) => {
+  const { title, body } = row.lang === "ar" ? alertInArabic(alert) : alert;
+  return { title, body, url: link, tag: `aq-${alert.type}` };
+};
+
 /**
  * Adds an item to the admin inbox and pushes it to the admins' devices (unless that alert type is switched off).
  * `site`: "trading" or "ai" also tells that site's own admin; without it only the owner hears.
@@ -117,5 +124,5 @@ export function notifyAdmin({ type, title, body = "", link = "/admin", site = ""
   if (getSettings()[`notify_${type}`] === "0") return;
   const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin' AND scope IN ('', ?)").all(site);
   if (!rows.length) return;
-  sendToRows(rows, () => ({ title, body, url: link, tag: `aq-${type}` })).catch((e) => console.error("[push] admin alert", e));
+  sendToRows(rows, (r) => adminAlert(r, { type, title, body }, link)).catch((e) => console.error("[push] admin alert", e));
 }

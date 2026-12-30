@@ -1,7 +1,7 @@
 {
   "image": "opp-form.png",
   "width": 520,
-  "height": 587,
+  "height": 589,
   "url": "http://ai.localhost:3199/admin?tab=opportunities",
   "display_url": "ai.algoquant-sy.com/admin?tab=opportunities",
   "clipped": true,
@@ -23,20 +23,20 @@
       25,
       258,
       470,
-      94
+      95
     ],
     "notify": [
-      451,
-      478,
+      25,
+      480,
       44,
       24
     ],
     "save": [
       25,
-      518,
+      520,
       470,
       44
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:41"
 }

@@ -1,36 +1,36 @@
 {
   "image": "overview-latest.png",
   "width": 972,
-  "height": 545,
-  "url": "http://ai.localhost:3199/admin",
-  "display_url": "ai.algoquant-sy.com/admin",
+  "height": 575.765625,
+  "url": "http://ai.localhost:3199/admin?tab=overview",
+  "display_url": "ai.algoquant-sy.com/admin?tab=overview",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "stale": [
-      11,
-      60.0,
+      497,
+      58.9,
       464,
       37
     ],
     "all": [
-      390,
-      27.0,
-      65,
+      517,
+      26.4,
+      64.7,
       16
     ],
     "row": [
-      11,
-      97.0,
+      497,
+      95.9,
       464,
       60
     ],
     "pages": [
-      496,
+      10,
       10.0,
       466,
-      525
+      555.8
     ]
   },
-  "captured": "2026-12-28 21:31"
+  "captured": "2026-12-30 13:40"
 }

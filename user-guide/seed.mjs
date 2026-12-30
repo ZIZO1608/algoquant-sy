@@ -3,6 +3,7 @@
 //   1. DATA_DIR=<empty folder> PORT=3199 ADMIN_PASSWORD=… SESSION_SECRET=… MARKET_ALERTS=off INDICATOR_STUDY=off node server/index.mjs
 //   2. DATA_DIR=<the same folder> node user-guide/seed.mjs
 //   3. GUIDE_PASS=… python capture.py user-guide/shots.json --out user-guide/shots
+//      Arabic pictures: node user-guide/shots-ar.mjs shots.ar.json, then the same command with that file
 import Database from "better-sqlite3";
 import { join } from "node:path";
 
@@ -88,10 +89,10 @@ db.transaction(() => {
   mail("omar.saleh@example.com", "Omar Al-Saleh", "About your Core CRM request", "en", 2 * DAY);
   const note = (type, title, body, link, read, t) => insert("notifications", { type, title, body, link, read, created_at: ago(t) });
   note("lead", "New lead: Nour Kassab", "Trading site · @nour.kassab", "/admin?tab=leads&lead=9", 1, 2 * DAY);
-  note("chat", "New Algo chat on the Trading site", "شو الفرق بين وضع التدريب والحساب الحقيقي؟", "/admin?tab=chats&chat=s-demo-2", 1, 6 * HOUR);
+  note("chat", "New Algo chat · Trading", "شو الفرق بين وضع التدريب والحساب الحقيقي؟", "/admin?tab=chats&chat=s-demo-2", 1, 6 * HOUR);
   note("lead", "New lead: Fadi Saab", "Auto Replies · fadi.saab@example.com", "/admin?tab=leads&lead=11", 0, 5 * HOUR);
   note("lead", "New lead: Rami Haddad", "Dine Agent · rami.haddad@example.com", "/admin?tab=leads&lead=12", 0, 3 * HOUR);
-  note("chat", "New Algo chat on the AI site", "Hi, can your AI agent take restaurant reservations on WhatsApp?", "/admin?tab=chats&chat=s-demo-1", 0, HOUR);
+  note("chat", "New Algo chat · AI", "Hi, can your AI agent take restaurant reservations on WhatsApp?", "/admin?tab=chats&chat=s-demo-1", 0, HOUR);
   for (let i = 0; i < 64; i++) insert("push_subs", { endpoint: `https://example.invalid/${i}`, p256dh: "demo", auth: "demo", audience: "visitor", site: i < 38 ? "trading" : "ai", lang: i % 3 ? "ar" : "en", device: "Android · Chrome", topics: "all", created_at: ago(rnd() * 50 * DAY) });
   const sent = (title_en, title_ar, site, n, clicks, kind, topic, t) => insert("broadcasts", { title_en, title_ar, body_en: title_en, body_ar: title_ar, site, sent: n, clicks, kind, topic, created_at: ago(t) });
   sent("Bitcoin moved 3%", "البيتكوين تحرّك 3%", "trading", 31, 9, "market", "market", 33 * DAY);

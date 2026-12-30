@@ -1,42 +1,42 @@
 {
   "image": "notif-top.png",
   "width": 972,
-  "height": 476,
+  "height": 497.234375,
   "url": "http://ai.localhost:3199/admin?tab=notifications",
   "display_url": "ai.algoquant-sy.com/admin?tab=notifications",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "device": [
-      31,
-      80,
+      451,
+      78.9,
       490,
-      92
+      108.0
     ],
     "toggles": [
-      31,
-      192,
+      451,
+      206.9,
       490,
-      253
+      259.4
     ],
     "inbox": [
-      562,
+      10,
       10,
       400,
-      456
+      477.2
     ],
     "readall": [
-      785.1,
+      75,
       25,
-      106.6,
+      118.2,
       24
     ],
     "clear": [
-      895.6,
+      31,
       25,
-      45.4,
+      40,
       24
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:41"
 }

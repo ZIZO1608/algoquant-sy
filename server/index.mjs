@@ -10,7 +10,7 @@ import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db, getSettings, setSetting } from "./db.mjs";
-import { notifyAdmin, parseSubscription, removeSubscription, saveSubscription, sendToRows, vapidKeys } from "./push.mjs";
+import { adminAlert, notifyAdmin, parseSubscription, removeSubscription, saveSubscription, sendToRows, vapidKeys } from "./push.mjs";
 import {
   checkMarkets, cleanTopics, deliver, draftBotResults, draftNewBot, draftNewService, draftPrices, lastSentAt, marketStatus,
   siteOfTopic, startMarketWatch, subscribersFor, topicCounts,
@@ -1130,16 +1130,19 @@ admin.get("/push/status", (c) => {
     },
   });
 });
+const adminLang = (v) => (v === "ar" ? "ar" : "en");
 admin.post("/push/check", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const row = db.prepare("SELECT id FROM push_subs WHERE endpoint = ? AND audience = 'admin' AND scope = ?").get(clean(b.endpoint, 1000), scopeOf(c));
+  // the device follows the language its admin is used in
+  if (row && b.lang) db.prepare("UPDATE push_subs SET lang = ? WHERE id = ?").run(adminLang(b.lang), row.id);
   return c.json({ registered: Boolean(row), id: row?.id ?? null });
 });
 admin.post("/push/subscribe", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const sub = parseSubscription(b.subscription);
   if (!sub) return c.json({ error: "invalid subscription" }, 400);
-  saveSubscription(sub, "admin", { site: siteOf(c), device: clean(b.device, 40) });
+  saveSubscription(sub, "admin", { site: siteOf(c), lang: adminLang(b.lang), device: clean(b.device, 40) });
   db.prepare("UPDATE push_subs SET scope = ? WHERE endpoint = ? AND audience = 'admin'").run(scopeOf(c), sub.endpoint);
   audit(c, "push.device_added", clean(b.device, 40));
   return c.json({ ok: true });
@@ -1154,7 +1157,7 @@ admin.post("/push/unsubscribe", async (c) => {
 admin.post("/push/test", async (c) => {
   const rows = db.prepare("SELECT * FROM push_subs WHERE audience = 'admin' AND ? IN ('', scope)").all(scopeOf(c));
   if (!rows.length) return c.json({ error: "No devices are set up for alerts yet." }, 400);
-  const r = await sendToRows(rows, () => ({ title: "AlgoQuant Admin", body: "Test alert: notifications are working ✅", url: "/admin?tab=notifications", tag: "aq-test" }));
+  const r = await sendToRows(rows, (row) => adminAlert(row, { type: "test", title: "AlgoQuant Admin", body: "Test alert: notifications are working ✅" }, "/admin?tab=notifications"));
   return c.json(r);
 });
 

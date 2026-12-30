@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { ago, api, fmt, send, type Json } from "./lib";
-import { tr, trServer, trx } from "./tr";
+import { isAr, tr, trServer, trx } from "./tr";
 
 // The research engine (research/): its studies, why a timeframe was refused, approvals, and the owner's decisions.
 
@@ -201,7 +201,7 @@ function Trials({ list, goal, open, stop }: { list: Json[]; goal: number | null;
               <p className="min-w-0 flex-1 font-bold max-sm:basis-full">{t.symbol} · {t.indicator} · {t.timeframe} <span className="font-semibold text-mute">· {MODE[t.mode]}</span></p>
               <span className="text-xs text-mute">{t.ended_at ? tr("{0} to {1}", fmt(t.started_at), fmt(t.ended_at)) : tr("Since {0}", fmt(t.started_at))}</span>
               <button className="btn-ghost px-3 text-xs" onClick={() => open(t.id)}>{tr("Signals")}</button>
-              {!t.ended_at && <button className="btn-ghost px-3 text-xs" onClick={() => stop(t)}>{tr("Stop")}</button>}
+              {!t.ended_at && <button className="btn-ghost px-3 text-xs" onClick={() => stop(t)}>{isAr ? "إيقاف" : "Stop"}</button>}
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               {([

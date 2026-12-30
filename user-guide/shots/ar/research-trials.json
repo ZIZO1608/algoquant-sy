@@ -1,48 +1,48 @@
 {
   "image": "research-trials.png",
   "width": 968,
-  "height": 235,
+  "height": 239.078125,
   "url": "http://ai.localhost:3199/admin?tab=research",
   "display_url": "ai.algoquant-sy.com/admin?tab=research",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "done": [
-      29,
-      174,
+      720.5,
+      178.1,
       218.5,
       36
     ],
     "total": [
-      259.5,
-      174,
+      490,
+      178.1,
       218.5,
       36
     ],
     "avg": [
-      490,
-      174,
+      259.5,
+      178.1,
       218.5,
       36
     ],
     "study": [
-      720.5,
-      174,
+      29,
+      178.1,
       218.5,
       36
     ],
     "signals": [
-      809.9,
-      118,
-      65.7,
+      92.1,
+      122.1,
+      63.1,
       44
     ],
     "stop": [
-      887.6,
-      118,
-      51.4,
+      29,
+      122.1,
+      51.1,
       44
     ]
   },
-  "captured": "2026-12-29 10:57"
+  "captured": "2026-12-30 13:41"
 }

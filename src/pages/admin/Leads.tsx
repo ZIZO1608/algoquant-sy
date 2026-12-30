@@ -98,8 +98,8 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
           <dl className="grid gap-x-4 gap-y-2 rounded-xl border border-ink-line bg-ink/60 p-3 text-sm sm:grid-cols-[minmax(0,12rem)_1fr]">
             {details.map((d, i) => (
               <div key={i} className="contents">
-                <dt className="text-mute">{d.q}</dt>
-                <dd className="whitespace-pre-wrap text-[#c9d7ea]">{d.a}</dd>
+                <dt className="text-left text-mute" dir="auto">{d.q}</dt>
+                <dd className="whitespace-pre-wrap text-left text-[#c9d7ea]" dir="auto">{d.a}</dd>
               </div>
             ))}
           </dl>
@@ -108,12 +108,12 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
 
       {lead.message && (
         <Field label={tr("Message")}>
-          <p className="whitespace-pre-wrap rounded-xl border border-ink-line bg-ink/60 p-3 text-sm text-[#c9d7ea]">{lead.message}</p>
+          <p className="whitespace-pre-wrap rounded-xl border border-ink-line bg-ink/60 p-3 text-left text-sm text-[#c9d7ea]" dir="auto">{lead.message}</p>
         </Field>
       )}
 
       <Field label={tr("Private notes")} hint={tr("Only visible here. Call outcomes, budget, next step…")}>
-        <textarea className="input" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("Add a note")} />
+        <textarea className="input text-left" dir="auto" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("Add a note")} />
       </Field>
       <div className="flex flex-wrap items-center gap-2">
         <button className="btn-primary px-4 py-2.5" disabled={busy || notes === (lead.notes || "")} onClick={saveNotes}>{tr("Save notes")}</button>

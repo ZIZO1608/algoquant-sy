@@ -1,7 +1,7 @@
 {
   "image": "settings-admins-form.png",
   "width": 294,
-  "height": 545.5,
+  "height": 557.28125,
   "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
@@ -9,34 +9,34 @@
   "boxes": {
     "name": [
       21,
-      130,
+      141.8,
       252,
       46
     ],
     "user": [
       21,
-      235.5,
+      247.3,
       252,
       46
     ],
     "pass": [
       21,
-      341,
+      352.8,
       252,
       46
     ],
     "make": [
       21,
-      424.5,
+      436.3,
       252,
       44
     ],
     "save": [
-      152,
-      480.5,
+      21,
+      492.3,
       121,
       44
     ]
   },
-  "captured": "2026-12-28 21:33"
+  "captured": "2026-12-30 13:41"
 }

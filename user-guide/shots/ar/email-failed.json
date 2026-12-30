@@ -1,7 +1,7 @@
 {
   "image": "email-failed.png",
   "width": 846,
-  "height": 438,
+  "height": 459.171875,
   "url": "http://ai.localhost:3199/admin?tab=email&lead=8",
   "display_url": "ai.algoquant-sy.com/admin?tab=email&lead=8",
   "clipped": true,
@@ -9,16 +9,16 @@
   "boxes": {
     "error": [
       60,
-      140,
+      155.6,
       726,
-      42
+      47.6
     ],
     "addr": [
-      60,
-      86,
-      660.9,
-      20
+      116.4,
+      90.8,
+      669.6,
+      25.2
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:40"
 }

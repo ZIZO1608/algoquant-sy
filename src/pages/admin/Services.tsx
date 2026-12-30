@@ -75,7 +75,7 @@ export function Services() {
                     <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                       <p className="font-semibold sm:truncate">
                         {s.title_en || s.title_ar}
-                        {s.title_ar && s.title_en && <span className="text-sm font-normal text-mute max-sm:block max-sm:text-left sm:ml-2" dir="rtl">{s.title_ar}</span>}
+                        {s.title_ar && s.title_en && <span className="text-sm font-normal text-mute max-sm:block max-sm:text-left sm:mx-2" dir="rtl">{s.title_ar}</span>}
                       </p>
                       <p className="line-clamp-2 text-xs text-mute sm:block sm:truncate">{[s.price_en && tr("From {0}", s.price_en), s.desc_en || s.desc_ar].filter(Boolean).join(" · ") || tr("No description yet.")}</p>
                     </div>

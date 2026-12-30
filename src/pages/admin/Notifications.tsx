@@ -9,7 +9,8 @@ import { Empty, Field, Panel, Skeleton, Toggle, useAction } from "./kit";
 import { blankMsg, PushComposer, useAudience, type PushMsg } from "./push";
 import { ago, api, fmt, num, send, type Json } from "./lib";
 import { SITE_NAME, useRole } from "./nav";
-import { tr, trServer, trx } from "./tr";
+import { adminLang, isAr, tr, trx } from "./tr";
+import { alertInArabic } from "../../../server/alerts-ar.mjs";
 
 const typeIcon: Record<string, typeof Bell> = { lead: Inbox, chat: MessageSquare, stale: Clock, instagram: AtSign };
 
@@ -21,7 +22,7 @@ function DeviceAlerts() {
   const [prefs, setPrefs] = useState<Json | null>(null);
   const { run, busy } = useAction();
 
-  const isRegistered = useCallback(async (endpoint: string) => (await api<Json>("/push/check", send("POST", { endpoint }))).registered as boolean, []);
+  const isRegistered = useCallback(async (endpoint: string) => (await api<Json>("/push/check", send("POST", { endpoint, lang: adminLang }))).registered as boolean, []);
   const refresh = useCallback(async () => {
     const [st, s] = await Promise.all([api<Json>("/push/status"), api<Json>("/settings")]);
     setStatus(st);
@@ -35,7 +36,7 @@ function DeviceAlerts() {
   const enable = () =>
     run(async () => {
       const sub = await subscribe(status!.publicKey);
-      await api("/push/subscribe", send("POST", { subscription: sub.toJSON(), device: deviceLabel() }));
+      await api("/push/subscribe", send("POST", { subscription: sub.toJSON(), device: deviceLabel(), lang: adminLang }));
       await refresh();
     }, tr("Alerts are on for this device"));
   const disable = () =>
@@ -406,6 +407,7 @@ function MarketAlerts({ onSent }: { onSent: () => void }) {
 }
 
 // ---------------- inbox ----------------
+const said = (n: Json) => (isAr ? alertInArabic({ type: n.type, title: n.title, body: n.body ?? "" }) : { title: n.title as string, body: n.body as string });
 export function InboxList({ items, onOpen }: { items: Json[]; onOpen: (n: Json) => void }) {
   if (!items.length) return <Empty icon={Bell} title={tr("You're all caught up")} text={tr("New leads and chats show up here.")} />;
   return (
@@ -419,8 +421,8 @@ export function InboxList({ items, onOpen }: { items: Json[]; onOpen: (n: Json) 
                 <Icon size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`line-clamp-2 text-sm sm:block sm:truncate ${n.read ? "text-[#c9d7ea]" : "font-bold"}`}>{trServer(n.title)}</span>
-                {n.body && <span className="line-clamp-2 text-xs text-mute [overflow-wrap:anywhere]">{trServer(n.body)}</span>}
+                <span className={`line-clamp-2 text-sm sm:block sm:truncate ${n.read ? "text-[#c9d7ea]" : "font-bold"}`}>{said(n).title}</span>
+                {n.body && <span className="line-clamp-2 text-left text-xs text-mute [overflow-wrap:anywhere]" dir="auto">{said(n).body}</span>}
               </span>
               <span className="shrink-0 text-[12px] sm:text-[11px] text-mute">{ago(n.created_at)}</span>
               {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-aq" />}

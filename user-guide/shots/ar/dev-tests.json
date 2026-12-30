@@ -1,7 +1,7 @@
 {
   "image": "dev-tests.png",
   "width": 742,
-  "height": 312.5,
+  "height": 312.390625,
   "url": "http://ai.localhost:3199/admin?tab=submissions&sub=1",
   "display_url": "ai.algoquant-sy.com/admin?tab=submissions&sub=1",
   "clipped": true,
@@ -9,22 +9,22 @@
   "boxes": {
     "numbers": [
       8,
-      61,
+      59.9,
       726,
       60
     ],
     "note": [
       8,
-      155,
+      153.9,
       726,
       66
     ],
     "save": [
-      8,
-      264.5,
-      93.0,
+      655.5,
+      264.4,
+      78.5,
       40
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:41"
 }

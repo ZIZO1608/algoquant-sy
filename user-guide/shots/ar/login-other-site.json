@@ -1,18 +1,18 @@
 {
   "image": "login-other-site.png",
   "width": 408,
-  "height": 468,
+  "height": 481.5625,
   "url": "http://ai.localhost:3199/admin",
   "display_url": "ai.algoquant-sy.com/admin",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "link": [
-      41,
-      344,
-      193.7,
-      18
+      52.2,
+      328.2,
+      314.8,
+      46.2
     ]
   },
-  "captured": "2026-12-28 21:33"
+  "captured": "2026-12-30 13:42"
 }

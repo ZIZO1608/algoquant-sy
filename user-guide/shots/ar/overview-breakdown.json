@@ -1,36 +1,36 @@
 {
   "image": "overview-breakdown.png",
   "width": 972,
-  "height": 357,
-  "url": "http://ai.localhost:3199/admin",
-  "display_url": "ai.algoquant-sy.com/admin",
+  "height": 387.015625,
+  "url": "http://ai.localhost:3199/admin?tab=overview",
+  "display_url": "ai.algoquant-sy.com/admin?tab=overview",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "sites": [
-      10,
-      10.0,
-      223,
-      337
-    ],
-    "refs": [
-      253,
-      10.0,
-      223,
-      337
-    ],
-    "countries": [
-      496,
-      10.0,
-      223,
-      337
-    ],
-    "devices": [
       739,
       10.0,
       223,
-      337
+      367.0
+    ],
+    "refs": [
+      496,
+      10.0,
+      223,
+      367.0
+    ],
+    "countries": [
+      253,
+      10.0,
+      223,
+      367.0
+    ],
+    "devices": [
+      10,
+      10.0,
+      223,
+      367.0
     ]
   },
-  "captured": "2026-12-28 21:31"
+  "captured": "2026-12-30 13:40"
 }

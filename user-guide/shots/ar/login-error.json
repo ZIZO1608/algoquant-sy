@@ -1,7 +1,7 @@
 {
   "image": "login-error.png",
   "width": 408,
-  "height": 448,
+  "height": 456.375,
   "url": "http://ai.localhost:3199/admin",
   "display_url": "ai.algoquant-sy.com/admin",
   "clipped": true,
@@ -9,10 +9,10 @@
   "boxes": {
     "err": [
       41,
-      323,
+      326.2,
       326,
-      20
+      25.2
     ]
   },
-  "captured": "2026-12-28 21:33"
+  "captured": "2026-12-30 13:42"
 }

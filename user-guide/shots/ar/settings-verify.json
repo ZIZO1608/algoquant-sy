@@ -1,24 +1,24 @@
 {
   "image": "settings-verify.png",
   "width": 628,
-  "height": 296,
+  "height": 285.265625,
   "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "google": [
-      29,
-      176.0,
+      324,
+      165.3,
       275,
       46
     ],
     "bing": [
-      324,
-      176.0,
+      29,
+      165.3,
       275,
       46
     ]
   },
-  "captured": "2026-12-28 21:33"
+  "captured": "2026-12-30 13:41"
 }

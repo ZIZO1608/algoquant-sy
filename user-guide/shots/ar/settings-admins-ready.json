@@ -1,7 +1,7 @@
 {
   "image": "settings-admins-ready.png",
   "width": 294,
-  "height": 334,
+  "height": 340.96875,
   "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
@@ -9,28 +9,28 @@
   "boxes": {
     "details": [
       34,
-      164,
+      171.0,
       226,
       80
     ],
     "copy": [
-      152,
-      256,
+      34,
+      263.0,
       108,
       44
     ],
     "change": [
-      205.8,
-      25,
-      67.2,
+      21,
+      33.2,
+      45.4,
       44
     ],
     "remove": [
-      165.8,
-      31,
+      74.4,
+      39.2,
       32,
       32
     ]
   },
-  "captured": "2026-12-28 21:33"
+  "captured": "2026-12-30 13:41"
 }

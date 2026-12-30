@@ -1,48 +1,48 @@
 {
   "image": "settings-sections.png",
   "width": 628,
-  "height": 822,
+  "height": 828.046875,
   "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "switches": [
-      555,
-      78,
+      29,
+      76.9,
       44,
       24
     ],
     "trial": [
-      555,
-      264,
+      29,
+      279.7,
       44,
       24
     ],
     "days": [
-      29,
-      380,
+      459,
+      390.9,
       140,
       46
     ],
     "models": [
-      555,
-      549.5,
+      29,
+      550.0,
       44,
       24
     ],
     "opps": [
-      29,
-      747,
+      324,
+      753.0,
       275,
       46
     ],
     "view": [
-      324,
-      747,
+      29,
+      753.0,
       275,
       46
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:41"
 }

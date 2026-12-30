@@ -1,7 +1,7 @@
 {
   "image": "settings-ai.png",
   "width": 628,
-  "height": 697,
+  "height": 617.890625,
   "url": "http://ai.localhost:3199/admin?tab=settings",
   "display_url": "ai.algoquant-sy.com/admin?tab=settings",
   "clipped": true,
@@ -9,34 +9,34 @@
   "boxes": {
     "model": [
       29,
-      100,
+      98.9,
       570,
       46
     ],
     "algo": [
-      29,
-      233,
+      459,
+      212.4,
       140,
       46
     ],
     "free": [
-      324,
-      233,
+      164,
+      212.4,
       140,
       46
     ],
     "who": [
-      29,
-      444,
+      324,
+      384.4,
       275,
       46
     ],
     "cap": [
-      29,
-      577,
+      439,
+      497.9,
       160,
       46
     ]
   },
-  "captured": "2026-12-28 21:33"
+  "captured": "2026-12-30 13:41"
 }

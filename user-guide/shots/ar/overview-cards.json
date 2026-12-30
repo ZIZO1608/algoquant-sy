@@ -1,36 +1,36 @@
 {
   "image": "overview-cards.png",
   "width": 976,
-  "height": 190.5,
-  "url": "http://ai.localhost:3199/admin",
-  "display_url": "ai.algoquant-sy.com/admin",
+  "height": 204.984375,
+  "url": "http://ai.localhost:3199/admin?tab=overview",
+  "display_url": "ai.algoquant-sy.com/admin?tab=overview",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "views": [
-      12,
+      815.3,
       12,
       148.7,
-      166.5
+      181.0
     ],
     "visitors": [
-      172.7,
-      12,
-      148.7,
-      166.5
-    ],
-    "leads": [
-      333.3,
-      12,
-      148.7,
-      166.5
-    ],
-    "orbex": [
       654.7,
       12,
       148.7,
-      166.5
+      181.0
+    ],
+    "leads": [
+      494,
+      12,
+      148.7,
+      181.0
+    ],
+    "orbex": [
+      172.7,
+      12,
+      148.7,
+      181.0
     ]
   },
-  "captured": "2026-12-28 21:31"
+  "captured": "2026-12-30 13:40"
 }

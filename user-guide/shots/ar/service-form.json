@@ -1,7 +1,7 @@
 {
   "image": "service-form.png",
   "width": 776,
-  "height": 769,
+  "height": 770,
   "url": "http://ai.localhost:3199/admin?tab=services",
   "display_url": "ai.algoquant-sy.com/admin?tab=services",
   "clipped": true,
@@ -14,35 +14,35 @@
       68
     ],
     "name": [
-      25,
+      396,
       174,
       355,
       68
     ],
     "label": [
-      25,
+      396,
       258,
       355,
       93.5
     ],
     "price": [
-      25,
-      497.5,
+      396,
+      498.5,
       355,
       93.5
     ],
     "visible": [
-      551,
-      625,
+      181,
+      620.4,
       44,
       24
     ],
     "save": [
-      615.0,
-      700,
-      136.0,
+      25,
+      701,
+      122.4,
       44
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:40"
 }

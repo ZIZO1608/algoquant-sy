@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { useSearchParams } from "react-router-dom";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { Logo } from "../../components/ui";
+import { currentSubscription, pushSupported } from "../../lib/push";
 import { Activity } from "./Activity";
 import { Bots } from "./Bots";
 import { Chats } from "./Chats";
@@ -23,7 +24,7 @@ import { Prices } from "./Prices";
 import { Services } from "./Services";
 import { Settings } from "./Settings";
 import { Submissions } from "./Submissions";
-import { isAr, switchLang, tr, trServer } from "./tr";
+import { adminLang, isAr, switchLang, tr, trServer } from "./tr";
 
 // the tour engine and its text load only after sign-in, in their own chunk
 const AdminTour = lazy(() => import("../../tour/AdminTour"));
@@ -238,6 +239,14 @@ function AdminApp() {
       })
       .catch(() => null);
   }, [toast]);
+
+  // alerts on this device come in the language its admin is used in
+  useEffect(() => {
+    if (!pushSupported() || Notification.permission !== "granted") return;
+    currentSubscription()
+      .then((sub) => sub && api("/push/check", send("POST", { endpoint: sub.endpoint, lang: adminLang })))
+      .catch(() => null);
+  }, []);
 
   useEffect(() => {
     refreshSummary();

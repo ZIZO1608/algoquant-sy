@@ -90,7 +90,7 @@ export function Opportunities({ go }: { go: Go }) {
               <Field label={tr("Side")}><Select value={form.side} onChange={(value) => set("side")({ target: { value } })} options={[{ value: "buy", label: tr("Buy") }, { value: "sell", label: tr("Sell") }]} /></Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              {["entry", "stop", "target"].map((k) => <Field key={k} label={k}><input className="input" type="number" step="any" min="0" required value={form[k]} onChange={set(k)} /></Field>)}
+              {([["entry", tr("Entry")], ["stop", tr("Stop")], ["target", tr("Target")]] as const).map(([k, label]) => <Field key={k} label={label}><input className="input" type="number" step="any" min="0" required value={form[k]} onChange={set(k)} /></Field>)}
             </div>
             {last != null && <p className="text-xs text-mute">{trx("Last price on our feed: {0}", px(last))}</p>}
             <Field label={tr("Note (English)")}><textarea dir="ltr" className="input" rows={2} maxLength={600} value={form.note_en} onChange={set("note_en")} /></Field>
@@ -137,7 +137,7 @@ export function MarketView({ go }: { go: Go }) {
             }
           >
             <div className="grid gap-5 text-sm sm:grid-cols-2">
-              <div><p className="font-bold">{b.body.headline.en}</p><p className="mt-1 whitespace-pre-line text-mute">{b.body.summary.en}</p></div>
+              <div dir="ltr"><p className="font-bold">{b.body.headline.en}</p><p className="mt-1 whitespace-pre-line text-mute">{b.body.summary.en}</p></div>
               <div dir="rtl"><p className="font-bold">{b.body.headline.ar}</p><p className="mt-1 whitespace-pre-line text-mute">{b.body.summary.ar}</p></div>
             </div>
           </Panel>

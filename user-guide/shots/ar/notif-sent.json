@@ -1,30 +1,30 @@
 {
   "image": "notif-sent.png",
   "width": 968,
-  "height": 352,
+  "height": 394.015625,
   "url": "http://ai.localhost:3199/admin?tab=notifications",
   "display_url": "ai.algoquant-sy.com/admin?tab=notifications",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "how": [
-      450.8,
-      58,
-      101.0,
+      370.5,
+      56.9,
+      85.8,
       40.5
     ],
     "delivered": [
-      551.8,
-      58,
-      121.0,
+      304.3,
+      56.9,
+      66.2,
       40.5
     ],
     "opened": [
-      672.8,
-      58,
-      96.2,
+      209.0,
+      56.9,
+      95.3,
       40.5
     ]
   },
-  "captured": "2026-12-28 21:32"
+  "captured": "2026-12-30 13:41"
 }

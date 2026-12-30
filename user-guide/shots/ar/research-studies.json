@@ -1,42 +1,42 @@
 {
   "image": "research-studies.png",
   "width": 968,
-  "height": 340,
+  "height": 338.890625,
   "url": "http://ai.localhost:3199/admin?tab=research",
   "display_url": "ai.algoquant-sy.com/admin?tab=research",
   "clipped": true,
   "device": "desktop",
   "boxes": {
     "details": [
-      757.8,
-      183,
-      64.3,
+      132.7,
+      181.9,
+      66.6,
       44
     ],
     "wait": [
-      53,
-      283,
-      597.9,
+      268,
+      281.9,
+      647,
       20
     ],
     "try": [
-      658.9,
-      271,
-      115.0,
+      134.0,
+      269.9,
+      126.0,
       44
     ],
     "publish": [
-      781.9,
-      271,
-      65.1,
+      86.7,
+      269.9,
+      39.4,
       44
     ],
     "no": [
-      855.0,
-      271,
-      84.0,
+      29,
+      269.9,
+      49.7,
       44
     ]
   },
-  "captured": "2026-12-29 10:57"
+  "captured": "2026-12-30 13:41"
 }
