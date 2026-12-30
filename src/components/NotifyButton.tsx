@@ -1,7 +1,7 @@
 import { Bell, BellOff, BellRing, Check, Share, SquarePlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { l, useI18n } from "../lib/i18n";
-import { currentSubscription, deviceLabel, pushState, subscribe, type PushState } from "../lib/push";
+import { l, useI18n, type L } from "../lib/i18n";
+import { currentSubscription, deviceLabel, inAppBrowser, isAndroid, isIos, isStandalone, onPermissionChange, pushState, subscribe, type PushState } from "../lib/push";
 import type { Site } from "../lib/site";
 import { TOPICS } from "../lib/topics";
 import { track } from "../lib/track";
@@ -43,6 +43,25 @@ const saveTopics = (v: string[]) => {
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
+/** How to allow notifications again after they were blocked. The site can't ask a second time: only the visitor can, and where depends on the device. */
+function unblockSteps(): L[] {
+  if (isIos()) return [l("Open the iPhone's Settings, then Notifications", "افتح إعدادات الآيفون، وبعدها الإشعارات"), l("Choose AlgoQuant and turn on Allow Notifications", "اختار AlgoQuant وشغّل «السماح بالإشعارات»")];
+  if (isAndroid() && isStandalone())
+    return [
+      l("Press and hold the AlgoQuant icon on your phone, then tap App info (ⓘ)", "اضغط مطوّلاً على أيقونة AlgoQuant بالموبايل، وبعدها «معلومات التطبيق» (ⓘ)"),
+      l("Tap Notifications and turn them on", "اضغط «الإشعارات» وشغّلها"),
+      l("Still blocked? Do the same for Chrome: Settings → Apps → Chrome → Notifications", "لسا محظورة؟ اعمل نفس الشي لـ Chrome: الإعدادات ← التطبيقات ← Chrome ← الإشعارات"),
+    ];
+  if (isAndroid())
+    return [
+      l("Tap the icon next to the address at the top, then Permissions", "اضغط الأيقونة جنب عنوان الموقع فوق، وبعدها «الأذونات»"),
+      l("Tap Notifications and choose Allow", "اضغط «الإشعارات» واختار «سماح»"),
+      l("Still blocked? Open the phone's Settings → Apps → Chrome → Notifications, and turn them on", "لسا محظورة؟ افتح إعدادات الموبايل ← التطبيقات ← Chrome ← الإشعارات، وشغّلها"),
+      l("In an Incognito tab they never work: open the site in a normal tab", "بنافذة التصفح المتخفي ما بتشتغل أبداً: افتح الموقع بنافذة عادية"),
+    ];
+  return [l("Click the icon next to the address at the top", "اضغط الأيقونة جنب عنوان الموقع فوق"), l("Find Notifications and choose Allow", "عند «الإشعارات» اختار «سماح»")];
+}
+
 /** Bell in the site header: visitors opt in to push notifications from AlgoQuant and pick what they want to hear about. */
 export function NotifyButton({ site }: { site: Site }) {
   const { t, lang } = useI18n();
@@ -56,7 +75,9 @@ export function NotifyButton({ site }: { site: Site }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    pushState(() => flag()).then(setState);
+    const check = () => void pushState(() => flag()).then(setState);
+    check();
+    return onPermissionChange(check);
   }, []);
 
   // when the menu opens, read what the server has for this browser (topics can differ after a reinstall)
@@ -86,7 +107,8 @@ export function NotifyButton({ site }: { site: Site }) {
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
-  if (!state || state === "unsupported") return null;
+  const inApp = state === "unsupported" && inAppBrowser();
+  if (!state || (state === "unsupported" && !inApp)) return null;
 
   const turnOn = async () => {
     setBusy(true);
@@ -218,10 +240,22 @@ export function NotifyButton({ site }: { site: Site }) {
               </div>
             )}
 
-            {state === "denied" && (
+            {inApp && (
               <p className="text-sm text-[#c9d7ea]">
-                {t(l("Notifications are blocked for this site. Allow them in your browser's site settings, then come back.", "الإشعارات محظورة لهالموقع. اسمح فيها من إعدادات الموقع بالمتصفح وارجع."))}
+                {t(l("You opened the site inside another app, and notifications don't work here. Open the menu (⋮) and choose “Open in Chrome”.", "فتحت الموقع من جوا تطبيق تاني، والإشعارات ما بتشتغل هون. افتح القائمة (⋮) واختار «فتح في Chrome»."))}
               </p>
+            )}
+
+            {state === "denied" && (
+              <div className="space-y-2 text-sm text-[#c9d7ea]">
+                <p>{t(l("Notifications are blocked on this device. To allow them:", "الإشعارات محظورة على هالجهاز. لتسمح فيها:"))}</p>
+                <ol className="list-decimal space-y-1.5 ps-5 marker:text-mute">
+                  {unblockSteps().map((x) => (
+                    <li key={x.en}>{t(x)}</li>
+                  ))}
+                </ol>
+                <p className="text-xs text-mute">{t(l("Then come back here: the button to turn them on appears by itself. If it doesn't, close the page and open it again.", "بعدها ارجع لهون: زر التفعيل بيطلع لحاله. إذا ما طلع، سكّر الصفحة وافتحها من جديد."))}</p>
+              </div>
             )}
 
             {state === "off" && (

@@ -7,6 +7,33 @@ export const isIos = () => /iPad|iPhone|iPod/.test(ua()) || (navigator.platform 
 export const isStandalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+export const isAndroid = () => /Android/.test(ua());
+/** Opened inside another app (Facebook, Instagram, Telegram…), where notifications never work. */
+export const inAppBrowser = () => /FBAN|FBAV|FB_IAB|Instagram|Line\/|; wv\)/.test(ua());
+
+/** Calls back when the answer may have changed: the visitor returns from the settings, or the browser reports a new permission. */
+export function onPermissionChange(cb: () => void): () => void {
+  const back = () => document.visibilityState === "visible" && cb();
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("focus", back);
+  let status: PermissionStatus | null = null;
+  let over = false;
+  navigator.permissions
+    ?.query({ name: "notifications" })
+    .then((s) => {
+      if (over) return;
+      status = s;
+      s.addEventListener("change", cb);
+    })
+    .catch(() => null);
+  return () => {
+    over = true;
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("focus", back);
+    status?.removeEventListener("change", cb);
+  };
+}
+
 export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** Registers /sw.js once. Safe to call many times. */
