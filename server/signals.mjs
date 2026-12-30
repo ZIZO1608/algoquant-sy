@@ -231,8 +231,8 @@ async function refreshOne(inst) {
     for (const side of [1, -1]) {
       const same = good.filter((g) => g.f.side === side);
       const fresh = same.filter((g) => g.f.age < FRESH[tf]);
-      // something just changed, and at least half of the settings worth listening to agree
-      if (!fresh.length || same.length * 2 < good.length) continue;
+      // something just changed, and at least 60% of the settings worth listening to agree: the rule of the direction badge
+      if (!fresh.length || leanSide(view.buys, view.sells) !== side) continue;
       const a = atr(b);
       const entry = b.c.at(-1);
       if (!(a > 0) || a * 3 >= entry) continue;

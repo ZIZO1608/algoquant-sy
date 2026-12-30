@@ -29,7 +29,7 @@ const { addSignalRoutes, boardView, capDayTrades, createOpportunity, leanSide, o
 const gold = (v = summaryView()) => v.day.find((r) => r.id === "XAUUSD");
 
 test("a side needs 60% of the indicators", () => {
-  assert.deepEqual([leanSide(6, 4), leanSide(4, 6), leanSide(8, 6), leanSide(6, 6), leanSide(0, 0)], [1, -1, 0, 0, 0]);
+  assert.deepEqual([leanSide(4, 4), leanSide(5, 3), leanSide(6, 4), leanSide(4, 6), leanSide(8, 6), leanSide(6, 6), leanSide(0, 0)], [0, 1, 1, -1, 0, 0, 0]);
 });
 
 test("the direction counts only settings that made money, strongest first, with the price of their signal", () => {
