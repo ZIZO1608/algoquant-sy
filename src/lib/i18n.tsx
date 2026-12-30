@@ -12,7 +12,7 @@ const urlLang = (): Lang | null => {
   return q === "ar" || q === "en" ? q : null;
 };
 
-function initialLang(): Lang {
+export function readLang(): Lang {
   const fromUrl = urlLang();
   if (fromUrl) return fromUrl;
   try {
@@ -25,7 +25,7 @@ function initialLang(): Lang {
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [lang, setLangState] = useState<Lang>(readLang);
   const dir = lang === "ar" ? "rtl" : "ltr";
 
   useEffect(() => {

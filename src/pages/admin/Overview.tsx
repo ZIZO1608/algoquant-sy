@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AreaChart, BarList, Panel, Segmented, Skeleton, StatCard } from "./kit";
 import { ago, api, delta, fillDays, fmtDay, num, statusOf, type Json } from "./lib";
 import { SITE_NAME, useRole, type Go } from "./nav";
+import { tr, trx } from "./tr";
 
 const pct = (a: number, b: number) => (b > 0 ? `${((a / b) * 100).toFixed(1)}%` : "—");
 
@@ -25,9 +26,9 @@ export function Overview({ go }: { go: Go }) {
       value={days}
       onChange={setDays}
       options={[
-        { id: 7, label: "7 days" },
-        { id: 30, label: "30 days" },
-        { id: 90, label: "90 days" },
+        { id: 7, label: tr("7 days") },
+        { id: 30, label: tr("30 days") },
+        { id: 90, label: tr("90 days") },
       ]}
     />
   );
@@ -56,39 +57,39 @@ export function Overview({ go }: { go: Go }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {range}
-        <p className="text-xs text-mute">Compared with the {days} days before</p>
+        <p className="text-xs text-mute">{trx("Compared with the {0} days before", days)}</p>
       </div>
 
       <div data-tour="overview-stats" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatCard icon={Eye} label="Page views" value={t.pageviews} change={delta(t.pageviews, p.pageviews)} spark={series.map((d) => d.n)} />
-        <StatCard icon={Users} label="Visitors" value={t.visitors} change={delta(t.visitors, p.visitors)} spark={series.map((d) => d.visitors)} hint="who accepted cookies" />
-        <StatCard icon={Inbox} label="Leads" value={t.leads} change={delta(t.leads, p.leads)} spark={leadSeries.map((d) => d.n)} />
-        <StatCard icon={MessageSquare} label="Algo chats" value={t.chats} change={delta(t.chats, p.chats)} />
-        {trading && <><StatCard icon={MousePointerClick} label="Orbex clicks" value={t.orbex_clicks} change={delta(t.orbex_clicks, p.orbex_clicks)} spark={series.map((d) => d.orbex)} />
-        <StatCard icon={TrendingUp} label="Practice trades" value={t.practice_trades} change={delta(t.practice_trades, p.practice_trades)} /></>}
+        <StatCard icon={Eye} label={tr("Page views")} value={t.pageviews} change={delta(t.pageviews, p.pageviews)} spark={series.map((d) => d.n)} />
+        <StatCard icon={Users} label={tr("Visitors")} value={t.visitors} change={delta(t.visitors, p.visitors)} spark={series.map((d) => d.visitors)} hint={tr("who accepted cookies")} />
+        <StatCard icon={Inbox} label={tr("Leads")} value={t.leads} change={delta(t.leads, p.leads)} spark={leadSeries.map((d) => d.n)} />
+        <StatCard icon={MessageSquare} label={tr("Algo chats")} value={t.chats} change={delta(t.chats, p.chats)} />
+        {trading && <><StatCard icon={MousePointerClick} label={tr("Orbex clicks")} value={t.orbex_clicks} change={delta(t.orbex_clicks, p.orbex_clicks)} spark={series.map((d) => d.orbex)} />
+        <StatCard icon={TrendingUp} label={tr("Practice trades")} value={t.practice_trades} change={delta(t.practice_trades, p.practice_trades)} /></>}
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <Panel title="Traffic">
+        <Panel title={tr("Traffic")}>
           <AreaChart
             labels={series.map((d) => fmtDay(d.day))}
             series={[
-              { key: "pv", label: "Page views", color: "rgb(var(--aq))", values: series.map((d) => d.n) },
-              { key: "v", label: "Visitors", color: role === "ai" ? "#fbbf24" : "#a78bfa", values: series.map((d) => d.visitors) },
+              { key: "pv", label: tr("Page views"), color: "rgb(var(--aq))", values: series.map((d) => d.n) },
+              { key: "v", label: tr("Visitors"), color: role === "ai" ? "#fbbf24" : "#a78bfa", values: series.map((d) => d.visitors) },
             ]}
           />
         </Panel>
-        <Panel title="Conversion" tour="overview-conversion">
+        <Panel title={tr("Conversion")} tour="overview-conversion">
           <ul className="space-y-4">
             {[
-              { label: "Visitor → lead", value: pct(t.leads, t.visitors), sub: `${num(t.leads)} leads from ${num(t.visitors)} visitors` },
+              { label: tr("Visitor → lead"), value: pct(t.leads, t.visitors), sub: tr("{0} leads from {1} visitors", num(t.leads), num(t.visitors)) },
               ...(trading
                 ? [
-                    { label: "Visitor → Orbex click", value: pct(t.orbex_clicks, t.visitors), sub: `${num(t.orbex_clicks)} clicks` },
-                    { label: "Practice → Orbex click", value: pct(t.orbex_clicks, t.practice_trades), sub: `${num(t.practice_trades)} practice trades` },
+                    { label: tr("Visitor → Orbex click"), value: pct(t.orbex_clicks, t.visitors), sub: tr("{0} clicks", num(t.orbex_clicks)) },
+                    { label: tr("Practice → Orbex click"), value: pct(t.orbex_clicks, t.practice_trades), sub: tr("{0} practice trades", num(t.practice_trades)) },
                   ]
                 : []),
-              { label: "Leads won (all time)", value: pct(statusCount("won"), (s.leadsByStatus as Json[]).reduce((a, r) => a + r.n, 0)), sub: `${statusCount("won")} won · ${statusCount("lost")} lost` },
+              { label: tr("Leads won (all time)"), value: pct(statusCount("won"), (s.leadsByStatus as Json[]).reduce((a, r) => a + r.n, 0)), sub: tr("{0} won · {1} lost", statusCount("won"), statusCount("lost")) },
             ].map((r) => (
               <li key={r.label} className="flex items-center justify-between gap-3">
                 <div>
@@ -107,11 +108,10 @@ export function Overview({ go }: { go: Go }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
           tour="overview-latest-leads"
-          title="Latest leads"
+          title={tr("Latest leads")}
           pad={false}
           action={
-            <button onClick={() => go("leads")} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">
-              All leads <ArrowRight size={13} />
+            <button onClick={() => go("leads")} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">{tr("All leads")}{" "}<ArrowRight size={13} />
             </button>
           }
         >
@@ -120,12 +120,11 @@ export function Overview({ go }: { go: Go }) {
               onClick={() => go("leads", { status: "new" })}
               className="flex min-h-10 w-full items-center gap-2 border-b sm:min-h-0 border-ink-line/60 bg-amber-500/10 px-5 py-2.5 text-start text-xs font-semibold text-amber-200 hover:bg-amber-500/15"
             >
-              <Clock size={14} /> {s.staleLeads} lead{s.staleLeads === 1 ? " has" : "s have"} been waiting over a day. Reply now
-              <ArrowRight size={13} className="ms-auto" />
+              <Clock size={14} /> {trx("{0} lead{1} been waiting over a day. Reply now", s.staleLeads, s.staleLeads === 1 ? " has" : "s have")}<ArrowRight size={13} className="ms-auto" />
             </button>
           )}
           {(s.recentLeads as Json[]).length === 0 ? (
-            <p className="p-6 text-center text-sm text-mute">No leads yet. They show up here the moment someone sends the quote form.</p>
+            <p className="p-6 text-center text-sm text-mute">{tr("No leads yet. They show up here the moment someone sends the quote form.")}</p>
           ) : (
             <ul className="divide-y divide-ink-line/60">
               {(s.recentLeads as Json[]).map((r) => {
@@ -147,38 +146,35 @@ export function Overview({ go }: { go: Go }) {
             </ul>
           )}
         </Panel>
-        <Panel title="Top pages">
+        <Panel title={tr("Top pages")}>
           <BarList rows={(s.topPages as Json[]).map((r) => ({ key: `${r.site}${r.path}`, label: <><span className="me-2 rounded bg-white/5 px-1.5 py-0.5 text-[12px] sm:text-[10px] font-bold uppercase text-mute">{r.site}</span>{r.path || "/"}</>, value: r.n }))} />
         </Panel>
       </div>
 
       <div className={`grid gap-5 md:grid-cols-2 ${role === "owner" ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         {role === "owner" && (
-          <Panel title="Sites">
-            <BarList rows={(s.bySite as Json[]).map((r) => ({ label: r.site === "trading" ? "Trading" : r.site === "ai" ? "AI" : r.site, value: r.n }))} />
+          <Panel title={tr("Sites")}>
+            <BarList rows={(s.bySite as Json[]).map((r) => ({ label: r.site === "trading" ? tr("Trading") : r.site === "ai" ? tr("AI") : r.site, value: r.n }))} />
           </Panel>
         )}
-        <Panel title="Referrers">
+        <Panel title={tr("Referrers")}>
           <BarList rows={(s.referrers as Json[]).map((r) => { let h = r.ref; try { h = new URL(r.ref).hostname; } catch { /* keep raw */ } return { label: h, value: r.n }; })} />
         </Panel>
-        <Panel title="Countries">
-          <BarList rows={(s.countries as Json[]).map((r) => ({ label: r.country, value: r.n }))} empty="Shown when the site is behind Cloudflare." />
+        <Panel title={tr("Countries")}>
+          <BarList rows={(s.countries as Json[]).map((r) => ({ label: r.country, value: r.n }))} empty={tr("Shown when the site is behind Cloudflare.")} />
         </Panel>
-        <Panel title="Devices · Language">
-          <BarList rows={[...(s.devices as Json[]).map((r) => ({ label: r.device, value: r.n })), ...(s.langs as Json[]).map((r) => ({ label: r.lang === "ar" ? "Arabic" : r.lang === "en" ? "English" : r.lang, value: r.n }))]} />
+        <Panel title={tr("Devices · Language")}>
+          <BarList rows={[...(s.devices as Json[]).map((r) => ({ label: tr(r.device), value: r.n })), ...(s.langs as Json[]).map((r) => ({ label: r.lang === "ar" ? tr("Arabic") : r.lang === "en" ? tr("English") : r.lang, value: r.n }))]} />
         </Panel>
       </div>
 
       {(s.leadsByService as Json[]).length > 0 && (
-        <Panel title="What leads ask for">
+        <Panel title={tr("What leads ask for")}>
           <BarList rows={(s.leadsByService as Json[]).map((r) => ({ label: r.service, value: r.n }))} />
         </Panel>
       )}
 
-      <p className="text-xs text-mute">
-        Cookie choices in this period: {num(t.consent_accepted)} accepted · {num(t.consent_essential)} essential only. Visitor details (device, country, referrer) are only
-        recorded for visitors who accepted.
-      </p>
+      <p className="text-xs text-mute">{trx("Cookie choices in this period: {0} accepted · {1} essential only. Visitor details (device, country, referrer) are only recorded for visitors who accepted.", num(t.consent_accepted), num(t.consent_essential))}</p>
     </div>
   );
 }
@@ -192,10 +188,9 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
   const role = useRole();
   return (
     <Panel
-      title="Push notifications"
+      title={tr("Push notifications")}
       action={
-        <button onClick={() => go("notifications")} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">
-          Send one <ArrowRight size={13} />
+        <button onClick={() => go("notifications")} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">{tr("Send one")}{" "}<ArrowRight size={13} />
         </button>
       }
     >
@@ -204,7 +199,7 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
           <p className="flex items-baseline gap-2">
             <BellRing size={16} className="self-center text-aq-light" />
             <span className="text-3xl font-extrabold tabular-nums">{num(s.pushSubscribers)}</span>
-            <span className="text-sm text-mute">subscribers</span>
+            <span className="text-sm text-mute">{tr("subscribers")}</span>
           </p>
           <div className="mt-4 space-y-4">
             {(role === "owner" ? (["trading", "ai"] as const) : [role]).map((site) => (
@@ -212,15 +207,15 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
                 <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-mute">
                   {SITE_LABEL[site]} · {num(bySite(site))}
                 </p>
-                <BarList rows={TOPICS[site].map((t) => ({ label: t.admin, value: s.pushTopics?.[site]?.[t.id] ?? 0 }))} empty="No subscribers yet." />
+                <BarList rows={TOPICS[site].map((t) => ({ label: tr(t.admin), value: s.pushTopics?.[site]?.[t.id] ?? 0 }))} empty={tr("No subscribers yet.")} />
               </div>
             ))}
           </div>
         </div>
         <div className="min-w-0">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-mute">Latest sent · opened</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-mute">{tr("Latest sent · opened")}</p>
           {sent.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-ink-line p-5 text-center text-sm text-mute">Nothing sent yet. Add a bot or a price and we'll offer to tell your subscribers.</p>
+            <p className="rounded-xl border border-dashed border-ink-line p-5 text-center text-sm text-mute">{tr("Nothing sent yet. Add a bot or a price and we'll offer to tell your subscribers.")}</p>
           ) : (
             <ul className="divide-y divide-ink-line/60">
               {sent.map((b) => {
@@ -230,7 +225,7 @@ function PushCard({ s, go }: { s: Json; go: Go }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-left text-sm font-semibold" dir="auto">{b.title_en || b.title_ar}</p>
                       <p className="text-xs text-mute">
-                        {b.site === "all" ? "Everyone" : SITE_LABEL[b.site]} · {b.kind === "auto" ? "Automatic" : b.kind === "suggested" ? "Approved" : "Manual"} · {ago(b.created_at)}
+                        {b.site === "all" ? tr("Everyone") : SITE_LABEL[b.site]} · {b.kind === "auto" ? tr("Automatic") : b.kind === "suggested" ? tr("Approved") : tr("Manual")} · {ago(b.created_at)}
                       </p>
                     </div>
                     <div className="w-24 text-end">

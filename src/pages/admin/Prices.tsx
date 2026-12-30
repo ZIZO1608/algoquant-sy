@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Panel, Skeleton, useAction } from "./kit";
 import { api, send, type Json } from "./lib";
 import { PushPrompt, type PushDraft } from "./push";
+import { tr, trx } from "./tr";
 
 const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
-    title: "AI Agents",
+    title: tr("AI Agents"),
     keys: [
       ["agent_dine", "Dine Agent"],
       ["agent_stay", "Stay Agent"],
@@ -17,7 +18,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
-    title: "Core Systems",
+    title: tr("Core Systems"),
     keys: [
       ["core_crm", "Core CRM"],
       ["core_erp", "Core ERP"],
@@ -25,7 +26,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
-    title: "Websites",
+    title: tr("Websites"),
     keys: [
       ["launch_landing", "Landing Page"],
       ["launch_company", "Company Website"],
@@ -34,7 +35,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
-    title: "Automations",
+    title: tr("Automations"),
     keys: [
       ["reach_comment_dm", "Comment-to-DM"],
       ["reach_auto_replies", "Auto Replies"],
@@ -67,16 +68,14 @@ export function Prices() {
       const res = await api<Json>("/prices", send("PUT", Object.values(rows)));
       setSaved(rows);
       if (res.push) setPrompt(res.push);
-    }, "Prices saved");
+    }, tr("Prices saved"));
 
   if (!saved) return <Skeleton className="h-96" />;
   const filled = Object.values(rows).filter((r) => r.value_en || r.value_ar).length;
 
   return (
     <div className="space-y-5 pb-20">
-      <p className="text-sm text-mute">
-        Shown as “From …” on each service card. Leave empty to show “Ask for a quote”. <b className="text-white">{filled}</b> of {Object.keys(rows).length} have a price.
-      </p>
+      <p className="text-sm text-mute">{trx("Shown as “From …” on each service card. Leave empty to show “Ask for a quote”. {0} of {1} have a price.", <b className="text-white">{filled}</b>, Object.keys(rows).length)}</p>
       {GROUPS.map((g, i) => (
         <Panel key={g.title} title={g.title} pad={false} tour={i === 0 ? "prices-group" : undefined}>
           <div className="divide-y divide-ink-line/60">
@@ -86,10 +85,10 @@ export function Prices() {
                 <div key={key} className="grid items-center gap-2 px-5 py-3 sm:grid-cols-[180px_1fr_1fr] sm:gap-4">
                   <p className="text-sm font-semibold">
                     {label}
-                    {!r.value_en && !r.value_ar && <span className="ms-2 text-[12px] sm:text-[11px] font-normal text-mute">quote</span>}
+                    {!r.value_en && !r.value_ar && <span className="ms-2 text-[12px] sm:text-[11px] font-normal text-mute">{tr("quote")}</span>}
                   </p>
-                  <input className="input py-2" dir="ltr" value={r.value_en} onChange={(e) => set(key, "value_en", e.target.value)} placeholder="$150 / month" aria-label={`${label} price in English`} />
-                  <input className="input py-2" dir="rtl" value={r.value_ar} onChange={(e) => set(key, "value_ar", e.target.value)} placeholder="150$ / شهرياً" aria-label={`${label} price in Arabic`} />
+                  <input className="input py-2" dir="ltr" value={r.value_en} onChange={(e) => set(key, "value_en", e.target.value)} placeholder="$150 / month" aria-label={tr("{0} price in English", label)} />
+                  <input className="input py-2" dir="rtl" value={r.value_ar} onChange={(e) => set(key, "value_ar", e.target.value)} placeholder="150$ / شهرياً" aria-label={tr("{0} price in Arabic", label)} />
                 </div>
               );
             })}
@@ -99,13 +98,11 @@ export function Prices() {
 
       <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-ink-line bg-ink-2/95 backdrop-blur transition lg:start-[264px] ${dirty ? "translate-y-0" : "translate-y-full"}`}>
         <div className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-8">
-          <p className="flex-1 text-xs font-semibold sm:text-sm">You have unsaved price changes</p>
+          <p className="flex-1 text-xs font-semibold sm:text-sm">{tr("You have unsaved price changes")}</p>
           <button className="btn-ghost whitespace-nowrap px-3 py-2.5 text-xs sm:px-4" onClick={() => setRows(saved)}>
-            <RotateCcw size={14} /> Discard
-          </button>
+            <RotateCcw size={14} />{" "}{tr("Discard")}</button>
           <button className="btn-primary whitespace-nowrap px-3 py-2.5 text-xs sm:px-4" onClick={save} disabled={busy}>
-            <Save size={14} /> Save prices
-          </button>
+            <Save size={14} />{" "}{tr("Save prices")}</button>
         </div>
       </div>
       <PushPrompt draft={prompt} onClose={() => setPrompt(null)} />

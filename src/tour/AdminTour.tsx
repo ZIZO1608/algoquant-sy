@@ -22,8 +22,8 @@ function toursFor(role: Role): TourDefinition[] {
     .filter((t) => t.steps.length > 0);
 }
 
-/** Tours for the admin. Mounted only after sign-in, so this text never ships to visitors. The admin's screens are English;
-    the tours also speak Arabic: they follow the site's language, and the button in the tour itself changes it.
+/** Tours for the admin. Mounted only after sign-in, so this text never ships to visitors. The tours follow the admin's language,
+    and the button in the tour itself changes only the tour.
     The first one opens by itself, once per browser, for the admin of one site: they are usually new here. */
 export default function AdminTour({ role }: { role: Role }) {
   const navigate = useNavigate();

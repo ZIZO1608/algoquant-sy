@@ -1,4 +1,5 @@
-export type Json = Record<string, any>;
+
+import { isAr, tr, trServer } from "./tr";export type Json = Record<string, any>;
 
 /** Fired when the session expires, so the shell can show the login again. */
 export const UNAUTHORIZED = "aq:admin-unauthorized";
@@ -11,26 +12,28 @@ export async function api<T = any>(path: string, init?: RequestInit): Promise<T>
   });
   if (res.status === 401) {
     window.dispatchEvent(new Event(UNAUTHORIZED));
-    throw new Error("Your session ended. Please sign in again.");
+    throw new Error(tr("Your session ended. Please sign in again."));
   }
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Error ${res.status}`);
+  if (!res.ok) throw new Error(trServer((await res.json().catch(() => ({}))).error || "") || tr("Error {0}", res.status));
   return res.json();
 }
 
 export const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-export const fmt = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+/** Dates in the admin's language, always with 0-9 digits. */
+const DATES = isAr ? "ar-SY-u-nu-latn" : "en-GB";
+export const fmt = (iso: string) => new Date(iso).toLocaleString(DATES, { dateStyle: "medium", timeStyle: "short" });
+export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(DATES, { day: "numeric", month: "short" });
 export const num = (n: unknown) => Number(n || 0).toLocaleString("en-US");
 
 /** "3 min ago", "2 h ago", "Yesterday", then a date. */
 export function ago(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 172800) return "yesterday";
-  if (s < 604800) return `${Math.floor(s / 86400)} days ago`;
+  if (s < 60) return tr("just now");
+  if (s < 3600) return tr("{0} min ago", Math.floor(s / 60));
+  if (s < 86400) return tr("{0} h ago", Math.floor(s / 3600));
+  if (s < 172800) return tr("yesterday");
+  if (s < 604800) return tr("{0} days ago", Math.floor(s / 86400));
   return fmtDay(iso);
 }
 
@@ -52,22 +55,22 @@ export function fillDays<T extends { day: string }>(rows: T[], days: number, emp
 export function contactLinks(contact: string) {
   const c = contact.trim();
   const links: { label: string; href: string }[] = [];
-  if (/@/.test(c) && !c.startsWith("@")) links.push({ label: "Mail app", href: `mailto:${c}` });
+  if (/@/.test(c) && !c.startsWith("@")) links.push({ label: tr("Mail app"), href: `mailto:${c}` });
   const digits = c.replace(/[^\d]/g, "");
   if (digits.length >= 8 && !/@/.test(c)) {
-    links.push({ label: "WhatsApp", href: `https://wa.me/${digits}` });
-    links.push({ label: "Call", href: `tel:+${digits}` });
+    links.push({ label: tr("WhatsApp"), href: `https://wa.me/${digits}` });
+    links.push({ label: tr("Call"), href: `tel:+${digits}` });
   }
-  if (c.startsWith("@")) links.push({ label: "Instagram", href: `https://instagram.com/${c.slice(1)}` });
+  if (c.startsWith("@")) links.push({ label: tr("Instagram"), href: `https://instagram.com/${c.slice(1)}` });
   return links;
 }
 
 export const LEAD_STATUSES = [
-  { id: "new", label: "New", tone: "bg-aq/15 text-aq-light border-aq/40" },
-  { id: "contacted", label: "Contacted", tone: "bg-violet-500/15 text-violet-300 border-violet-400/40" },
-  { id: "qualified", label: "Qualified", tone: "bg-amber-500/15 text-amber-300 border-amber-400/40" },
-  { id: "won", label: "Won", tone: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40" },
-  { id: "lost", label: "Lost", tone: "bg-white/5 text-mute border-ink-line" },
+  { id: "new", label: tr("New"), tone: "bg-aq/15 text-aq-light border-aq/40" },
+  { id: "contacted", label: tr("Contacted"), tone: "bg-violet-500/15 text-violet-300 border-violet-400/40" },
+  { id: "qualified", label: tr("Qualified"), tone: "bg-amber-500/15 text-amber-300 border-amber-400/40" },
+  { id: "won", label: tr("Won"), tone: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40" },
+  { id: "lost", label: tr("Lost"), tone: "bg-white/5 text-mute border-ink-line" },
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number]["id"];
 export const statusOf = (id: string) => LEAD_STATUSES.find((s) => s.id === id) ?? LEAD_STATUSES[0];

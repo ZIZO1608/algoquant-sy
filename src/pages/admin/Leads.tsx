@@ -4,6 +4,7 @@ import { Empty, Field, Modal, Panel, Segmented, Skeleton, useAction, useToast } 
 import { downloadExcel } from "./excel";
 import { ago, api, contactLinks, emailOf, fmt, LEAD_STATUSES, send, statusOf, type Json } from "./lib";
 import { useRole, type Go } from "./nav";
+import { tr, trx } from "./tr";
 
 function parseDetails(raw?: string): { q: string; a: string }[] {
   try {
@@ -25,18 +26,18 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
     run(async () => {
       await api(`/leads/${lead.id}`, send("PATCH", { status }));
       onChanged({ status });
-    }, `Marked as ${statusOf(status).label}`);
+    }, tr("Marked as {0}", statusOf(status).label));
   const saveNotes = () =>
     run(async () => {
       await api(`/leads/${lead.id}`, send("PATCH", { notes }));
       onChanged({ notes });
-    }, "Notes saved");
+    }, tr("Notes saved"));
   const del = () => {
-    if (!confirm(`Delete the lead from ${lead.name} permanently?`)) return;
+    if (!confirm(tr("Delete the lead from {0} permanently?", lead.name))) return;
     run(async () => {
       await api(`/leads/${lead.id}`, send("DELETE"));
       onDeleted();
-    }, "Lead deleted");
+    }, tr("Lead deleted"));
   };
 
   return (
@@ -49,7 +50,7 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
             {lead.contact}
           </p>
           <p className="mt-0.5 text-xs text-mute">
-            {fmt(lead.created_at)} · {lead.site === "trading" ? "Trading" : "AI"} site · {lead.lang === "ar" ? "Arabic" : "English"}
+            {trx("{0} · {1} site · {2}", fmt(lead.created_at), lead.site === "trading" ? tr("Trading") : tr("AI"), lead.lang === "ar" ? tr("Arabic") : tr("English"))}
           </p>
         </div>
       </div>
@@ -57,8 +58,7 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
       <div className="flex flex-wrap gap-2">
         {emailOf(lead.contact) && (
           <button className="btn-primary px-3 py-2 text-xs" onClick={onEmail}>
-            <Mail size={14} /> Email
-          </button>
+            <Mail size={14} />{" "}{tr("Email")}</button>
         )}
         {contactLinks(lead.contact).map((l) => (
           <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-xs">
@@ -67,13 +67,12 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
         ))}
         <button
           className="btn-ghost px-3 py-2 text-xs"
-          onClick={() => navigator.clipboard.writeText(lead.contact).then(() => toast("Contact copied"))}
+          onClick={() => navigator.clipboard.writeText(lead.contact).then(() => toast(tr("Contact copied")))}
         >
-          <Copy size={14} /> Copy
-        </button>
+          <Copy size={14} />{" "}{tr("Copy")}</button>
       </div>
 
-      <Field label="Status">
+      <Field label={tr("Status")}>
         <div className="flex flex-wrap gap-2">
           {LEAD_STATUSES.map((s) => (
             <button
@@ -89,13 +88,13 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
       </Field>
 
       {lead.service && (
-        <Field label="Service">
+        <Field label={tr("Service")}>
           <p className="text-sm">{lead.service}</p>
         </Field>
       )}
 
       {details.length > 0 && (
-        <Field label="Quote answers">
+        <Field label={tr("Quote answers")}>
           <dl className="grid gap-x-4 gap-y-2 rounded-xl border border-ink-line bg-ink/60 p-3 text-sm sm:grid-cols-[minmax(0,12rem)_1fr]">
             {details.map((d, i) => (
               <div key={i} className="contents">
@@ -108,21 +107,18 @@ function LeadDetail({ lead, onChanged, onDeleted, onEmail }: { lead: Json; onCha
       )}
 
       {lead.message && (
-        <Field label="Message">
+        <Field label={tr("Message")}>
           <p className="whitespace-pre-wrap rounded-xl border border-ink-line bg-ink/60 p-3 text-sm text-[#c9d7ea]">{lead.message}</p>
         </Field>
       )}
 
-      <Field label="Private notes" hint="Only visible here. Call outcomes, budget, next step…">
-        <textarea className="input" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add a note" />
+      <Field label={tr("Private notes")} hint={tr("Only visible here. Call outcomes, budget, next step…")}>
+        <textarea className="input" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("Add a note")} />
       </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn-primary px-4 py-2.5" disabled={busy || notes === (lead.notes || "")} onClick={saveNotes}>
-          Save notes
-        </button>
+        <button className="btn-primary px-4 py-2.5" disabled={busy || notes === (lead.notes || "")} onClick={saveNotes}>{tr("Save notes")}</button>
         <button className="ms-auto inline-flex min-h-10 items-center sm:min-h-0 gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/10" onClick={del}>
-          <Trash2 size={14} /> Delete lead
-        </button>
+          <Trash2 size={14} />{" "}{tr("Delete lead")}</button>
       </div>
     </div>
   );
@@ -172,29 +168,29 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
       filtered.forEach((r) => m.set(key(r) || "(none)", (m.get(key(r) || "(none)") ?? 0) + 1));
       return [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, n, n / filtered.length] as [string, number, number]);
     };
-    const filters = [site === "all" ? "All sites" : site === "ai" ? "AI site" : "Trading site", status === "all" ? "All statuses" : statusOf(status).label, q.trim() && `Search "${q.trim()}"`].filter(Boolean);
+    const filters = [site === "all" ? tr("All sites") : site === "ai" ? tr("AI site") : tr("Trading site"), status === "all" ? tr("All statuses") : statusOf(status).label, q.trim() && tr("Search \"{0}\"", q.trim())].filter(Boolean);
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const cols3 = [
       { header: "", width: 30 },
-      { header: "Leads", width: 12, center: true },
-      { header: "Share", width: 12, center: true, numFmt: "0%" },
+      { header: tr("Leads"), width: 12, center: true },
+      { header: tr("Share"), width: 12, center: true, numFmt: "0%" },
     ];
     return downloadExcel(
       `algoquant-leads-${day}.xlsx`,
       {
-        title: "Leads",
+        title: tr("Leads"),
         columns: [
-          { header: "Date", width: 20 },
-          { header: "Name", width: 22, wrap: true },
-          { header: "Contact", width: 24 },
-          { header: "Service", width: 24, wrap: true },
-          { header: "Site", width: 10 },
-          { header: "Language", width: 11 },
-          { header: "Status", width: 13, center: true },
-          { header: "Message", width: 48, wrap: true },
-          { header: "Answers", width: 48, wrap: true },
-          { header: "Notes", width: 32, wrap: true },
+          { header: tr("Date"), width: 20 },
+          { header: tr("Name"), width: 22, wrap: true },
+          { header: tr("Contact"), width: 24 },
+          { header: tr("Service"), width: 24, wrap: true },
+          { header: tr("Site"), width: 10 },
+          { header: tr("Language"), width: 11 },
+          { header: tr("Status"), width: 13, center: true },
+          { header: tr("Message"), width: 48, wrap: true },
+          { header: tr("Answers"), width: 48, wrap: true },
+          { header: tr("Notes"), width: 32, wrap: true },
         ],
         rows: filtered.map((r) => {
           const link = contactLinks(String(r.contact || ""))[0];
@@ -204,8 +200,8 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
             r.name,
             link ? { text: r.contact, link: link.href } : r.contact,
             r.service,
-            r.site === "trading" ? "Trading" : "AI",
-            r.lang === "ar" ? "Arabic" : "English",
+            r.site === "trading" ? tr("Trading") : tr("AI"),
+            r.lang === "ar" ? tr("Arabic") : tr("English"),
             { text: statusOf(r.status).label, fill, color },
             r.message,
             parseDetails(r.details).map((d) => `${d.q}: ${d.a}`).join("\n"),
@@ -213,11 +209,11 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
           ];
         }),
       },
-      `Exported ${fmt(new Date().toISOString())}  ·  ${filtered.length} lead${filtered.length === 1 ? "" : "s"}  ·  ${filters.join("  ·  ")}`,
+      tr("Exported {0}  ·  {1} lead{2}  ·  {3}", fmt(new Date().toISOString()), filtered.length, filtered.length === 1 ? "" : "s", filters.join("  ·  ")),
       [
-        { title: "By status", columns: [{ ...cols3[0], header: "Status" }, cols3[1], cols3[2]], rows: tally((r) => statusOf(r.status).label) },
-        { title: "By site", columns: [{ ...cols3[0], header: "Site" }, cols3[1], cols3[2]], rows: tally((r) => (r.site === "trading" ? "Trading" : "AI")) },
-        { title: "By service", columns: [{ ...cols3[0], header: "Service" }, cols3[1], cols3[2]], rows: tally((r) => r.service) },
+        { title: tr("By status"), columns: [{ ...cols3[0], header: tr("Status") }, cols3[1], cols3[2]], rows: tally((r) => statusOf(r.status).label) },
+        { title: tr("By site"), columns: [{ ...cols3[0], header: tr("Site") }, cols3[1], cols3[2]], rows: tally((r) => (r.site === "trading" ? tr("Trading") : tr("AI"))) },
+        { title: tr("By service"), columns: [{ ...cols3[0], header: tr("Service") }, cols3[1], cols3[2]], rows: tally((r) => r.service) },
       ],
     );
   };
@@ -227,26 +223,25 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
       <div className="flex flex-wrap items-center gap-2">
         <div data-tour="leads-search" className="relative min-w-[200px] flex-1">
           <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input className="input ps-10" placeholder="Search name, contact, service, notes…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input ps-10" placeholder={tr("Search name, contact, service, notes…")} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {role === "owner" && (
           <Segmented
             value={site}
             onChange={setSite}
             options={[
-              { id: "all", label: "All sites" },
-              { id: "ai", label: "AI" },
-              { id: "trading", label: "Trading" },
+              { id: "all", label: tr("All sites") },
+              { id: "ai", label: tr("AI") },
+              { id: "trading", label: tr("Trading") },
             ]}
           />
         )}
         <button data-tour="leads-export" className="btn-ghost px-4 py-2.5 text-xs" onClick={exportExcel} disabled={!filtered.length}>
-          <Download size={15} /> Export Excel
-        </button>
+          <Download size={15} />{" "}{tr("Export Excel")}</button>
       </div>
 
       <div data-tour="leads-status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {[{ id: "all", label: "All", tone: "" }, ...LEAD_STATUSES].map((s) => {
+        {[{ id: "all", label: tr("All"), tone: "" }, ...LEAD_STATUSES].map((s) => {
           const n = s.id === "all" ? rows?.length ?? 0 : count(s.id);
           const on = status === s.id;
           return (
@@ -270,7 +265,7 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <Empty icon={Inbox} title={rows.length ? "No leads match" : "No leads yet"} text={rows.length ? "Try another search or filter." : "Quote requests from the AI site land here, and you get a phone alert for each one."} />
+          <Empty icon={Inbox} title={rows.length ? tr("No leads match") : tr("No leads yet")} text={rows.length ? tr("Try another search or filter.") : tr("Quote requests from the AI site land here, and you get a phone alert for each one.")} />
         ) : (
           <ul className="divide-y divide-ink-line/60">
             {filtered.map((r) => {
@@ -289,8 +284,8 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
                       </span>
                     </span>
                     <span className="hidden min-w-0 sm:block">
-                      <span className="block truncate text-left text-sm text-[#c9d7ea]" dir="auto">{r.service || "General enquiry"}</span>
-                      <span className="block text-xs text-mute">{r.site === "trading" ? "Trading" : "AI"} · {r.lang === "ar" ? "Arabic" : "English"}</span>
+                      <span className="block truncate text-left text-sm text-[#c9d7ea]" dir="auto">{r.service || tr("General enquiry")}</span>
+                      <span className="block text-xs text-mute">{r.site === "trading" ? tr("Trading") : tr("AI")} · {r.lang === "ar" ? tr("Arabic") : tr("English")}</span>
                     </span>
                     <span className={`justify-self-end rounded-full border px-2.5 py-0.5 text-[12px] sm:text-[11px] font-bold ${st.tone}`}>{st.label}</span>
                     <span className="hidden w-24 text-end text-xs text-mute sm:block">{ago(r.created_at)}</span>
@@ -299,8 +294,8 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
                     <button
                       onClick={() => go("email", { lead: String(r.id) })}
                       className="me-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 transition hover:bg-aq/10 hover:text-aq-light sm:me-3"
-                      aria-label={`Email ${r.name}`}
-                      title="Email"
+                      aria-label={tr("Email {0}", r.name)}
+                      title={tr("Email")}
                     >
                       <Mail size={16} />
                     </button>
@@ -314,7 +309,7 @@ export function Leads({ openId, initialStatus, onCount, go }: { openId?: string;
         )}
       </Panel>
 
-      <Modal open={!!current} onClose={() => setOpen(null)} title="Lead" wide>
+      <Modal open={!!current} onClose={() => setOpen(null)} title={tr("Lead")} wide>
         {current && (
           <LeadDetail
             lead={current}

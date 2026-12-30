@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent,
 import { Select } from "../../components/Select";
 import { Empty, Field, Modal, Panel, Segmented, Skeleton, useAction, useToast } from "./kit";
 import { ago, api, emailOf, fmt, isEmail, send, type Json } from "./lib";
+import { tr, trx } from "./tr";
 
 type Lang = "en" | "ar";
 type Recipient = { email: string; name: string; leadId?: number };
@@ -37,7 +38,7 @@ function RecipientInput({ value, onChange, max }: { value: Recipient[]; onChange
       fresh.push({ email: p, name: "" });
     }
     if (fresh.length) onChange([...value, ...fresh]);
-    if (bad.length) toast(`Not an email address: ${bad.slice(0, 3).join(", ")}${bad.length > 3 ? "…" : ""}`, "error");
+    if (bad.length) toast(tr("Not an email address: {0}{1}", bad.slice(0, 3).join(", "), bad.length > 3 ? "…" : ""), "error");
     setText(bad.join(", "));
   };
 
@@ -62,14 +63,14 @@ function RecipientInput({ value, onChange, max }: { value: Recipient[]; onChange
       {value.map((r) => (
         <span key={r.email} className="inline-flex max-w-full items-center gap-1 rounded-full border border-aq/30 bg-aq/10 py-1 pe-1 ps-3 text-xs font-semibold text-aq-light" title={r.email} dir="ltr">
           <span className="truncate">{r.name ? `${r.name} · ${r.email}` : r.email}</span>
-          <button onClick={() => onChange(value.filter((x) => x.email !== r.email))} className="-my-1 grid h-10 w-10 shrink-0 place-items-center rounded-full sm:my-0 sm:h-5 sm:w-5 hover:bg-white/10" aria-label={`Remove ${r.email}`}>
+          <button onClick={() => onChange(value.filter((x) => x.email !== r.email))} className="-my-1 grid h-10 w-10 shrink-0 place-items-center rounded-full sm:my-0 sm:h-5 sm:w-5 hover:bg-white/10" aria-label={tr("Remove {0}", r.email)}>
             <X size={12} />
           </button>
         </span>
       ))}
       <input
         className="min-w-[10rem] flex-1 bg-transparent px-1.5 py-1 text-base text-white sm:text-sm placeholder:text-mute/60 focus:outline-none"
-        placeholder={value.length ? "Add another…" : "name@example.com, then Enter"}
+        placeholder={value.length ? tr("Add another…") : tr("name@example.com, then Enter")}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKey}
@@ -108,16 +109,16 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
   const allOn = selectable.length > 0 && selectable.every((l) => picked.has(l.id));
 
   return (
-    <Modal open={open} onClose={onClose} title="Pick from Leads" wide>
+    <Modal open={open} onClose={onClose} title={tr("Pick from Leads")} wide>
       <div className="space-y-3">
         <div className="relative">
           <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input className="input ps-10" placeholder="Search name, email, service…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+          <input className="input ps-10" placeholder={tr("Search name, email, service…")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         </div>
         {!leads ? (
           <Skeleton className="h-40" />
         ) : list.length === 0 ? (
-          <Empty icon={Users} title={leads.length ? "No leads match" : "No leads with an email yet"} text={leads.length ? "Try another search." : "Leads who type an email in the quote form show up here."} />
+          <Empty icon={Users} title={leads.length ? tr("No leads match") : tr("No leads with an email yet")} text={leads.length ? tr("Try another search.") : tr("Leads who type an email in the quote form show up here.")} />
         ) : (
           <>
             <label className="flex min-h-10 items-center gap-3 px-1 sm:min-h-0 text-xs font-bold text-mute">
@@ -126,9 +127,7 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
                 className="h-4 w-4 accent-aq"
                 checked={allOn}
                 onChange={() => setPicked((s) => (allOn ? new Set([...s].filter((id) => !selectable.some((l) => l.id === id))) : new Set([...s, ...selectable.map((l) => l.id)])))}
-              />
-              Select all {selectable.length} shown
-            </label>
+              />{trx("Select all {0} shown", selectable.length)}</label>
             <ul className="max-h-[50dvh] divide-y divide-ink-line/60 overflow-y-auto rounded-xl border border-ink-line">
               {list.map((l) => {
                 const added = already.has(l.email.toLowerCase());
@@ -143,9 +142,9 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
                         </span>
                       </span>
                       <span className="hidden min-w-0 max-w-[40%] text-end sm:block">
-                        <span className="block truncate text-xs text-[#c9d7ea]">{l.service || "General enquiry"}</span>
+                        <span className="block truncate text-xs text-[#c9d7ea]">{l.service || tr("General enquiry")}</span>
                         <span className="block text-[12px] sm:text-[11px] text-mute">
-                          {l.lang === "ar" ? "Arabic" : "English"} · {added ? "added" : ago(l.created_at)}
+                          {l.lang === "ar" ? tr("Arabic") : tr("English")} · {added ? tr("added") : ago(l.created_at)}
                         </span>
                       </span>
                     </label>
@@ -156,9 +155,7 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
           </>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-          <button className="btn-ghost px-4 py-2.5 text-xs" onClick={onClose}>
-            Cancel
-          </button>
+          <button className="btn-ghost px-4 py-2.5 text-xs" onClick={onClose}>{tr("Cancel")}</button>
           <button
             className="btn-primary px-4 py-2.5 text-xs"
             disabled={!picked.size}
@@ -167,7 +164,7 @@ function LeadPicker({ open, onClose, leads, chosen, onAdd }: { open: boolean; on
               onClose();
             }}
           >
-            <UserPlus size={15} /> Add {picked.size || ""} {picked.size === 1 ? "lead" : "leads"}
+            <UserPlus size={15} />{" "}{trx("Add {0} {1}", picked.size || "", picked.size === 1 ? tr("lead") : tr("leads"))}
           </button>
         </div>
       </div>
@@ -215,7 +212,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
     startedFromLead.current = true;
     const lead = leads.find((l) => l.id === Number(leadId));
     if (!lead) {
-      toast("That lead has no email address.", "error");
+      toast(tr("That lead has no email address."), "error");
       return;
     }
     setRecipients([{ email: lead.email, name: lead.name, leadId: lead.id }]);
@@ -235,7 +232,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
   const changeTemplate = (id: string) => {
     const t = setup.templates[template];
     const edited = (subject || body) && !(t && subject === t[lang].subject && body === t[lang].body);
-    if (edited && !confirm("Replace what you wrote with this template?")) return;
+    if (edited && !confirm(tr("Replace what you wrote with this template?"))) return;
     applyTemplate(id, lang);
   };
 
@@ -257,7 +254,7 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
           setPreviewSubject(r.subject);
           setPreviewErr("");
         })
-        .catch((e) => !ctrl.signal.aborted && setPreviewErr(e instanceof Error ? e.message : "Preview failed"));
+        .catch((e) => !ctrl.signal.aborted && setPreviewErr(e instanceof Error ? e.message : tr("Preview failed")));
     }, 400);
     return () => {
       clearTimeout(t);
@@ -267,20 +264,20 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
 
   const tooMany = recipients.length > setup.maxRecipients;
   const formError =
-    !subject.trim() ? "Write a subject." : subject.length > SUBJECT_MAX ? `Subject is over ${SUBJECT_MAX} characters.` : !body.trim() ? "Write a message." : body.length > BODY_MAX ? `Message is over ${BODY_MAX.toLocaleString()} characters.` : "";
+    !subject.trim() ? tr("Write a subject.") : subject.length > SUBJECT_MAX ? tr("Subject is over {0} characters.", SUBJECT_MAX) : !body.trim() ? tr("Write a message.") : body.length > BODY_MAX ? tr("Message is over {0} characters.", BODY_MAX.toLocaleString()) : "";
   const canSend = setup.mailEnabled && !formError && recipients.length > 0 && !tooMany;
 
   const sendTest = () =>
     run(async () => {
       const r = await api<{ to: string }>("/email/test", send("POST", { subject, body, lang, name: first?.name ?? "" }));
-      toast(`Test sent to ${r.to}`);
+      toast(tr("Test sent to {0}", r.to));
     });
   const sendAll = () =>
     run(async () => {
       const r = await api<{ queued: number; skipped: string[] }>("/email/send", send("POST", { recipients, subject, body, lang, template }));
       setConfirming(false);
-      toast(`Sending to ${r.queued} ${r.queued === 1 ? "person" : "people"}. Follow it in History.`);
-      if (r.skipped.length) toast(`Skipped: ${r.skipped.join(", ")}`, "error");
+      toast(tr("Sending to {0} {1}. Follow it in History.", r.queued, r.queued === 1 ? tr("person") : tr("people")));
+      if (r.skipped.length) toast(tr("Skipped: {0}", r.skipped.join(", ")), "error");
       setRecipients([]);
     });
 
@@ -289,27 +286,23 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <Panel title="Compose">
+      <Panel title={tr("Compose")}>
         <div className="space-y-4">
-          <div data-tour="email-to"><Field label="To" hint={tooMany ? <span className="text-rose-300">At most {setup.maxRecipients} people per send.</span> : "Type an address and press Enter or comma. Each person gets their own copy."}>
+          <div data-tour="email-to"><Field label={tr("To")} hint={tooMany ? <span className="text-rose-300">{trx("At most {0} people per send.", setup.maxRecipients)}</span> : tr("Type an address and press Enter or comma. Each person gets their own copy.")}>
             <RecipientInput value={recipients} onChange={setRecipients} max={setup.maxRecipients} />
           </Field></div>
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-ghost px-3.5 py-2 text-xs" onClick={() => setPicker(true)}>
-              <Users size={15} /> Pick from Leads
-            </button>
+              <Users size={15} />{" "}{tr("Pick from Leads")}</button>
             {recipients.length > 0 && (
-              <button className="min-h-10 rounded-xl px-3 py-2 text-xs font-bold text-mute hover:text-white sm:min-h-0" onClick={() => setRecipients([])}>
-                Clear all
-              </button>
+              <button className="min-h-10 rounded-xl px-3 py-2 text-xs font-bold text-mute hover:text-white sm:min-h-0" onClick={() => setRecipients([])}>{tr("Clear all")}</button>
             )}
             <span className={`ms-auto rounded-full border px-3 py-1 text-xs font-bold tabular-nums ${tooMany ? "border-rose-400/50 text-rose-300" : "border-ink-line text-mute"}`}>
-              {recipients.length} / {setup.maxRecipients} recipients
-            </span>
+              {trx("{0} / {1} recipients", recipients.length, setup.maxRecipients)}</span>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
-            <Field label="Language">
+            <Field label={tr("Language")}>
               <Segmented<Lang>
                 value={lang}
                 onChange={changeLang}
@@ -319,33 +312,29 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
                 ]}
               />
             </Field>
-            <Field label="Template">
-              <Select className="input py-2.5" value={template} onChange={changeTemplate} options={Object.entries(setup.templates).map(([id, t]) => ({ value: id, label: t.label }))} />
+            <Field label={tr("Template")}>
+              <Select className="input py-2.5" value={template} onChange={changeTemplate} options={Object.entries(setup.templates).map(([id, t]) => ({ value: id, label: tr(t.label) }))} />
             </Field>
           </div>
 
-          <Field label="Subject" hint={<span className="tabular-nums">{subject.length} / {SUBJECT_MAX}</span>}>
-            <input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={SUBJECT_MAX} dir={dir} placeholder={lang === "ar" ? "عنوان الإيميل" : "Email subject"} />
+          <Field label={tr("Subject")} hint={<span className="tabular-nums">{subject.length} / {SUBJECT_MAX}</span>}>
+            <input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={SUBJECT_MAX} dir={dir} placeholder={lang === "ar" ? "عنوان الإيميل" : tr("Email subject")} />
           </Field>
           <Field
-            label="Message"
+            label={tr("Message")}
             hint={
-              <>
-                Plain text: line breaks are kept. <code className="text-aq-light">{"{{name}}"}</code> becomes each person's first name and{" "}
-                <code className="text-aq-light">{"{{service}}"}</code> the service from their lead.
-              </>
+              <>{trx("Plain text: line breaks are kept. {0} becomes each person's first name and {1} the service from their lead.", <code className="text-aq-light">{"{{name}}"}</code>, <code className="text-aq-light">{"{{service}}"}</code>)}</>
             }
           >
-            <textarea className="input min-h-[14rem] leading-relaxed" rows={10} value={body} onChange={(e) => setBody(e.target.value)} maxLength={BODY_MAX} dir={dir} placeholder={lang === "ar" ? "اكتب رسالتك هون…" : "Write your message…"} />
+            <textarea className="input min-h-[14rem] leading-relaxed" rows={10} value={body} onChange={(e) => setBody(e.target.value)} maxLength={BODY_MAX} dir={dir} placeholder={lang === "ar" ? "اكتب رسالتك هون…" : tr("Write your message…")} />
           </Field>
 
           <div data-tour="email-actions" className="flex flex-col-reverse gap-2 border-t border-ink-line/70 pt-4 sm:flex-row sm:items-center">
-            <button className="btn-ghost px-4 py-2.5 text-xs" disabled={busy || !setup.mailEnabled || !!formError} onClick={sendTest} title={`Sends one copy to ${setup.team}`}>
-              <FlaskConical size={15} /> Send test to me
-            </button>
+            <button className="btn-ghost px-4 py-2.5 text-xs" disabled={busy || !setup.mailEnabled || !!formError} onClick={sendTest} title={tr("Sends one copy to {0}", setup.team)}>
+              <FlaskConical size={15} />{" "}{tr("Send test to me")}</button>
             {formError && (subject || body) && <p className="text-xs text-mute sm:ms-2">{formError}</p>}
             <button className="btn-primary px-5 py-2.5 sm:ms-auto" disabled={busy || !canSend} onClick={() => setConfirming(true)}>
-              <Send size={15} /> Send to {recipients.length} {recipients.length === 1 ? "person" : "people"}
+              <Send size={15} />{" "}{trx("Send to {0} {1}", recipients.length, recipients.length === 1 ? tr("person") : tr("people"))}
             </button>
           </div>
         </div>
@@ -353,15 +342,15 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
 
       <Panel
         tour="email-preview"
-        title="Preview"
-        action={<span className="truncate text-xs text-mute">{first ? `As ${first.name || first.email} sees it` : "Add a recipient to preview their name"}</span>}
+        title={tr("Preview")}
+        action={<span className="truncate text-xs text-mute">{first ? tr("As {0} sees it", first.name || first.email) : tr("Add a recipient to preview their name")}</span>}
         pad={false}
         className="xl:sticky xl:top-24 xl:self-start"
       >
         {preview ? (
-          <iframe title="Email preview" srcDoc={preview} sandbox="" className="block h-[70dvh] min-h-[420px] w-full rounded-b-2xl bg-[#050b18]" />
+          <iframe title={tr("Email preview")} srcDoc={preview} sandbox="" className="block h-[70dvh] min-h-[420px] w-full rounded-b-2xl bg-[#050b18]" />
         ) : (
-          <Empty icon={Mail} title={previewErr || "Nothing to preview yet"} text={previewErr ? undefined : "Pick a template or write a subject and a message."} />
+          <Empty icon={Mail} title={previewErr || tr("Nothing to preview yet")} text={previewErr ? undefined : tr("Pick a template or write a subject and a message.")} />
         )}
       </Panel>
 
@@ -376,18 +365,15 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
         }}
       />
 
-      <Modal open={confirming} onClose={() => !busy && setConfirming(false)} title="Send this email?">
+      <Modal open={confirming} onClose={() => !busy && setConfirming(false)} title={tr("Send this email?")}>
         <div className="space-y-4 text-sm">
           <p>
-            <b>{recipients.length}</b> {recipients.length === 1 ? "person" : "people"} will each get their own copy of:
-          </p>
+            {trx("{0} {1} will each get their own copy of:", <b>{recipients.length}</b>, recipients.length === 1 ? tr("person") : tr("people"))}</p>
           <p className="rounded-xl border border-ink-line bg-ink/60 p-3 font-semibold" dir={dir}>
             {previewSubject || subject}
           </p>
           {/\{\{\s*(name|service)\s*\}\}/i.test(subject) && first && (
-            <p className="-mt-2 text-xs text-mute">
-              As {first.name || first.email} will see it. Each person gets their own name{/service/i.test(subject) ? " and service" : ""}.
-            </p>
+            <p className="-mt-2 text-xs text-mute">{trx("As {0} will see it. Each person gets their own name{1}.", first.name || first.email, /service/i.test(subject) ? tr(" and service") : "")}</p>
           )}
           <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-mute" dir="ltr">
             {recipients.map((r) => (
@@ -397,13 +383,11 @@ function Compose({ setup, leadId }: { setup: Setup; leadId?: string }) {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-mute">They go out one by one, about {seconds < 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`} in all. This can't be undone.</p>
+          <p className="text-xs text-mute">{trx("They go out one by one, about {0} in all. This can't be undone.", seconds < 60 ? tr("{0} seconds", seconds) : tr("{0} minutes", Math.ceil(seconds / 60)))}</p>
           <div className="flex justify-end gap-2">
-            <button className="btn-ghost px-4 py-2.5 text-xs" disabled={busy} onClick={() => setConfirming(false)}>
-              Cancel
-            </button>
+            <button className="btn-ghost px-4 py-2.5 text-xs" disabled={busy} onClick={() => setConfirming(false)}>{tr("Cancel")}</button>
             <button className="btn-primary px-5 py-2.5" disabled={busy} onClick={sendAll}>
-              <Send size={15} /> {busy ? "Sending…" : "Send now"}
+              <Send size={15} /> {busy ? tr("Sending…") : tr("Send now")}
             </button>
           </div>
         </div>
@@ -420,7 +404,7 @@ function StatusBadge({ status, error }: { status: string; error?: string }) {
       title={!ok && error ? error : undefined}
       className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[12px] sm:text-[11px] font-bold ${ok ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300" : "cursor-help border-rose-400/40 bg-rose-500/15 text-rose-300"}`}
     >
-      {ok ? "Sent" : "Failed"}
+      {ok ? tr("Sent") : tr("Failed")}
     </span>
   );
 }
@@ -467,7 +451,7 @@ function History() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
           <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input className="input ps-10" placeholder="Search address or subject…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input ps-10" placeholder={tr("Search address or subject…")} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Segmented
           value={status}
@@ -476,9 +460,9 @@ function History() {
             setPage(1);
           }}
           options={[
-            { id: "all", label: "All" },
-            { id: "sent", label: "Sent" },
-            { id: "failed", label: "Failed" },
+            { id: "all", label: tr("All") },
+            { id: "sent", label: tr("Sent") },
+            { id: "failed", label: tr("Failed") },
           ]}
         />
       </div>
@@ -491,14 +475,14 @@ function History() {
             ))}
           </div>
         ) : data.items.length === 0 ? (
-          <Empty icon={Mail} title={needle || status !== "all" ? "No emails match" : "No emails sent yet"} text={needle || status !== "all" ? "Try another search or filter." : "Emails you send from Compose show up here, one row per person."} />
+          <Empty icon={Mail} title={needle || status !== "all" ? tr("No emails match") : tr("No emails sent yet")} text={needle || status !== "all" ? tr("Try another search or filter.") : tr("Emails you send from Compose show up here, one row per person.")} />
         ) : (
           <>
             <div className="hidden grid-cols-[9rem_minmax(0,1fr)_minmax(0,1.4fr)_5rem] gap-4 border-b border-ink-line/70 px-5 py-2.5 text-[12px] sm:text-[11px] font-bold uppercase tracking-wider text-mute md:grid">
-              <span>Date</span>
-              <span>To</span>
-              <span>Subject</span>
-              <span className="text-end">Status</span>
+              <span>{tr("Date")}</span>
+              <span>{tr("To")}</span>
+              <span>{tr("Subject")}</span>
+              <span className="text-end">{tr("Status")}</span>
             </div>
             <ul className="divide-y divide-ink-line/60">
               {data.items.map((r) => (
@@ -528,14 +512,12 @@ function History() {
             </ul>
             {data.pages > 1 && (
               <footer className="flex items-center justify-between gap-3 border-t border-ink-line/70 px-4 py-3 text-xs text-mute sm:px-5">
-                <span className="tabular-nums">
-                  Page {page} of {data.pages} · {data.total} emails
-                </span>
+                <span className="tabular-nums">{trx("Page {0} of {1} · {2} emails", page, data.pages, data.total)}</span>
                 <span className="flex gap-2">
-                  <button className="btn-ghost px-3 py-2 text-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+                  <button className="btn-ghost px-3 py-2 text-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label={tr("Previous page")}>
                     <ChevronLeft size={15} />
                   </button>
-                  <button className="btn-ghost px-3 py-2 text-xs" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+                  <button className="btn-ghost px-3 py-2 text-xs" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)} aria-label={tr("Next page")}>
                     <ChevronRight size={15} />
                   </button>
                 </span>
@@ -545,7 +527,7 @@ function History() {
         )}
       </Panel>
 
-      <Modal open={openId !== null} onClose={() => setOpenId(null)} title="Email" wide>
+      <Modal open={openId !== null} onClose={() => setOpenId(null)} title={tr("Email")} wide>
         {!detail ? (
           <Skeleton className="h-64" />
         ) : (
@@ -560,7 +542,7 @@ function History() {
                   {detail.to_addr}
                 </p>
                 <p className="mt-0.5 text-xs text-mute">
-                  {fmt(detail.created_at)} · {detail.lang === "ar" ? "Arabic" : "English"}
+                  {fmt(detail.created_at)} · {detail.lang === "ar" ? tr("Arabic") : tr("English")}
                   {detail.template ? ` · ${detail.template}` : ""}
                 </p>
               </div>
@@ -571,7 +553,7 @@ function History() {
                 <TriangleAlert size={15} className="mt-px shrink-0" /> <span className="break-words">{detail.error}</span>
               </p>
             )}
-            <iframe title="Sent email" srcDoc={detail.html} sandbox="" className="block h-[65dvh] w-full rounded-xl border border-ink-line bg-[#050b18]" />
+            <iframe title={tr("Sent email")} srcDoc={detail.html} sandbox="" className="block h-[65dvh] w-full rounded-xl border border-ink-line bg-[#050b18]" />
           </div>
         )}
       </Modal>
@@ -596,8 +578,8 @@ export function Email({ leadId }: { leadId?: string }) {
         value={tab}
         onChange={setTab}
         options={[
-          { id: "compose", label: "Compose" },
-          { id: "history", label: "History" },
+          { id: "compose", label: tr("Compose") },
+          { id: "history", label: tr("History") },
         ]}
       />
       </div>
@@ -606,11 +588,8 @@ export function Email({ leadId }: { leadId?: string }) {
         <div className="flex items-start gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
           <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-300" />
           <div>
-            <p className="font-bold">Email is off on the server</p>
-            <p className="mt-0.5 text-amber-100/80">
-              Set <code className="font-bold">SMTP_USER</code> and <code className="font-bold">SMTP_PASS</code> in the server's environment variables (Coolify), then redeploy. You can still write and
-              preview emails, but nothing can be sent until then.
-            </p>
+            <p className="font-bold">{tr("Email is off on the server")}</p>
+            <p className="mt-0.5 text-amber-100/80">{trx("Set {0} and {1} in the server's environment variables (Coolify), then redeploy. You can still write and preview emails, but nothing can be sent until then.", <code className="font-bold">SMTP_USER</code>, <code className="font-bold">SMTP_PASS</code>)}</p>
           </div>
         </div>
       )}

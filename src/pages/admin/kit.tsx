@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, CheckCircle2, Minus, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { num } from "./lib";
+import { tr } from "./tr";
 
 // ---------------- toasts ----------------
 type Toast = { id: number; msg: string; kind: "ok" | "error" };
@@ -52,7 +53,7 @@ export function useAction() {
         if (ok) toast(ok);
         return r;
       } catch (e) {
-        toast(e instanceof Error ? e.message : "Something went wrong", "error");
+        toast(e instanceof Error ? e.message : tr("Something went wrong"), "error");
         return undefined;
       } finally {
         setBusy(false);
@@ -172,7 +173,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
           >
             <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-line bg-ink-2/95 px-5 py-4 backdrop-blur">
               <h2 className="flex-1 font-bold">{title}</h2>
-              <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-8 sm:w-8 hover:bg-white/5 hover:text-white" aria-label="Close">
+              <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-8 sm:w-8 hover:bg-white/5 hover:text-white" aria-label={tr("Close")}>
                 <X size={18} />
               </button>
             </header>
@@ -186,7 +187,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
 
 // ---------------- numbers & charts ----------------
 export function Delta({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-[12px] sm:text-[11px] font-bold text-emerald-300">new</span>;
+  if (value === null) return <span className="text-[12px] sm:text-[11px] font-bold text-emerald-300">{tr("new")}</span>;
   if (Math.abs(value) < 0.5)
     return (
       <span className="inline-flex items-center gap-0.5 text-[12px] sm:text-[11px] font-bold text-mute">
@@ -196,7 +197,7 @@ export function Delta({ value }: { value: number | null }) {
   const up = value > 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[12px] sm:text-[11px] font-bold ${up ? "text-emerald-300" : "text-rose-300"}`}>
+    <span dir="ltr" className={`inline-flex items-center gap-0.5 text-[12px] sm:text-[11px] font-bold ${up ? "text-emerald-300" : "text-rose-300"}`}>
       <Icon size={12} />
       {Math.abs(value) >= 1000 ? "999+" : Math.round(Math.abs(value))}%
     </span>
@@ -276,7 +277,7 @@ export function AreaChart({ labels, series, height = 220 }: { labels: string[]; 
           </span>
         ))}
       </div>
-      <div ref={box} className="relative touch-none" onPointerMove={move} onPointerLeave={() => setHover(null)} onPointerDown={move}>
+      <div ref={box} dir="ltr" className="relative touch-none" onPointerMove={move} onPointerLeave={() => setHover(null)} onPointerDown={move}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full" style={{ height: H }}>
           <defs>
             {series.map((s) => (
@@ -327,7 +328,7 @@ export function AreaChart({ labels, series, height = 220 }: { labels: string[]; 
 }
 
 /** Ranked list with a bar behind each row. */
-export function BarList({ rows, empty = "No data yet." }: { rows: { label: ReactNode; value: number; key?: string }[]; empty?: string }) {
+export function BarList({ rows, empty = tr("No data yet.") }: { rows: { label: ReactNode; value: number; key?: string }[]; empty?: string }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-mute">{empty}</p>;
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (

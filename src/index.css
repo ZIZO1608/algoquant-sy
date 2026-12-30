@@ -301,3 +301,11 @@ svg.nudge { transition: translate 200ms ease-out; }
 @media (max-width: 374px) {
   header .logo-link span > span { display: none; }
 }
+
+/* The admin in Arabic: names, emails and links keep their own direction but line up on the right, arrows point the other way,
+   and Arabic letters stay joined (letter-spacing breaks them). */
+html[data-admin][dir="rtl"] :is(span, p, ul)[dir="ltr"],
+html[data-admin][dir="rtl"] :is(b, p)[dir="auto"]:is(.truncate, [class*="line-clamp-"]),
+html[data-admin][dir="rtl"] .text-left { text-align: right; }
+html[data-admin][dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left) { transform: scaleX(-1); }
+html[data-admin][dir="rtl"] [class*="tracking-"]:not([dir="ltr"]) { letter-spacing: 0; }

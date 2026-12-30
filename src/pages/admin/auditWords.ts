@@ -167,13 +167,17 @@ const MODE: Record<string, string> = { scalp: "scalping", long: "long term" };
 
 const plain = (code: string) => code.replace(/[_.]/g, " ");
 const start = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const list = (detail: string, words: Record<string, string>) => start(detail.split(", ").map((k) => words[k] ?? plain(k)).join(", "));
+/** Turns a sentence into the admin's language; {0}, {1}… are the values. English as it is by default. */
+type Say = (en: string, ...values: unknown[]) => string;
+const english: Say = (en, ...values) => en.replace(/\{(\d+)\}/g, (_, i) => String(values[Number(i)]));
+const comma = (say: Say) => (say === english ? ", " : say(", "));
+const list = (detail: string, words: Record<string, string>, say: Say) => start(detail.split(", ").map((k) => say(words[k] ?? plain(k))).join(comma(say)));
 
-export const titleWords = (action: string) => LABELS[action] ?? start(plain(action));
+export const titleWords = (action: string, say: Say = english) => say(LABELS[action] ?? start(plain(action)));
 
-export function detailWords(action: string, detail: string): string {
-  if (action === "settings.update") return list(detail, SETTING);
-  if (action === "research.policy") return list(detail, DECISION);
+export function detailWords(action: string, detail: string, say: Say = english): string {
+  if (action === "settings.update") return list(detail, SETTING, say);
+  if (action === "research.policy") return list(detail, DECISION, say);
   if (action === "instagram.settings")
     return start(
       detail
@@ -181,21 +185,22 @@ export function detailWords(action: string, detail: string): string {
         .map((part) => {
           const [k, ...rest] = part.split("=");
           const v = rest.join("=");
-          return rest.length ? `${INSTAGRAM[k] ?? plain(k)}: ${VALUE[k]?.[v] ?? v}` : (INSTAGRAM[k] ?? plain(k));
+          const name = say(INSTAGRAM[k] ?? plain(k));
+          return rest.length ? `${name}: ${VALUE[k]?.[v] ? say(VALUE[k][v]) : v}` : name;
         })
-        .join(", "),
+        .join(comma(say)),
     );
-  if (action === "brief.write") return detail === "ai" ? "Written by the AI" : detail === "rules" ? "Written from the numbers, without the AI" : detail;
+  if (action === "brief.write") return detail === "ai" ? say("Written by the AI") : detail === "rules" ? say("Written from the numbers, without the AI") : detail;
   if (action === "research.study") {
     const [mode, symbol, ...indicator] = detail.split(" ");
-    return MODE[mode] ? `${indicator.join(" ")} on ${symbol}, ${MODE[mode]}` : detail;
+    return MODE[mode] ? say("{0} on {1}, {2}", indicator.join(" "), symbol, say(MODE[mode])) : detail;
   }
-  if (action.startsWith("admin.")) return WHO[detail] ?? detail;
-  if (action === "lead.status" || action === "submission.status") return detail.replace(/: (\w+) → (\w+)$/, (_, a, b) => `: ${STATUS[a] ?? a} → ${STATUS[b] ?? b}`);
+  if (action.startsWith("admin.")) return WHO[detail] ? say(WHO[detail]) : detail;
+  if (action === "lead.status" || action === "submission.status") return detail.replace(/: (\w+) → (\w+)$/, (_, a, b) => `: ${say(STATUS[a] ?? a)} → ${say(STATUS[b] ?? b)}`);
   if (action.startsWith("research.")) {
     // a model's version, such as zscore-xauusd-l-0001
     const m = /^(.+)-([a-z0-9]+)-([sl])-(\d+)$/.exec(detail);
-    if (m) return `${plain(m[1]).toUpperCase()} on ${m[2].toUpperCase()}, ${m[3] === "s" ? MODE.scalp : MODE.long}, version ${Number(m[4])}`;
+    if (m) return say("{0} on {1}, {2}, version {3}", plain(m[1]).toUpperCase(), m[2].toUpperCase(), say(m[3] === "s" ? MODE.scalp : MODE.long), Number(m[4]));
   }
   return detail;
 }

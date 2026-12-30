@@ -1,6 +1,7 @@
 // Branded Excel exports for the admin. exceljs is loaded only when an export is clicked,
 // so it never ships to site visitors.
 import type { Workbook, Worksheet } from "exceljs";
+import { isAr, tr } from "./tr";
 
 const C = {
   ink: "FF050B18",
@@ -98,14 +99,14 @@ function writeTable(ws: Worksheet, start: number, table: Table, opts: { filter?:
   columns.forEach((col, i) => (ws.getColumn(i + 1).width = col.width));
   const last = start + rows.length;
   if (opts.filter && rows.length) ws.autoFilter = { from: { row: start, column: 1 }, to: { row: last, column: columns.length } };
-  if (opts.freeze) ws.views = [{ state: "frozen", ySplit: start, showGridLines: false }];
+  if (opts.freeze) ws.views = [{ rightToLeft: isAr, state: "frozen", ySplit: start, showGridLines: false }];
   return last + 1;
 }
 
 function footer(ws: Worksheet, row: number, cols: number) {
   ws.mergeCells(row + 1, 1, row + 1, cols);
   const c = ws.getCell(row + 1, 1);
-  c.value = "AlgoQuant · algoquant-sy.com · Contains customer data, keep it private.";
+  c.value = tr("AlgoQuant · algoquant-sy.com · Contains customer data, keep it private.");
   c.font = { name: FONT, size: 9, italic: true, color: { argb: C.mute } };
   c.alignment = { indent: 1 };
 }
@@ -135,16 +136,16 @@ export async function downloadExcel(name: string, main: Table, subtitle: string,
     properties: { tabColor: { argb: C.aq } },
   });
   const cols = main.columns.length;
-  const start = banner(ws, logo, cols, `AlgoQuant · ${main.title}`, subtitle);
+  const start = banner(ws, logo, cols, tr("AlgoQuant · {0}", main.title), subtitle);
   footer(ws, writeTable(ws, start, main, { filter: true, freeze: true }), cols);
 
   if (summary.length) {
-    const ss = wb.addWorksheet("Summary", { properties: { tabColor: { argb: C.deep } }, pageSetup: { fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    const ss = wb.addWorksheet(tr("Summary"), { properties: { tabColor: { argb: C.deep } }, pageSetup: { fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
     const width = Math.max(...summary.map((t) => t.columns.length));
     // the banner runs wider than the small tables so the title and subtitle fit
     const span = Math.max(width + 3, 6);
-    let row = banner(ss, logo, span, "AlgoQuant · Summary", subtitle);
-    ss.views = [{ showGridLines: false }];
+    let row = banner(ss, logo, span, tr("AlgoQuant · Summary"), subtitle);
+    ss.views = [{ rightToLeft: isAr, showGridLines: false }];
     for (const t of summary) {
       const k = ss.getCell(row, 1);
       k.value = t.title.toUpperCase();

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CandlestickChart, Compass, ExternalLink, Lock, LogOut, Menu, RefreshCw, Sparkles, User, X } from "lucide-react";
+import { Bell, CandlestickChart, Compass, ExternalLink, Languages, Lock, LogOut, Menu, RefreshCw, Sparkles, User, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
@@ -23,13 +23,14 @@ import { Prices } from "./Prices";
 import { Services } from "./Services";
 import { Settings } from "./Settings";
 import { Submissions } from "./Submissions";
+import { isAr, switchLang, tr, trServer } from "./tr";
 
 // the tour engine and its text load only after sign-in, in their own chunk
 const AdminTour = lazy(() => import("../../tour/AdminTour"));
 
 const SIGN_IN = {
-  trading: { title: "Trading admin", text: "Bots, customers, opportunities and the market view.", icon: CandlestickChart },
-  ai: { title: "AI admin", text: "AI services, prices, Instagram and customer chats.", icon: Sparkles },
+  trading: { title: tr("Trading admin"), text: tr("Bots, customers, opportunities and the market view."), icon: CandlestickChart },
+  ai: { title: tr("AI admin"), text: tr("AI services, prices, Instagram and customer chats."), icon: Sparkles },
 };
 
 function Login({ onDone }: { onDone: (role: Role) => void }) {
@@ -40,7 +41,7 @@ function Login({ onDone }: { onDone: (role: Role) => void }) {
   const { title, text, icon: Icon } = SIGN_IN[site];
   useLook(site);
   useEffect(() => {
-    document.title = `${title} · AlgoQuant`;
+    document.title = tr("{0} · AlgoQuant", title);
   }, [title]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -56,11 +57,11 @@ function Login({ onDone }: { onDone: (role: Role) => void }) {
     const out = await res?.json().catch(() => ({}));
     setBusy(false);
     if (res?.ok) return onDone(out?.role ?? "owner");
-    setErr(out?.error || "Login failed");
+    setErr(out?.error ? trServer(out.error) : tr("Login failed"));
     if (out?.site) setOther(out.site);
   };
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-ink p-5" dir="ltr">
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-ink p-5">
       <SignInArt site={site} />
       <motion.form
         initial={{ opacity: 0, y: 16 }}
@@ -68,7 +69,12 @@ function Login({ onDone }: { onDone: (role: Role) => void }) {
         onSubmit={submit}
         className="relative w-full max-w-sm rounded-3xl border border-ink-line bg-ink-2/90 p-7 shadow-2xl backdrop-blur-xl"
       >
-        <Logo />
+        <div className="flex items-center justify-between gap-3">
+          <Logo />
+          <button type="button" onClick={switchLang} lang={isAr ? "en" : "ar"} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-mute hover:text-white">
+            <Languages size={16} /> {isAr ? "English" : "العربية"}
+          </button>
+        </div>
         <div className="mt-6 flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-aq/15 text-aq-light">
             <Icon size={22} />
@@ -78,24 +84,23 @@ function Login({ onDone }: { onDone: (role: Role) => void }) {
         <p className="mt-3 text-sm text-mute">{text}</p>
         <div className="relative mt-6">
           <User size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input name="username" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} className="input ps-10" placeholder="Username" aria-label="Username" />
+          <input name="username" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} className="input ps-10" placeholder={tr("Username")} aria-label={tr("Username")} />
         </div>
         <div className="relative mt-3">
           <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input name="password" type="password" required autoComplete="current-password" className="input ps-10" placeholder="Password" aria-label="Password" />
+          <input name="password" type="password" required autoComplete="current-password" className="input ps-10" placeholder={tr("Password")} aria-label={tr("Password")} />
         </div>
         {err && (
           <p role="alert" className="mt-3 text-sm text-rose-300">
             {err}{" "}
             {other && (
-              <a href={adminUrl(other)} className="font-semibold text-aq-light underline">
-                Open the {SIGN_IN[other].title.replace("admin", "sign-in page")}
+              <a href={adminUrl(other)} className="font-semibold text-aq-light underline">{other === "trading" ? tr("Open the trading sign-in page") : tr("Open the AI sign-in page")}
               </a>
             )}
           </p>
         )}
         <button className="btn-primary mt-5 w-full" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? tr("Signing in…") : tr("Sign in")}
         </button>
       </motion.form>
     </div>
@@ -146,7 +151,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
   };
   return (
     <div className="relative" ref={box}>
-      <button data-tour="admin-bell" onClick={() => setOpen((o) => !o)} className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+      <button data-tour="admin-bell" onClick={() => setOpen((o) => !o)} className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60" aria-label={tr("Notifications{0}", unread ? tr(", {0} unread", unread) : "")}>
         <Bell size={17} />
         {unread > 0 && (
           <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-aq-strong px-1 text-[12px] sm:text-[10px] font-bold tabular-nums shadow-[0_0_12px_rgb(var(--aq)/0.8)]">
@@ -164,11 +169,9 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
             className="absolute end-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-ink-line bg-ink-2 shadow-2xl"
           >
             <header className="flex items-center justify-between border-b border-ink-line/70 px-4 py-3">
-              <p className="text-sm font-bold">Notifications</p>
+              <p className="text-sm font-bold">{tr("Notifications")}</p>
               {unread > 0 && (
-                <button onClick={readAll} className="-my-2 min-h-10 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">
-                  Mark all read
-                </button>
+                <button onClick={readAll} className="-my-2 min-h-10 text-xs font-bold text-aq-light hover:underline sm:my-0 sm:min-h-0">{tr("Mark all read")}</button>
               )}
             </header>
             <div className="max-h-[60dvh] overflow-y-auto">
@@ -181,7 +184,7 @@ function BellMenu({ unread, onOpen, onChange }: { unread: number; onOpen: (n: Js
                   }}
                 />
               ) : (
-                <p className="p-6 text-center text-sm text-mute">Loading…</p>
+                <p className="p-6 text-center text-sm text-mute">{tr("Loading…")}</p>
               )}
             </div>
           </motion.div>
@@ -229,7 +232,7 @@ function AdminApp() {
   const refreshSummary = useCallback(() => {
     api<{ newLeads: number; unread: number; newSubmissions: number; igWaiting: number }>("/summary")
       .then((s) => {
-        if (lastUnread.current !== null && s.unread > lastUnread.current) toast(`${s.unread - lastUnread.current} new notification${s.unread - lastUnread.current > 1 ? "s" : ""}`);
+        if (lastUnread.current !== null && s.unread > lastUnread.current) toast(tr("{0} new notification{1}", s.unread - lastUnread.current, s.unread - lastUnread.current > 1 ? "s" : ""));
         lastUnread.current = s.unread;
         setSummary(s);
       })
@@ -248,8 +251,8 @@ function AdminApp() {
   }, [refreshSummary]);
 
   useEffect(() => {
-    const label = TABS.find((t) => t.id === tab)?.label ?? "Admin";
-    document.title = `${summary.unread ? `(${summary.unread}) ` : ""}${label} · AlgoQuant ${role === "owner" ? "Admin" : SIGN_IN[role].title}`;
+    const label = TABS.find((t) => t.id === tab)?.label ?? tr("Admin");
+    document.title = tr("{0}{1} · AlgoQuant {2}", summary.unread ? `(${summary.unread}) ` : "", label, role === "owner" ? tr("Admin") : SIGN_IN[role].title);
   }, [tab, summary.unread, role]);
 
   /** Opens what a notification points to, and marks it read. */
@@ -307,21 +310,22 @@ function AdminApp() {
   const sidebarFooter = (
     <div className="space-y-1 border-t border-ink-line/70 pt-4 [@media(max-height:860px)]:pt-2">
       <a href={role === "owner" ? "/" : siteHref(role)} target="_blank" rel="noreferrer" data-tour="admin-view-site" className="flex items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
-        <ExternalLink size={17} /> View site
-      </a>
-      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
-        <LogOut size={17} /> Log out
+        <ExternalLink size={17} />{" "}{tr("View site")}</a>
+      <button onClick={switchLang} lang={isAr ? "en" : "ar"} data-tour="admin-language" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+        <Languages size={17} /> {isAr ? "English" : "العربية"}
       </button>
+      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 [@media(max-height:860px)]:py-1.5 max-lg:min-h-10 text-sm font-semibold text-[#9fb4d1] hover:bg-white/[0.04] hover:text-white">
+        <LogOut size={17} className="rtl:rotate-180" />{" "}{tr("Log out")}</button>
     </div>
   );
 
   return (
-    <div className="min-h-dvh bg-ink lg:ps-[264px]" dir="ltr">
+    <div className="min-h-dvh bg-ink lg:ps-[264px]">
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col gap-6 [@media(max-height:860px)]:gap-4 border-e border-ink-line bg-ink-2/50 p-4 lg:flex">
         <div className="px-2 pt-1">
           <Logo size={30} />
-          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-aq-light">{role === "owner" ? "Admin · all sites" : SIGN_IN[role].title}</p>
+          <p className="mt-1.5 text-[12px] sm:text-[11px] font-semibold uppercase tracking-widest text-aq-light">{role === "owner" ? tr("Admin · all sites") : SIGN_IN[role].title}</p>
         </div>
         {nav}
         {sidebarFooter}
@@ -334,17 +338,17 @@ function AdminApp() {
             <motion.div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} />
             <motion.aside
               className="fixed inset-y-0 start-0 z-50 flex w-[280px] flex-col gap-6 border-e border-ink-line bg-ink-2 p-4 lg:hidden"
-              initial={{ x: -300 }}
+              initial={{ x: isAr ? 300 : -300 }}
               animate={{ x: 0 }}
-              exit={{ x: -300 }}
+              exit={{ x: isAr ? 300 : -300 }}
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
             >
               <div className="flex items-center justify-between px-2 pt-1">
                 <div>
                   <Logo size={28} />
-                  <p className="mt-1 text-[12px] font-semibold uppercase tracking-widest text-aq-light">{role === "owner" ? "Admin · all sites" : SIGN_IN[role].title}</p>
+                  <p className="mt-1 text-[12px] font-semibold uppercase tracking-widest text-aq-light">{role === "owner" ? tr("Admin · all sites") : SIGN_IN[role].title}</p>
                 </div>
-                <button data-tour="admin-menu-close" onClick={() => setDrawer(false)} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-white/5" aria-label="Close menu">
+                <button data-tour="admin-menu-close" onClick={() => setDrawer(false)} className="grid h-10 w-10 place-items-center rounded-lg text-mute sm:h-9 sm:w-9 hover:bg-white/5" aria-label={tr("Close menu")}>
                   <X size={18} />
                 </button>
               </div>
@@ -357,7 +361,7 @@ function AdminApp() {
 
       <header className="sticky top-0 z-20 border-b border-ink-line/70 bg-ink/85 backdrop-blur-md">
         <div className="flex h-16 items-center gap-2 px-4 sm:gap-3 sm:px-8">
-          <button data-tour="admin-menu-button" onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" aria-label="Open menu">
+          <button data-tour="admin-menu-button" onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line lg:hidden" aria-label={tr("Open menu")}>
             <Menu size={18} />
           </button>
           <div className="min-w-0 flex-1">
@@ -367,10 +371,10 @@ function AdminApp() {
           <button
             data-tour-start=""
             className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border border-ink-line bg-white/5 px-2.5 text-sm font-semibold hover:border-aq/60 sm:px-3"
-            aria-label="Take a tour"
-            title="Take a tour"
+            aria-label={tr("Take a tour")}
+            title={tr("Take a tour")}
           >
-            <Compass size={16} /> <span className="hidden sm:inline">Tour</span>
+            <Compass size={16} /> <span className="hidden sm:inline">{tr("Tour")}</span>
           </button>
           <button
             onClick={() => {
@@ -378,7 +382,7 @@ function AdminApp() {
               refreshSummary();
             }}
             className="grid h-10 w-10 place-items-center rounded-xl border border-ink-line bg-white/5 hover:border-aq/60"
-            aria-label="Refresh"
+            aria-label={tr("Refresh")}
           >
             <RefreshCw size={16} />
           </button>
@@ -420,8 +424,6 @@ export default function Admin() {
   const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
-    document.documentElement.dir = "ltr";
-    document.documentElement.lang = "en";
     let ended = false; // the server said the session is over (or this page is gone): stop asking
     let timer = 0;
     const out = () => {
@@ -446,7 +448,7 @@ export default function Admin() {
     };
   }, []);
 
-  if (role === null) return <div className="grid min-h-dvh place-items-center bg-ink p-5 text-center text-sm text-mute">{waiting && <p role="status">The server isn't answering. Trying again by itself…</p>}</div>;
+  if (role === null) return <div className="grid min-h-dvh place-items-center bg-ink p-5 text-center text-sm text-mute">{waiting && <p role="status">{tr("The server isn't answering. Trying again by itself…")}</p>}</div>;
   return (
     <ToastProvider>
       {role ? (

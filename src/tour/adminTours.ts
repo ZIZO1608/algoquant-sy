@@ -1,5 +1,5 @@
 // Tours for the admin, in English and Arabic. Loaded only after sign-in.
-// The admin's screens are English, so the Arabic text keeps button and page names as they are written on screen.
+// Button and page names in the Arabic text are the ones on the Arabic screens (src/pages/admin/ar.ts).
 // Text only: edit freely, keep each `text` to one or two short sentences.
 // Nothing here presses Save, Send or Delete: the tours only point and explain.
 import type { TourDefinition, TourStep } from "./site-tour";
@@ -52,7 +52,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Every job has its page", ar: "لكل عمل صفحته" },
         text: {
           en: "Sales holds leads and chats, and the site's group holds its content. Engage is email and notifications. System is settings and the log.",
-          ar: "في Sales العملاء والمحادثات، وفي قسم الموقع محتواه. وفي Engage الإيميل والإشعارات، وفي System الإعدادات وسجل النشاط.",
+          ar: "في «المبيعات» العملاء والمحادثات، وفي قسم الموقع محتواه. وفي «التواصل مع الناس» الإيميل والإشعارات، وفي «النظام» الإعدادات وسجل النشاط.",
         },
       },
       {
@@ -76,7 +76,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Newest leads first", ar: "أحدث العملاء أولاً" },
         text: {
           en: "Click one to open it. A lead still marked New after a day also sends a reminder to your phone.",
-          ar: "اضغط على أي عميل لفتحه. وإذا بقي في حالة New أكثر من يوم، يصلك تذكير على هاتفك.",
+          ar: "اضغط على أي عميل لفتحه. وإذا بقي في حالة «جديد» أكثر من يوم، يصلك تذكير على هاتفك.",
         },
       },
       {
@@ -90,10 +90,10 @@ export const adminTours: TourDefinition[] = [
       {
         target: '[data-tour="nav-leads"]',
         ...inSidebar,
-        title: { en: "Start your day in Leads", ar: "ابدأ يومك من Leads" },
+        title: { en: "Start your day in Leads", ar: "ابدأ يومك من «العملاء»" },
         text: {
           en: "The number next to Leads is how many are still waiting for a reply.",
-          ar: "هنا تجد العملاء الجدد. والرقم بجانب Leads هو عدد من ينتظرون ردك.",
+          ar: "هنا تجد العملاء الجدد. والرقم بجانب «العملاء» هو عدد من ينتظرون ردك.",
         },
       },
       {
@@ -101,7 +101,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Every page has its own tour", ar: "لكل صفحة جولتها" },
         text: {
           en: "Press Tour whenever you need it: pick a job, or choose to have the page you are on explained.",
-          ar: "اضغط Tour متى احتجت إليها: اختر عملاً، أو اطلب شرح الصفحة المفتوحة أمامك.",
+          ar: "اضغط «جولة» متى احتجت إليها: اختر عملاً، أو اطلب شرح الصفحة المفتوحة أمامك.",
         },
       },
     ],
@@ -128,7 +128,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Work through them by status", ar: "رتّب عملك حسب الحالة" },
         text: {
           en: "New, Contacted, Qualified, Won, Lost. Start with New; each tab shows how many leads it holds.",
-          ar: "New جديد، Contacted تم التواصل، Qualified جدّي، Won كسبته، Lost خسرته. ابدأ بحالة New، وعلى كل حالة عدد عملائها.",
+          ar: "جديد، ثم تم التواصل، ثم مؤهل أي جدّي، ثم مكسوب أو خاسر. ابدأ بحالة «جديد»، وعلى كل حالة عدد عملائها.",
         },
       },
       {
@@ -172,7 +172,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Choose who presses send", ar: "من يضغط زر الإرسال؟" },
         text: {
           en: "Off: it stays quiet. Drafts: it writes and you approve each reply. Automatic: it answers by itself and calls you when a person is needed.",
-          ar: "Off: الوكيل ساكت. Drafts: يكتب وأنت توافق على كل رد. Automatic: يرد وحده، ويناديك عندما يحتاج الزبون إلى شخص.",
+          ar: "متوقف: الوكيل ساكت. مسودات: يكتب وأنت توافق على كل رد. تلقائي: يرد وحده، ويناديك عندما يحتاج الزبون إلى شخص.",
         },
       },
       {
@@ -180,7 +180,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Chats, a test, and the setup", ar: "المحادثات والتجربة والإعداد" },
         text: {
           en: "Try it lets you talk to the agent like a customer; nothing reaches Instagram. Setup connects ManyChat and holds the facts the agent may use.",
-          ar: "في Try it تحادث الوكيل كأنك زبون، ولا يصل شيء إلى إنستغرام. وفي Setup تربط ManyChat وتكتب المعلومات المسموح له باستخدامها.",
+          ar: "في «جرّبه» تحادث الوكيل كأنك زبون، ولا يصل شيء إلى إنستغرام. وفي «الإعداد» تربط ManyChat وتكتب المعلومات المسموح له باستخدامها.",
         },
       },
       {
@@ -208,7 +208,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "The site looks for setups itself", ar: "الموقع يبحث عن الفرص وحده" },
         text: {
           en: "It checks 11 markets every hour and adds an opportunity when several profitable indicators agree. Check now runs it straight away.",
-          ar: "يفحص 11 سوقاً كل ساعة، ويضيف فرصة عندما تتفق عدة مؤشرات رابحة. وزر Check now يبدأ الفحص فوراً.",
+          ar: "يفحص 11 سوقاً كل ساعة، ويضيف فرصة عندما تتفق عدة مؤشرات رابحة. وزر «افحص الآن» يبدأ الفحص فوراً.",
         },
       },
       {
@@ -298,7 +298,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Bots and ideas people send", ar: "البوتات والأفكار التي تصلك" },
         text: {
           en: "Open a developer's bot to test it, send an offer, sign the agreement and record sales. Ideas you mark as Planned show on the site for votes.",
-          ar: "افتح بوت المطوّر لتختبره وترسل عرضاً وتوقّع الاتفاقية وتسجّل المبيعات. والأفكار التي تضع عليها Planned تظهر على الموقع للتصويت.",
+          ar: "افتح بوت المطوّر لتختبره وترسل عرضاً وتوقّع الاتفاقية وتسجّل المبيعات. والأفكار التي تضعها في حالة «مخطط لها» تظهر على الموقع للتصويت.",
         },
       },
       {
@@ -327,7 +327,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "What was studied, and the verdict", ar: "ما الذي دُرس، وما النتيجة" },
         text: {
           en: "Each line is one indicator on one market. Details shows every timeframe and why it was refused. Most are refused, and that is normal.",
-          ar: "كل سطر مؤشر واحد على سوق واحد. وفي Details ترى كل إطار زمني وسبب رفضه. معظمها يُرفض، وهذا طبيعي.",
+          ar: "كل سطر مؤشر واحد على سوق واحد. وفي «التفاصيل» ترى كل إطار زمني وسبب رفضه. معظمها يُرفض، وهذا طبيعي.",
         },
       },
       {
@@ -337,7 +337,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Test it privately before you publish", ar: "جرّبه بشكل خاص قبل نشره" },
         text: {
           en: "A model that passed waits here. A private trial follows it on new prices that only the admin sees. Publish puts it on the visitors' page.",
-          ar: "النموذج الناجح ينتظر هنا. التجربة الخاصة تتابعه على أسعار جديدة لا يراها إلا المدير. أما Publish فيضعه في صفحة الزوار.",
+          ar: "النموذج الناجح ينتظر هنا. التجربة الخاصة تتابعه على أسعار جديدة لا يراها إلا المدير. أما «نشر» فيضعه في صفحة الزوار.",
         },
       },
       {
@@ -347,7 +347,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "How the trials are doing", ar: "كيف تسير التجارب" },
         text: {
           en: "Finished trades, the total, and the average next to what the study expected. Signals lists each one. A handful of trades proves nothing yet.",
-          ar: "الصفقات المنتهية ومجموعها، والمتوسط بجانب ما توقعته الدراسة. وفي Signals كل صفقة وحدها. وبضع صفقات لا تثبت شيئاً بعد.",
+          ar: "الصفقات المنتهية ومجموعها، والمتوسط بجانب ما توقعته الدراسة. وفي «الإشارات» كل صفقة وحدها. وبضع صفقات لا تثبت شيئاً بعد.",
         },
       },
       {
@@ -403,7 +403,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Prices on the service cards", ar: "الأسعار على بطاقات الخدمات" },
         text: {
           en: "Write each price in English and Arabic. Nothing changes on the site until you press Save prices in the bar below.",
-          ar: "اكتب كل سعر بالإنكليزية والعربية. لا يتغير شيء على الموقع حتى تضغط Save prices في الشريط السفلي.",
+          ar: "اكتب كل سعر بالإنكليزية والعربية. لا يتغير شيء على الموقع حتى تضغط «حفظ الأسعار» في الشريط السفلي.",
         },
       },
       {
@@ -411,7 +411,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "You decide what visitors hear", ar: "أنت تقرر ماذا يصل إلى الزوار" },
         text: {
           en: "After a new bot, service or price, a Tell your visitors? window offers a ready message. Nothing goes out unless you press Send.",
-          ar: "بعد إضافة بوت أو خدمة أو سعر، تظهر نافذة فيها رسالة جاهزة لزوارك. ولا يُرسل شيء إلا إذا ضغطت Send.",
+          ar: "بعد إضافة بوت أو خدمة أو سعر، تظهر نافذة فيها رسالة جاهزة لزوارك. ولا يُرسل شيء إلا إذا ضغطت «إرسال».",
         },
       },
     ],
@@ -430,7 +430,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Compose, or check History", ar: "اكتب، أو راجع ما أُرسل" },
         text: {
           en: "History lists every email sent and whether it went through.",
-          ar: "في Compose تكتب إيميلاً جديداً. وفي History كل إيميل أرسلته، وهل أُرسل بنجاح.",
+          ar: "في «كتابة» تكتب إيميلاً جديداً. وفي «السجل» كل إيميل أرسلته، وهل أُرسل بنجاح.",
         },
       },
       {
@@ -438,7 +438,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Choose who gets it", ar: "اختر من يستلمه" },
         text: {
           en: "Type addresses, or Pick from Leads. Each person gets their own copy.",
-          ar: "اكتب العناوين، أو اخترها من العملاء بزر Pick from Leads. ويستلم كل شخص نسخته الخاصة.",
+          ar: "اكتب العناوين، أو اخترها من العملاء بزر «اختر من العملاء». ويستلم كل شخص نسخته الخاصة.",
         },
       },
       {
@@ -454,7 +454,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Test first, then send", ar: "جرّب أولاً، ثم أرسل" },
         text: {
           en: "Send test to me puts one copy in the team inbox. Sending to the list asks you to confirm first.",
-          ar: "زر Send test to me يرسل نسخة واحدة إلى بريد الفريق. والإرسال إلى القائمة يطلب منك التأكيد أولاً.",
+          ar: "زر «أرسل لي تجربة» يرسل نسخة واحدة إلى بريد الفريق. والإرسال إلى القائمة يطلب منك التأكيد أولاً.",
         },
       },
     ],
@@ -540,7 +540,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Nothing changes until you save", ar: "لا يتغير شيء قبل الحفظ" },
         text: {
           en: "This bar tells you when there are unsaved changes. Press Save settings when you're done.",
-          ar: "هذا الشريط يخبرك بوجود تغييرات غير محفوظة. اضغط Save settings عندما تنتهي.",
+          ar: "هذا الشريط يخبرك بوجود تغييرات غير محفوظة. اضغط «حفظ الإعدادات» عندما تنتهي.",
         },
       },
       {
@@ -566,7 +566,7 @@ export const adminTours: TourDefinition[] = [
         title: { en: "Lost a phone?", ar: "ضاع هاتفك؟" },
         text: {
           en: "Sign out of all devices ends every admin session at once, this one included.",
-          ar: "زر Sign out of all devices يُنهي كل جلسات الإدارة فوراً، ومنها هذه الجلسة.",
+          ar: "زر «تسجيل الخروج من كل الأجهزة» يُنهي كل جلسات الإدارة فوراً، ومنها هذه الجلسة.",
         },
       },
       {
