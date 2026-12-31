@@ -106,7 +106,7 @@ function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) 
       {compact && checks && <CheckList c={checks} />}
       {!compact && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {o && <SizeButton o={o} />}
+          {o && !o.reached && <SizeButton o={o} />}
           <Link to="/opportunities#board" className="btn-ghost text-sm">{t(l("Open opportunities and their record", "الفرص المفتوحة وسجلها"))}</Link>
           <Link to="/regimes" className="inline-flex items-center gap-1 px-2 text-sm font-semibold text-aq-light">{t(l("Understand market states", "افهم حالة السوق"))} <ArrowLeft size={14} className="ltr:rotate-180" /></Link>
         </div>

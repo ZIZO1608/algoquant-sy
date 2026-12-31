@@ -11,8 +11,8 @@ import { theme } from "./theme";
 export default function PublicTour() {
   const navigate = useNavigate();
   const { lang } = useI18n();
-  const { quant } = useConfig().features;
-  // a switched-off page has nothing to explain
-  const tours = useMemo(() => (quant ? publicTours : publicTours.filter((x) => x.id !== "trading-research")), [quant]);
+  const { models } = useConfig().features;
+  // a page that is off or still empty has nothing to explain
+  const tours = useMemo(() => (models ? publicTours : publicTours.filter((x) => x.id !== "trading-research")), [models]);
   return <SiteTourProvider tours={tours} lang={lang} navigate={(p) => void navigate(p, { state: INSTANT })} launcher={false} theme={theme} />;
 }

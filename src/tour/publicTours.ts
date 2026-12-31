@@ -376,7 +376,7 @@ export const publicTours: TourDefinition[] = [
     ],
   },
   {
-    id: "trading-research", // offered only while Tested models is switched on (PublicTour.tsx)
+    id: "trading-research", // offered only while Tested models has something to show (PublicTour.tsx)
     when: onTrading,
     path: "/research",
     title: { en: "How to read a tested model", ar: "كيف تقرا نموذج مدروس" },

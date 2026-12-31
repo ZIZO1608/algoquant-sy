@@ -23,7 +23,7 @@ import { StyleSwitch } from "./StylePicker";
 import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
 import { useAccount } from "../../lib/account";
-import { useConfig, type Bot as BotItem } from "../../lib/config";
+import { useConfig, type Bot as BotItem, type PublicConfig } from "../../lib/config";
 import { useScrollReveal, useSpotlight } from "../../lib/reveal";
 import { AlertDialog, Empty, fmtPx, Loading, marketName, Side, useApi } from "./bits";
 import type { Opportunities as Opps } from "./Opportunities";
@@ -57,8 +57,13 @@ const AcademyPage = lazy(PAGES["/academy"]);
 const RegimesPage = lazy(PAGES["/regimes"]);
 const ResearchPage = lazy(PAGES["/research"]);
 
-/** The menu, without the sections the admin has switched off. */
-function navItems(f: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean; quant: boolean }): NavItem[] {
+/** The menu, without the sections the admin has switched off and the ones with nothing in them yet (they come back by themselves). */
+function navItems(f: PublicConfig["features"], hasBots: boolean): NavItem[] {
+  const bots = [
+    ...(hasBots ? [{ to: "/bots", label: l("Bot Vault", "كل البوتات"), desc: l("Ready for MT4 and MT5", "جاهزة لـ MT4 و MT5") }] : []),
+    ...(f.submissions ? [{ to: "/submit", label: l("Suggest or sell a bot", "اقترح أو بيع بوت"), desc: l("Share an idea, or your own bot", "شاركنا فكرة، أو البوت تبعك") }] : []),
+    ...(f.mt5 ? [{ to: "/connect", label: l("Connect MetaTrader 5", "اربط MetaTrader 5"), desc: l("Accepted opportunities open on your account", "الفرص اللي بتقبلها بتنفتح بحسابك") }] : []),
+  ];
   return [
     // the opportunities and the market view share one page; a longer English name pushes the header past its edge
     ...(f.opportunities || f.insights ? [{ to: "/opportunities", label: f.opportunities && f.insights ? l("Opportunities", "الفرص والسوق") : f.opportunities ? l("Opportunities", "الفرص") : l("Market view", "فهم السوق") }] : []),
@@ -69,18 +74,11 @@ function navItems(f: { opportunities: boolean; insights: boolean; submissions: b
         { to: "/markets", label: l("Live markets", "الأسواق المباشرة"), desc: l("Charts, heatmap and calendar", "شارتات، خريطة العملات والتقويم") },
         { to: "/indicators", label: l("Indicator Lab", "مختبر المؤشرات"), desc: l("The best tested settings", "أفضل الإعدادات المختبرة") },
         { to: "/regimes", label: l("Market states", "حالات السوق"), desc: l("Trend, range or volatility, and what works in each", "اتجاه، نطاق أو تقلّب، وشو بينفع بكل حالة") },
-        ...(f.quant ? [{ to: "/research", label: l("Tested models", "النماذج المدروسة"), desc: l("The one timeframe that passed every check", "الفريم الوحيد اللي نجح بكل الفحوصات") }] : []),
+        ...(f.models ? [{ to: "/research", label: l("Tested models", "النماذج المدروسة"), desc: l("The one timeframe that passed every check", "الفريم الوحيد اللي نجح بكل الفحوصات") }] : []),
       ],
     },
-    {
-      to: "/bots",
-      label: l("Bots", "البوتات"),
-      children: [
-        { to: "/bots", label: l("Bot Vault", "كل البوتات"), desc: l("Ready for MT4 and MT5", "جاهزة لـ MT4 و MT5") },
-        ...(f.submissions ? [{ to: "/submit", label: l("Suggest or sell a bot", "اقترح أو بيع بوت"), desc: l("Share an idea, or your own bot", "شاركنا فكرة، أو البوت تبعك") }] : []),
-        ...(f.mt5 ? [{ to: "/connect", label: l("Connect MetaTrader 5", "اربط MetaTrader 5"), desc: l("Accepted opportunities open on your account", "الفرص اللي بتقبلها بتنفتح بحسابك") }] : []),
-      ],
-    },
+    // without a bot to show, the one page left stands on its own, under a name short enough for the header
+    ...(hasBots || bots.length > 1 ? [{ to: bots[0].to, label: l("Bots", "البوتات"), children: bots }] : bots.map((b) => ({ to: b.to, label: b.to === "/submit" ? l("Suggest a bot", "اقترح بوت") : b.label }))),
     { to: "/academy", label: l("Academy", "الأكاديمية") },
     { to: "/orbex", label: l("Orbex", "Orbex") },
     { to: "/risk", label: l("FAQ", "الأسئلة") },
@@ -200,7 +198,7 @@ function RightNow() {
   const { data: opps } = useApi<Opps>("/api/opportunities");
   const brief = features.insights ? ins?.brief : null;
   const style = useStyle();
-  const open = features.opportunities ? (opps?.open.filter((o) => STYLE_TFS[style].includes(o.tf)).filter((o, i, all) => all.findIndex((x) => x.symbol === o.symbol) === i).slice(0, 4) ?? []) : [];
+  const open = features.opportunities ? (opps?.open.filter((o) => STYLE_TFS[style].includes(o.tf) && !o.reached).filter((o, i, all) => all.findIndex((x) => x.symbol === o.symbol) === i).slice(0, 4) ?? []) : [];
   if (!brief && !open.length) return null;
   return (
     <section className="wrap mt-24" data-tour="right-now">
@@ -649,7 +647,7 @@ export default function TradingSite() {
   const next = useLocation().pathname;
   useEffect(() => preload(next), [next]);
   const location = usePageLocation();
-  const { features } = useConfig();
+  const { features, bots } = useConfig();
   useScrollReveal(location.pathname);
   useSpotlight();
   const closed = (
@@ -660,7 +658,7 @@ export default function TradingSite() {
   return (
     <Shell
       site="trading"
-      nav={navItems(features)}
+      nav={navItems(features, bots.length > 0)}
       cta={
         <a {...orbexLink("trading", "/header")} className="btn-primary h-10 whitespace-nowrap px-4 py-0">
           <RollText text={t(l("Open account", "افتح حساب"))} />

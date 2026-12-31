@@ -340,6 +340,7 @@ export async function refreshSignals() {
           // a draft nobody approved just goes away: it was never shown, so it isn't part of the record
           if (r) closeOpp.run(o.status === "draft" ? "hidden" : r.status, new Date(r.t).toISOString(), sig7(r.price), resultPct(o, r.price), o.id);
         }
+        settleReached(inst.id, out.lastBar);
         for (const f of found) {
           // the market turned: the opposite opportunity on the same timeframe is over
           for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND source = 'auto' AND status IN ('open', 'draft')").all(f.symbol, f.tf, -f.side))
@@ -447,12 +448,48 @@ export async function livePrices(symbols) {
   return out;
 }
 
+// ---------- a level reached between two hourly checks ----------
+/** id of an open opportunity -> { hit: "stop" | "target", at }. Only shown: the hourly check still closes it and writes the result. */
+const reached = new Map();
+/** The level a price is at or past, or null. */
+export const levelHit = (o, p) => (o.side * (p - o.stop) <= 0 ? "stop" : o.side * (p - o.target) >= 0 ? "target" : null);
+/** Marks every open opportunity whose price got to its stop or target, each on its own price source. The first level reached stays. */
+export async function watchLevels(priceOf = studyPrice) {
+  const open = db.prepare("SELECT id, symbol, side, stop, target, px FROM opportunities WHERE status = 'open'").all();
+  const ids = new Set(open.map((o) => o.id));
+  for (const id of reached.keys()) if (!ids.has(id)) reached.delete(id);
+  await Promise.all(
+    open.map(async (o) => {
+      if (reached.has(o.id)) return;
+      const p = await priceOf(o.symbol, o.px).catch(() => null);
+      const hit = p > 0 ? levelHit(o, p) : null;
+      if (hit) reached.set(o.id, { hit, at: Date.now() });
+    }),
+  );
+}
+/** After a check of one market: a mark from an hour that check has read, on a trade it left open, was a price its bars don't have. */
+function settleReached(symbol, lastBar) {
+  for (const { id } of db.prepare("SELECT id FROM opportunities WHERE symbol = ? AND status = 'open'").all(symbol)) if (reached.get(id)?.at < lastBar) reached.delete(id);
+}
+export function startLevels() {
+  let busy = false;
+  const look = async () => {
+    if (busy) return;
+    busy = true;
+    await watchLevels().catch((e) => console.error("[signals] levels", e));
+    busy = false;
+  };
+  setTimeout(look, 10_000).unref();
+  setInterval(look, 15_000).unref();
+}
+
 // ---------- routes ----------
 const publicOpp = (o) => ({
   id: o.id, source: o.source, symbol: o.symbol, tf: o.tf, side: o.side, entry: o.entry, stop: o.stop, target: o.target, reasons: JSON.parse(o.reasons),
   agree: o.agree, total: o.total, note_en: o.note_en, note_ar: o.note_ar, status: o.status, openedAt: o.opened_at, expiresAt: o.expires_at,
   closedAt: o.closed_at, closePrice: o.close_price, result: o.status === "open" ? null : o.result_pct,
   last: o.px === pxOf(o.symbol) ? (state.get(o.symbol)?.last ?? null) : null, checks: JSON.parse(o.checks || "{}"),
+  reached: o.status === "open" ? (reached.get(o.id)?.hit ?? null) : null,
 });
 
 /** Day trading reads the hourly chart; longer trades read the 4-hour and daily ones (the daily gives the regime). */

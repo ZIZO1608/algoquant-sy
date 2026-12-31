@@ -7,10 +7,10 @@ import { WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { liveOf, useMarket } from "../../lib/market";
 import { CHART, HOLD, STYLE_NAME, useStyle, type Style } from "../../lib/style";
-import { DirectionBadge } from "./Board";
+import { DirectionBadge, ReachedBadge } from "./Board";
 import { AlertDialog, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, Side, useApi } from "./bits";
 import { OpportunityCard, type Opportunity } from "./Opportunities";
-import { StyleSwitch } from "./StylePicker";
+import { OtherStyle, StyleSwitch } from "./StylePicker";
 
 // The first thing a visitor sees: one line per market with buy or sell and the price, and everything else one tap away.
 // Two kinds of line, and they must never look the same: a published opportunity (entry, stop and target, it passed the
@@ -108,7 +108,7 @@ function MarketRow({ r, open, onToggle, tour }: { r: Row; open: boolean; onToggl
               {o ? (
                 <>
                   <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                    <span className="flex items-center gap-2 max-sm:flex-row-reverse"><DirectionBadge side={o.side} solid /> <span className="text-xs text-mute">{t(HOLD[o.tf])}</span></span>
+                    <span className="flex items-center gap-2 max-sm:flex-row-reverse">{o.reached ? <ReachedBadge hit={o.reached} /> : <><DirectionBadge side={o.side} solid /> <span className="text-xs text-mute">{t(HOLD[o.tf])}</span></>}</span>
                     <span className="text-xs text-mute sm:hidden">
                       {t(l("from", "من"))} {o.entry == null ? <Lock size={12} className="inline" aria-label={t(l("locked", "مقفول"))} /> : <bdi dir="ltr" className="num text-sm font-bold text-white">{fmtPx(o.entry)}</bdi>}
                     </span>
@@ -170,6 +170,7 @@ export function SummaryBoard({ className = "" }: { className?: string }) {
           ))}
         </div>
       </div>
+      {data && <OtherStyle count={(s) => data[s].filter((r) => r.opps.some((o) => !o.reached)).length} onPick={() => setFilter("all")} className="mb-3" />}
       {!data ? (
         failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />
       ) : (

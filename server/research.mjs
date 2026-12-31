@@ -173,6 +173,22 @@ export async function readEngineNews() {
     if (said) notifyAdmin({ type: "research", site: "trading", title: said[0], body: said[1], link: "/admin?tab=research" });
   }
 }
+/** Whether visitors would find at least one published model. While there is none, the menu leaves the section out. */
+let models = false;
+export const hasModels = () => models;
+export async function checkModels() {
+  if (!engineReady() || getSettings().feature_quant !== "1") return (models = false);
+  for (const mode of ["scalp", "long"])
+    for (const { id } of (await ask(`/v1/symbols?mode=${mode}`)).symbols)
+      if ((await ask(`/v1/indicators?mode=${mode}&symbol=${id}`)).indicators.some((i) => i.status === "APPROVED")) return (models = true);
+  return (models = false);
+}
+export function startModels() {
+  // an engine that doesn't answer changes nothing: the last answer stays
+  const look = () => checkModels().catch(() => {});
+  setTimeout(look, 5_000).unref();
+  setInterval(look, 5 * 60_000).unref();
+}
 export function startEngineNews() {
   if (!engineReady()) return;
   // an engine that is down or older has no news; the Research page says what is wrong

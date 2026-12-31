@@ -15,8 +15,8 @@ import { orbexLink, track } from "../../lib/track";
 import { AlertDialog, Dialog, Empty, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, pct, Risk, Side, tone, useApi } from "./bits";
 import { Brief, MarketView, type Insights } from "./Insights";
 import { hasLevels, LockedLevels, TrialBar, type WithLevels } from "./Access";
-import { CheckList, MarketBoard, SizeButton, type Checks } from "./Board";
-import { StyleSwitch } from "./StylePicker";
+import { CheckList, MarketBoard, ReachedBadge, SizeButton, type Checks } from "./Board";
+import { OtherStyle, StyleSwitch } from "./StylePicker";
 import { SummaryBoard } from "./Summary";
 
 type Reason = { ind: string; k: number; label: string; trades: number; wins: number; net: number; pf: number | null };
@@ -25,6 +25,8 @@ export type Opportunity = {
   reasons: Reason[]; agree: number; total: number; note_en: string; note_ar: string;
   status: "open" | "target" | "stop" | "expired" | "closed"; openedAt: string; expiresAt: string; closedAt: string | null; closePrice: number | null; result: number | null; last: number | null;
   checks?: Checks;
+  /** the price got to this level since the last hourly check, which will close it */
+  reached?: "stop" | "target" | null;
 };
 type OppRecord = { n: number; target: number; stop: number; wins: number; net: number };
 export type Opportunities = { open: Opportunity[]; past: Opportunity[]; records: Record<Style, OppRecord>; updatedAt: string | null };
@@ -93,6 +95,7 @@ export function OpportunityCard({ o: sent, tour, embedded }: { o: Opportunity; t
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold">{name}</h3>
             <Side side={o.side} />
+            {o.reached && <ReachedBadge hit={o.reached} />}
             <span className="chip">{t(HOLD[o.tf])}</span>
           </div>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-mute">
@@ -107,6 +110,11 @@ export function OpportunityCard({ o: sent, tour, embedded }: { o: Opportunity; t
           {t(l("Last price", "آخر سعر"))}{" "}
           <bdi dir="ltr" className="num text-white">{fmtPx(o.last)}</bdi>{" "}
           {o.entry != null && <bdi dir="ltr" className={`num ${tone(o.side * (o.last / o.entry - 1))}`}>({pct(o.side * (o.last / o.entry - 1) * 100)})</bdi>}
+        </p>
+      )}
+      {o.reached && (
+        <p className="mt-3 rounded-xl border border-ink-line bg-ink/60 p-3 text-sm leading-relaxed text-[#c4d4ea]">
+          {t(l("Don't open this one now: it's over. The next hourly check closes it and adds it to the record.", "لا تفتحها هلق: خلصت. منفحص كل ساعة، والفحص الجاي بيسكّرها وبيضيفها للسجل."))}
         </p>
       )}
       {note && <p className="mt-3 text-sm leading-relaxed text-[#c4d4ea]">{note}</p>}
@@ -132,13 +140,13 @@ export function OpportunityCard({ o: sent, tour, embedded }: { o: Opportunity; t
       )}
       <CheckList c={o.checks ?? {}} />
       <div className="mt-auto flex gap-2 pt-4">
-        {features.mt5 ? (
+        {o.reached ? null : features.mt5 ? (
           <button type="button" onClick={() => setAsk("accept")} className="btn-primary min-w-0 flex-1 px-3"><Zap size={16} /> {t(l("Accept", "اقبل الفرصة"))}</button>
         ) : (
           <a {...orbexLink("trading", `/opportunities/${o.symbol}`)} className="btn-primary min-w-0 flex-1 px-3">{t(l("Trade on Orbex", "تداول على Orbex"))}</a>
         )}
         <button type="button" onClick={() => setAsk("alert")} className="btn-ghost px-3"><Bell size={16} /> {t(l("Alert", "نبّهني"))}</button>
-        <SizeButton o={o} />
+        {!o.reached && <SizeButton o={o} />}
       </div>
       {ask === "alert" && <AlertDialog symbol={o.symbol} last={o.last} onClose={() => setAsk("")} />}
       {ask === "accept" && <Accept o={o} onClose={() => setAsk("")} />}
@@ -296,6 +304,7 @@ export default function OpportunitiesPage() {
             {showView && <a href="#view" className="btn-ghost">{t(l("See the market view", "شوف فهم السوق"))}</a>}
           </Empty>
         )}
+        {data && <OtherStyle count={(s) => new Set(data.open.filter((o) => STYLE_TFS[s].includes(o.tf) && !o.reached).map((o) => o.symbol)).size} onPick={clearAddress} className="mt-4" />}
         {data?.updatedAt && <p className="mt-4 text-xs text-mute">{t(l("Last check:", "آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
       </section>
       )}

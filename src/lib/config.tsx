@@ -50,7 +50,7 @@ export type PublicConfig = {
   prices: Record<string, Price>;
   services: Service[];
   indicators: CatalogIndicator[];
-  features: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean; quant: boolean };
+  features: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean; quant: boolean; /** Tested models is on and has at least one to show */ models: boolean };
   legal: { entity: string; law: string };
 };
 
@@ -63,7 +63,7 @@ const fallback: PublicConfig = {
   prices: {},
   services: [],
   indicators: [],
-  features: { opportunities: true, insights: true, submissions: true, mt5: false, quant: false },
+  features: { opportunities: true, insights: true, submissions: true, mt5: false, quant: false, models: false },
   legal: { entity: "", law: "" },
 };
 

@@ -26,7 +26,7 @@ import { addMarketRoutes, startMetals } from "./market.mjs";
 import { addOrbexRoutes } from "./orbex.mjs";
 import { addChartRoutes } from "./chart.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
-import { addSignalAdminRoutes, addSignalRoutes, onSignals, startSignals } from "./signals.mjs";
+import { addSignalAdminRoutes, addSignalRoutes, onSignals, startLevels, startSignals } from "./signals.mjs";
 import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, profileOf, startAlerts } from "./profile.mjs";
 import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
 import { addSubmissionAdminRoutes, addSubmissionRoutes, TERMS_VERSION } from "./submissions.mjs";
@@ -38,7 +38,7 @@ import {
 } from "./admins.mjs";
 import { addBotFileAdminRoutes, addBotFileRoutes, beforeBotDelete, botExtras, isFree } from "./botfiles.mjs";
 import { addOptimizeRoutes } from "./optimize.mjs";
-import { addResearchAdminRoutes, addResearchRoutes, startEngineNews } from "./research.mjs";
+import { addResearchAdminRoutes, addResearchRoutes, hasModels, startEngineNews, startModels } from "./research.mjs";
 import { addMt5AdminRoutes, addMt5Routes } from "./mt5.mjs";
 import { addCatalogAdminRoutes, publicIndicators } from "./catalog.mjs";
 import { addAiAdminRoutes, LIMIT_TEXT, openrouterKey, questionsLeft, takeQuestion, TRADING_LIMIT_TEXT } from "./ai.mjs";
@@ -275,7 +275,7 @@ function publicConfig() {
     prices,
     services,
     indicators: publicIndicators(),
-    features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1", quant: s.feature_quant === "1" },
+    features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1", quant: s.feature_quant === "1", models: s.feature_quant === "1" && hasModels() },
     legal: { entity: s.legal_entity || "", law: s.legal_law || "", version: TERMS_VERSION },
   };
 }
@@ -1372,10 +1372,12 @@ startMarketWatch();
 startIndicatorStudy();
 onSignals(checkSignalAlerts);
 startSignals();
+startLevels();
 startAlerts();
 startBriefs({ model: aiModel, allowed: aiCallAllowed });
 startLeadReminders();
 startEngineNews();
+startModels();
 startInstagram(aiModel);
 startIndexing(publicConfig);
 const server = serve({ fetch: app.fetch, port: PORT }, () => console.log(`AlgoQuant server on http://localhost:${PORT}`));

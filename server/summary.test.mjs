@@ -25,7 +25,7 @@ const row = { symbol: "XAUUSD", tf: "H1", summary: JSON.stringify({ ind: { sma: 
 const used = cols.filter((c) => c.name in row || (c.notnull && c.dflt_value === null));
 db.prepare(`INSERT INTO indicator_study (${used.map((c) => c.name).join(", ")}) VALUES (${used.map(() => "?").join(", ")})`).run(...used.map((c) => row[c.name] ?? ""));
 
-const { addSignalRoutes, boardView, capDayTrades, createOpportunity, leanSide, opportunitiesView, outcome, summaryView } = await import("./signals.mjs");
+const { addSignalRoutes, boardView, capDayTrades, createOpportunity, leanSide, levelHit, opportunitiesView, outcome, summaryView, watchLevels } = await import("./signals.mjs");
 const gold = (v = summaryView()) => v.day.find((r) => r.id === "XAUUSD");
 
 test("a side needs 60% of the indicators", () => {
@@ -94,4 +94,20 @@ test("the state next to a trade comes from that trade's own chart", () => {
   assert.equal(row().regime.id, "down");
   createOpportunity({ symbol: "BTCUSD", tf: "H4", side: 1, entry: 1, stop: 0.9, target: 1.2 });
   assert.equal(row().regime.id, "up");
+});
+
+test("a stop reached between two checks shows at once, stays, and the trade is still open until the check", async () => {
+  assert.deepEqual([levelHit({ side: 1, stop: 9, target: 12 }, 9), levelHit({ side: 1, stop: 9, target: 12 }, 10), levelHit({ side: -1, stop: 11, target: 8 }, 11.5), levelHit({ side: -1, stop: 11, target: 8 }, 7)], ["stop", null, "stop", "target"]);
+  const o = createOpportunity({ symbol: "XAGUSD", tf: "H1", side: 1, entry: 40, stop: 39, target: 42, px: "orbex" });
+  const silver = () => summaryView().day.find((r) => r.id === "XAGUSD").opps[0];
+  const asked = [];
+  const price = (p) => watchLevels(async (s, px) => (s === "XAGUSD" ? (asked.push(px), p) : Promise.reject(new Error("no price"))));
+  await price(40.5);
+  assert.equal(silver().reached, null);
+  await price(38.9);
+  await price(40.5);
+  assert.deepEqual([silver().id, silver().status, silver().reached], [o.id, "open", "stop"]);
+  assert.deepEqual(asked, ["orbex", "orbex"], "its own price source, and not asked again once it is marked");
+  db.prepare("UPDATE opportunities SET status = 'stop' WHERE id = ?").run(o.id);
+  assert.equal(opportunitiesView().past.find((x) => x.id === o.id)?.reached ?? null, null);
 });

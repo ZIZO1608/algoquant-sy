@@ -10,7 +10,7 @@ import { Hono } from "hono";
 const KEY = "test-key-0123456789-abcdef";
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "aq-research-"));
 process.env.AQRE_KEY = KEY;
-const { addResearchAdminRoutes, addResearchRoutes, readEngineNews } = await import("./research.mjs");
+const { addResearchAdminRoutes, addResearchRoutes, checkModels, hasModels, readEngineNews } = await import("./research.mjs");
 const { db, getSettings, setSetting } = await import("./db.mjs");
 const { readFeed } = await import("./orbex.mjs");
 
@@ -124,4 +124,21 @@ test("the engine's news become notifications, each once", async () => {
   answer = () => [404, { detail: "Not Found" }];
   await assert.rejects(readEngineNews());
   assert.equal(getSettings().aqre_news, "1", "an older engine changes nothing");
+});
+
+test("the menu has Tested models only while a visitor would find one", async () => {
+  setSetting("feature_quant", "1");
+  let won = false;
+  answer = (url) => [200, url.startsWith("/v1/symbols") ? { symbols: [{ id: "XAUUSD" }] } : { indicators: [{ id: "RSI", status: "NO_ELIGIBLE" }, { id: "MACD", status: won && url.includes("mode=long") ? "APPROVED" : "NO_ELIGIBLE" }] }];
+  await checkModels();
+  assert.equal(hasModels(), false);
+  won = true;
+  await checkModels();
+  assert.equal(hasModels(), true);
+  answer = () => [500, {}];
+  await assert.rejects(checkModels());
+  assert.equal(hasModels(), true, "an engine that doesn't answer changes nothing");
+  setSetting("feature_quant", "0");
+  await checkModels();
+  assert.equal(hasModels(), false);
 });

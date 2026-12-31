@@ -1,4 +1,4 @@
-import { Clock3, TrendingUp } from "lucide-react";
+import { ArrowRight, Clock3, TrendingUp } from "lucide-react";
 import { GlideThumb } from "../../components/GlideThumb";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { setStyle, STYLE_NAME, STYLES, useStyle, type Style } from "../../lib/style";
@@ -49,6 +49,30 @@ export function StyleSwitch({ onPick, className = "" }: { onPick?: (s: Style) =>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+const TRADE: Record<Style, string> = { day: "day trade", swing: "long-term trade" };
+const arMarkets = (n: number) => (n === 1 ? "سوق واحد" : n === 2 ? "سوقين" : n <= 10 ? `${n} أسواق` : `${n} سوق`);
+
+/**
+ * One line next to a list with one trade or none: the other style has some. Without it a visitor on the default style
+ * thinks the whole site is empty. `count`: markets with an open trade in a style.
+ */
+export function OtherStyle({ count, onPick, className = "" }: { count: (s: Style) => number; onPick?: () => void; className?: string }) {
+  const { t } = useI18n();
+  const style = useStyle();
+  const other: Style = style === "day" ? "swing" : "day";
+  const [here, there] = [count(style), count(other)];
+  if (here > 1 || !there) return null;
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-aq/40 bg-aq/10 px-4 py-3 ${className}`}>
+      <p className="min-w-0 text-sm leading-relaxed text-[#c4d4ea]">
+        {t(here ? l(`Only one ${TRADE[style]} right now.`, `هلق في صفقة وحدة بس بـ«${STYLE_NAME[style].ar}».`) : l(`No ${TRADE[style]} right now.`, `هلق ما في صفقات بـ«${STYLE_NAME[style].ar}».`))}{" "}
+        <b className="text-white">{t(l(`${STYLE_NAME[other].en} has trades on ${there} ${there === 1 ? "market" : "markets"}.`, `وفي صفقات «${STYLE_NAME[other].ar}» على ${arMarkets(there)}.`))}</b>
+      </p>
+      <button type="button" onClick={() => { setStyle(other); onPick?.(); }} className="btn-primary shrink-0 px-4 text-sm">{t(l("Show them", "شوفهم"))} <ArrowRight size={15} className="rtl:rotate-180" /></button>
     </div>
   );
 }
