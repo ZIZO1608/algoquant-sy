@@ -175,7 +175,8 @@ function stats(trades) {
     else gl -= r;
     net += r;
     if (net > peak) peak = net;
-    if (peak - net > dd) dd = peak - net;
+    // from the top of the account, and never more than all of it: the same as summarize() in optimizer.mjs
+    dd = Math.max(dd, Math.min(100, ((peak - net) / (100 + peak)) * 100));
     if (r > best) best = r;
     if (r < worst) worst = r;
   }

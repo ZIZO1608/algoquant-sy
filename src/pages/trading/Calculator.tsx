@@ -137,7 +137,8 @@ export default function CalculatorPage() {
     : !(spec.contract > 0) ? l("Enter the contract size from your broker.", "حط حجم العقد من عند الوسيط تبعك.")
     : !(e > 0) ? l("Enter the entry price.", "حط سعر الدخول.")
     : mode === "risk" && !lots ? l("Enter your size in lots.", "حط حجم اللوت تبعك.")
-    : mode === "size" && (badStop || stop === "") ? l("Enter the stop loss.", "حط وقف الخسارة.")
+    : mode === "size" && badStop ? l("The stop is on the wrong side of the entry.", "الوقف بالجهة الغلط من سعر الدخول.")
+    : mode === "size" && stop === "" ? l("Enter the stop loss.", "حط وقف الخسارة.")
     : null;
   const inStep = lots ? lots.toFixed(Math.max(2, (String(lots).split(".")[1] ?? "").length)) : "";
 

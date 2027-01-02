@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { INDICATORS, type Tf } from "../../content/indicators";
-import { WHY } from "../../content/regimes";
+import { closedNote, WHY } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { liveOf, useMarket } from "../../lib/market";
 import { CHART, HOLD, STYLE_NAME, useStyle, type Style } from "../../lib/style";
@@ -19,7 +19,7 @@ import { OtherStyle, StyleSwitch } from "./StylePicker";
 type Lean = {
   side: 1 | -1 | 0; buys: number; sells: number;
   tfs: { tf: Tf; buys: number; sells: number }[];
-  top: { ind: string; label: string; tf: Tf; side: 1 | -1; t: number; p: number }[];
+  top: { ind: string; label: string; tf: Tf; side: 1 | -1; t: number; /** null while the levels are locked */ p: number | null }[];
 };
 export type Row = { id: string; last: number | null; dataStatus: "ready" | "stale" | "closed" | "unavailable"; why: string | null; /** the newest open opportunity, or none */ opps: Opportunity[]; /** older ones still open in the same style */ more: Opportunity[]; lean: Lean };
 export type Summary = Record<Style, Row[]> & { updatedAt: string | null };
@@ -51,13 +51,13 @@ export function LeanNumbers({ r }: { r: Pick<Row, "lean"> }) {
       )}
       {top.length > 0 && (
         <>
-          <p className="mt-5 text-sm font-semibold">{t(side ? l("The strongest ones, and the price each gave its signal at", "أقواهم، والسعر اللي أعطى عنده كل واحد إشارته") : l("The strongest on each side", "أقوى المؤشرات بالجهتين"))}</p>
+          <p className="mt-5 text-sm font-semibold">{t(side ? top.some((x) => x.p == null) ? l("The strongest ones", "أقواهم") : l("The strongest ones, and the price each gave its signal at", "أقواهم، والسعر اللي أعطى عنده كل واحد إشارته") : l("The strongest on each side", "أقوى المؤشرات بالجهتين"))}</p>
           <ul className="mt-2 divide-y divide-ink-line text-sm">
             {top.map((x) => (
               <li key={`${x.tf}${x.label}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                 <Side side={x.side} />
                 <span className="min-w-0 text-[#c4d4ea]">{t(INDICATORS.find((i) => i.id === x.ind)?.name ?? l(x.ind, x.ind))} <bdi dir="ltr" className="text-xs text-mute">{x.label}</bdi> <span className="text-xs text-mute">· {t(CHART[x.tf])}</span></span>
-                <span className="ms-auto text-end"><bdi dir="ltr" className="num font-bold">{fmtPx(x.p)}</bdi> <span className="block text-[11px] text-mute">{fmtWhen(new Date(x.t).toISOString(), lang)}</span></span>
+                <span className="ms-auto text-end">{x.p != null && <bdi dir="ltr" className="num font-bold">{fmtPx(x.p)}</bdi>} <span className="block text-[11px] text-mute">{fmtWhen(new Date(x.t).toISOString(), lang)}</span></span>
               </li>
             ))}
           </ul>
@@ -78,7 +78,7 @@ function LeanDetail({ r }: { r: Row }) {
         <>
           <p className="mt-4 rounded-xl border border-ink-line bg-ink/60 p-3.5 text-sm leading-relaxed text-[#c4d4ea]">
             <b className="text-white">{t(l("This is a direction, not a trade.", "هاد اتجاه، مو صفقة."))}</b>{" "}
-            {t(l("There's no entry, stop or target yet.", "لسا ما في دخول ولا وقف ولا هدف."))} {t(WHY[r.why ?? "quiet"] ?? WHY.quiet)}
+            {t(l("There's no entry, stop or target yet.", "لسا ما في دخول ولا وقف ولا هدف."))} {t(r.why === "closed" ? closedNote(r.id) : WHY[r.why ?? "quiet"] ?? WHY.quiet)}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={() => setAlert(true)} className="btn-primary px-4 text-sm"><Bell size={16} /> {t(l("Tell me when there's a trade", "خبرني لما تطلع صفقة"))}</button>

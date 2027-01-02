@@ -69,7 +69,7 @@ export default function OpportunitiesPage() {
             <div data-tour="opp-style"><StyleSwitch onPick={clearAddress} /></div>
             <button type="button" onClick={() => setAlert(true)} className="btn-ghost px-4"><Bell size={16} /> {t(l("Tell me about new ones", "خبرني بالجديد"))}</button>
           </div>
-          <div id="board" className="scroll-mt-24"><Deals hash={hash} notes={view.data?.brief?.markets} onPick={clearAddress} /></div>
+          <div id="board" className="scroll-mt-24"><Deals hash={hash} notes={showView ? view.data?.brief?.markets : undefined} onPick={clearAddress} /></div>
         </div>
       )}
       <div className="wrap mt-8 space-y-3">

@@ -64,6 +64,19 @@ export const WHY_SHORT: Record<string, L> = {
   unavailable: l("No prices", "ما في أسعار"),
 };
 
+/**
+ * Orbex stops crypto at weekends and on holidays while the rest of the world keeps trading it, so "closed" alone looks wrong there.
+ * `trade`: an open trade is shown, which shouldn't be entered now.
+ */
+export const closedNote = (symbol: string, trade = false): L => {
+  const crypto = symbol === "BTCUSD" || symbol === "ETHUSD";
+  const what = crypto
+    ? l("Orbex has stopped crypto trading for now (weekend or holiday). The world price keeps moving, so the chart here ends at Orbex's last price.", "Orbex موقّف تداول الكريبتو هلق (عطلة). السعر العالمي لسا عم يتحرّك، فالشارت هون واقف عند آخر سعر من Orbex.")
+    : l("The market is closed now (weekend or holiday).", "السوق مسكّر هلق (عطلة).");
+  const then = trade ? l("Wait for it to open: the price can jump past these levels.", "استنى لحتى يفتح: السعر ممكن ينطّ فوق هالمستويات.") : l("Nothing opens until it trades again.", "ما بتنفتح فرص لحتى يرجع يشتغل.");
+  return l(`${what.en} ${then.en}`, `${what.ar} ${then.ar}`);
+};
+
 /** The same, explained. */
 export const WHY: Record<string, L> = {
   quiet: l("No tested indicator has just changed its signal. Nothing new to act on.", "ما في مؤشر مختبر غيّر إشارته هلق. ما في شي جديد."),

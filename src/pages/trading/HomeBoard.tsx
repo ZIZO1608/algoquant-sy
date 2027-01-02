@@ -8,7 +8,7 @@ import { RollText } from "../../components/RollText";
 import { SearchBar } from "../../components/Search";
 import { Words } from "../../components/ui";
 import { type Tf } from "../../content/indicators";
-import { REGIME, WHY } from "../../content/regimes";
+import { REGIME, WHY, closedNote } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { candles as allCandles, changePct, fmtPrice, liveOf, useMarket, type Candle } from "../../lib/market";
 import { favFirst, toggleFavorite, useDesk } from "../../lib/my";
@@ -87,7 +87,7 @@ function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) 
           <ShieldCheck size={22} className="mt-0.5 shrink-0 text-aq-light" />
           <div>
             <p className="font-bold">{t(l("Not entering is a decision too", "عدم الدخول كمان قرار"))}</p>
-            <p className="mt-1 text-sm leading-relaxed text-mute">{t(WHY[r.why ?? "quiet"] ?? WHY.quiet)} {t(l("So no entry, stop or target is shown.", "لهيك ما في دخول ولا وقف ولا هدف."))}</p>
+            <p className="mt-1 text-sm leading-relaxed text-mute">{t(r.why === "closed" ? closedNote(r.id) : WHY[r.why ?? "quiet"] ?? WHY.quiet)} {t(l("So no entry, stop or target is shown.", "لهيك ما في دخول ولا وقف ولا هدف."))}</p>
           </div>
         </div>
       )}

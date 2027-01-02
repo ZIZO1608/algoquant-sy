@@ -1,7 +1,7 @@
 // node --test server/optimizer.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { optimize, trade, tryOwn, validExit, validParams, verdictOf } from "./optimizer.mjs";
+import { optimize, trade, summarize, tryOwn, validExit, validParams, verdictOf } from "./optimizer.mjs";
 
 const HOUR = 3600_000;
 /** Bars from [open, high, low, close] rows, one an hour. */
@@ -114,4 +114,13 @@ test("verdict on the unseen part: few, failed, weak, held", () => {
   assert.equal(verdictOf(of([2, -1.9, 2, -1.9, 2, -1.9, 2, -1.9, 2, -1.9])), "weak");
   assert.equal(verdictOf(of([20, -1, -1, -1, -1, -1, -1, -1, -1, -1])), "weak"); // one lucky trade
   assert.equal(verdictOf(of([2, 1, 2, -1, 2, 1, 2, -1, 2, 1])), "held");
+});
+
+test("the biggest drop is measured from the account's top, and is never more than all of it", () => {
+  const of = (...rs) => summarize(rs.map((r, i) => [i, i, 1, 0, 0, r])).dd;
+  assert.equal(of(-10), 10);
+  assert.equal(of(100, -50), 25); // 200% down to 150%
+  assert.equal(of(16.8, -109.3), 93.58); // the client saw 109.3% here
+  assert.equal(of(-80, -70), 100);
+  assert.equal(of(5, 3), 0);
 });

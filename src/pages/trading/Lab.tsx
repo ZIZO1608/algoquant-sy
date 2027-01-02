@@ -41,6 +41,7 @@ export default function LabPage() {
         </ul>
         <div className="mt-8">
           <Fold id="compare" tour="lab-compare" force={Boolean(params.get("s")) || hash === "#compare"} title={l("Compare all the indicators on one market", "قارن كل المؤشرات على سوق واحد")} note={t(l("Every indicator side by side, tested daily", "كل المؤشرات جنب بعض، مختبرة كل يوم"))}>
+            <p className="mb-5 max-w-[75ch] text-sm leading-relaxed text-mute">{t(l("This compares the usual settings over one period. The Test on an indicator's own page is stricter: the setting also has to work on prices it never saw. So one can rank high here and still not pass there.", "هون منقارن الإعدادات المعروفة على فترة وحدة. و«اختبار» بصفحة المؤشر أصعب: لازم الإعداد ينجح كمان على أسعار ما شافها. لهيك ممكن مؤشر يطلع عالي هون وما ينجح هناك."))}</p>
             <IndicatorLab />
           </Fold>
         </div>

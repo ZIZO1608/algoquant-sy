@@ -151,7 +151,8 @@ export function summarize(trades) {
     else gl -= r;
     net += r;
     peak = Math.max(peak, net);
-    dd = Math.max(dd, peak - net);
+    // measured from the top of the account (100% + the gains so far), and an account can't lose more than all of it
+    dd = Math.max(dd, Math.min(100, ((peak - net) / (100 + peak)) * 100));
   }
   const n = trades.length;
   return { n, wins, net: r2(net), pf: gl > 0 ? r2(gw / gl) : null, dd: r2(dd), avg: n ? Math.round((net / n) * 1e3) / 1e3 : 0 };

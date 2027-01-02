@@ -52,7 +52,9 @@ test("a draft stays private, a published one is first with its levels, and they 
   assert.equal(summaryView().day[0].opps[0].entry, 1.27);
   const app = new Hono();
   addSignalRoutes(app, { tooMany: () => false, accessOf: () => ({ full: false }) });
-  const locked = (await (await app.request("/api/summary")).json()).day[0].opps[0];
+  const row = (await (await app.request("/api/summary")).json()).day[0];
+  assert.ok(row.lean.top.every((x) => x.p === null), "a signal's price would give the entry away");
+  const locked = row.opps[0];
   assert.deepEqual([locked.side, locked.entry, locked.stop, locked.target, locked.locked], [1, null, null, null, true]);
 });
 

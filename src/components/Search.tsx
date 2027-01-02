@@ -135,7 +135,11 @@ export function SearchDialog() {
               else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
                 setAt((n) => (hits.length ? (n + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length : 0));
-              } else if (e.key === "Enter" && hits[at]) pick(hits[at]);
+              } else if (e.key === "Enter" && hits[at]) {
+                // closing gives the focus back to the search button, which the same key press would click again
+                e.preventDefault();
+                pick(hits[at]);
+              }
             }}
             role="combobox"
             aria-expanded="true"

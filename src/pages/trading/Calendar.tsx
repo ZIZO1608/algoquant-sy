@@ -84,7 +84,7 @@ function Countdown({ to }: { to: number }) {
   const two = (n: number) => String(n).padStart(2, "0");
   return (
     <span className="inline-flex items-baseline gap-2">
-      {d > 0 && <span>{d} <span className="text-base font-semibold">{t(d === 1 ? l("day", "يوم") : l("days", "يوم"))}</span></span>}
+      {d > 0 && <span>{d} <span className="text-base font-semibold">{t(d === 1 ? l("day", "يوم") : l("days", d >= 3 && d <= 10 ? "أيام" : "يوم"))}</span></span>}
       <bdi dir="ltr" className="num">{two(Math.floor((s % 86400) / 3600))}:{two(Math.floor((s % 3600) / 60))}:{two(s % 60)}</bdi>
     </span>
   );

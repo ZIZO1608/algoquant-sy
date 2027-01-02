@@ -2,7 +2,7 @@ import { Bell, ChevronDown, CircleHelp, Lock, Zap } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
-import { REGIME, WHY } from "../../content/regimes";
+import { closedNote, REGIME, WHY } from "../../content/regimes";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { favFirst, useDesk } from "../../lib/my";
@@ -34,7 +34,7 @@ function Why({ r, o, note }: { r: Row; o: Opportunity | null; note?: L }) {
   const state = REGIME[b?.regime?.id ?? "unclear"];
   return (
     <div className="animate-fade-in mt-3 grid items-start gap-3 md:grid-cols-2">
-      {o && o.reasons.length > 0 && <Part title={l(`${o.agree} of ${o.total} tested indicators agreed when it opened`, `${o.agree} من ${o.total} مؤشر مختبر كانوا متفقين لما انفتحت`)}><Reasons o={o} /></Part>}
+      {o && o.reasons.length > 0 && <Part title={l(`${o.agree} of ${o.total} tested indicators agreed when it opened`, `${o.agree} من ${o.total} مؤشر مختبر كانوا متفقين لما انفتحت`)}><p className="mb-2 text-xs text-mute">{t(l("The ones that had just changed their signal and opened it:", "اللي غيّروا إشارتهم وقتها وفتحوا الفرصة:"))}</p><Reasons o={o} /></Part>}
       {o && (
         <Part title={l("How the prices were worked out", "كيف انحسبت الأسعار")}>
           <p className="text-sm leading-relaxed text-[#c4d4ea]">{t(l(
@@ -52,7 +52,7 @@ function Why({ r, o, note }: { r: Row; o: Opportunity | null; note?: L }) {
           <p className="mt-1.5 text-xs leading-relaxed text-mute">{t(state.tip)}</p>
         </Part>
       )}
-      {note && <Part title={l("In plain words", "بكلام بسيط")}><p className="text-sm leading-relaxed text-[#c4d4ea]">{t(note)}</p></Part>}
+      {note && r.dataStatus === "ready" && <Part title={l("In plain words", "بكلام بسيط")}><p className="text-sm leading-relaxed text-[#c4d4ea]">{t(note)}</p></Part>}
       {r.more.length > 0 && (
         <div className="md:col-span-2">
           <h4 className="mb-2.5 text-sm font-bold">{t(l("Older ones on this market we still follow", "فرص أقدم على هالسوق لسا منتابعها"))}</h4>
@@ -76,7 +76,9 @@ function Detail({ r, o, note, linked }: { r: Row; o: Opportunity | null; note?: 
       {o?.reached ? (
         <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]">{t(l("Don't open this one now: it's over. The next hourly check closes it and adds it to the record.", "لا تفتحها هلق: خلصت. منفحص كل ساعة، والفحص الجاي بيسكّرها وبيضيفها للسجل."))}</p>
       ) : !o ? (
-        <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]"><b className="text-white">{t(l("No trade now.", "ما في صفقة هلق."))}</b> {t(WHY[r.why ?? "quiet"] ?? WHY.quiet)}</p>
+        <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]"><b className="text-white">{t(l("No trade now.", "ما في صفقة هلق."))}</b> {t(r.why === "closed" ? closedNote(r.id) : WHY[r.why ?? "quiet"] ?? WHY.quiet)}</p>
+      ) : r.dataStatus === "closed" ? (
+        <p className="mb-3 text-sm leading-relaxed text-amber-200">{t(closedNote(r.id, true))}</p>
       ) : null}
       {team && <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]">{team}</p>}
       <CandleChart id={r.id} tf={tf} levels={o && hasLevels(o) ? o : null} />

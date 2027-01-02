@@ -163,7 +163,7 @@ function Trades({ symbol, tf, ind, k }: { symbol: string; tf: LabTf; ind: Indica
 
 /** Every setting of one indicator, like a sheet: the best is marked, picking a row shows its trades. */
 export function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: string; tf: LabTf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[]; bestK: number | null }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [k, setK] = useState<number>(bestK ?? 0);
   useEffect(() => setK(bestK ?? 0), [bestK]);
   return (
@@ -204,7 +204,7 @@ export function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol
                     <>
                       <td className={`num px-3 py-2.5 text-end font-bold ${tone(st[2])}`}>{pct(st[2])}</td>
                       <td className="num px-3 py-2.5 text-end">{st[0]}</td>
-                      <td className="num px-3 py-2.5 text-end">
+                      <td className="num px-3 py-2.5 text-end" dir={lang === "ar" ? "rtl" : "ltr"}>
                         <span className="text-emerald-300">{st[1]}</span> / <span className="text-rose-300">{st[0] - st[1]}</span>
                       </td>
                       <td className="num px-3 py-2.5 text-end">{Math.round((st[1] / st[0]) * 100)}%</td>
@@ -274,7 +274,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
           <div className="mb-2 flex items-center gap-3">
             <IndicatorIcon id={ind.id} />
             <span className="num text-xs font-bold text-mute">#{rank}</span>
-            <h2 className="truncate text-lg font-bold">{t(ind.name)}</h2>
+            <h2 className="min-w-0 text-lg font-bold leading-snug">{t(ind.name)}</h2>
             <span className="ms-auto flex lg:ms-0">
               {best && !isFast(tf) && <SignalAlert symbol={symbol} tf={tf} ind={ind.id} k={best.k} label={ind.label(best.s.p)} />}
               <Fav kind="indicator" id={ind.id} name={t(ind.name)} />
@@ -311,7 +311,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
             </div>
             <div>
               <dt className="text-xs text-mute">{t(l("Won / Lost", "ربح / خسارة"))}</dt>
-              <dd className="num font-bold">
+              <dd className="num font-bold" dir={lang === "ar" ? "rtl" : "ltr"}>
                 <span className="text-emerald-300">{st[1]}</span> / <span className="text-rose-300">{st[0] - st[1]}</span>
               </dd>
             </div>
@@ -474,7 +474,7 @@ export function IndicatorLab() {
           <div className="card p-3 sm:p-4">
             <p className="text-xs leading-tight text-mute">{t(l("Indicators that made money", "مؤشرات ربحت"))}</p>
             <p className="num mt-1 text-base font-bold sm:text-lg">
-              {profitable} / {INDICATORS.length}
+              {t(l(`${profitable} of ${INDICATORS.length}`, `${profitable} من ${INDICATORS.length}`))}
             </p>
           </div>
           <div className="card p-3 sm:p-4">

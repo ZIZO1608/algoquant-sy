@@ -635,7 +635,11 @@ export function addSignalRoutes(app, { tooMany, accessOf = () => ({ full: true }
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
     c.header("Cache-Control", "no-store");
     const v = summaryView();
-    const lock = (rows) => (accessOf(c).full ? rows : rows.map((r) => ({ ...r, opps: r.opps.map(lockOpp), more: r.more.map(lockOpp) })));
+    const lock = (rows) => (accessOf(c).full ? rows : rows.map((r) => {
+      // a trade opens at the price of an indicator's signal: next to locked levels that price would give the entry away
+      const lean = r.opps.length ? { ...r.lean, top: r.lean.top.map((x) => ({ ...x, p: null })) } : r.lean;
+      return { ...r, lean, opps: r.opps.map(lockOpp), more: r.more.map(lockOpp) };
+    }));
     const [day, swing] = [lock(v.day), lock(v.swing)];
     // "rows" is what a page opened before the two styles were split still reads
     return c.json({ updatedAt: v.updatedAt, day, swing, rows: day });
