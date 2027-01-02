@@ -4,7 +4,7 @@ import { useConfig } from "../../lib/config";
 import { l, useI18n } from "../../lib/i18n";
 import { orbexLink, track } from "../../lib/track";
 import { Dialog } from "./bits";
-import type { Opportunity } from "./Opportunities";
+import type { Opportunity } from "./OpportunityCard";
 
 // The free trial. Every visitor gets the whole site for a few days; after that the open opportunities show the market,
 // the direction and the reasons, and the entry, stop and target wait for an access code from the team.

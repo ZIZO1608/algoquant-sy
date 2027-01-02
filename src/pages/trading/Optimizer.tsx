@@ -16,7 +16,7 @@ type Best = {
   p: number[]; x: number[]; train: Sum; test: Sum; verdict: "held" | "weak" | "failed" | "few";
   byVol: Record<Exclude<Vol, "any">, Sum>; curve: [number, number][]; last: { side: 1 | -1; t: number; p: number; age: number } | null;
 };
-type Result = { tf: Tf; exit: Exit; /** the market's volatility now */ vol: Vol | null; src: string; p?: number[]; from: number; split: number; to: number; bars: number; atr: number; price: number; minTest: number; tried?: number; best: Record<Side, Best | null> };
+export type Result = { tf: Tf; exit: Exit; /** the market's volatility now */ vol: Vol | null; src: string; p?: number[]; from: number; split: number; to: number; bars: number; atr: number; price: number; minTest: number; tried?: number; best: Record<Side, Best | null> };
 
 const EXITS: [Exit, L, L][] = [
   ["signal", l("Opposite signal", "الإشارة المعاكسة"), l("Stay in until the indicator turns", "ضل بالصفقة لحد ما المؤشر يقلب")],
@@ -30,13 +30,13 @@ const VOLS: [Vol, L][] = [
   ["high", l("High", "عالي")],
 ];
 const volName = (v: string | null): L => VOLS.find(([id]) => id === v)?.[1] ?? l("unknown", "مو معروف");
-const VERDICT: Record<Best["verdict"], { t: L; c: string; icon: typeof Check }> = {
+export const VERDICT: Record<Best["verdict"], { t: L; c: string; icon: typeof Check }> = {
   held: { t: l("Held up: it also made money on prices it had never seen.", "صمدت: ربحت كمان على أسعار ما شافتها من قبل."), c: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200", icon: Check },
   weak: { t: l("Weak: a small gain on unseen prices. That can be luck.", "ضعيفة: ربح صغير على أسعار ما شافتها. ممكن يكون حظ."), c: "border-amber-300/40 bg-amber-300/10 text-amber-200", icon: TriangleAlert },
   failed: { t: l("Didn't hold: it lost on unseen prices. Better not to trade it.", "ما صمدت: خسرت على أسعار ما شافتها. الأحسن ما تتداول عليها."), c: "border-rose-400/40 bg-rose-400/10 text-rose-200", icon: X },
   few: { t: l("Too few trades on unseen prices to judge.", "الصفقات على الأسعار الجديدة قليلة لنحكم."), c: "border-ink-line bg-white/5 text-[#c4d4ea]", icon: CircleAlert },
 };
-const ERRORS: Record<string, L> = {
+export const ERRORS: Record<string, L> = {
   slow_down: l("That was a lot of tests. Wait a minute and try again.", "جرّبت كتير ورا بعض. استنى دقيقة وارجع جرّب."),
   busy: l("Many people are testing right now. Try again in a few seconds.", "في ناس كتير عم يجرّبوا هلق. ارجع بعد كم ثانية."),
   no_prices: l("We can't get this market's prices right now. Try again shortly.", "ما قدرنا نجيب أسعار هالسوق هلق. جرّب بعد شوي."),
@@ -91,7 +91,7 @@ const Row = ({ name, s, strong = false }: { name: string; s: Sum; strong?: boole
   </tr>
 );
 
-function Answer({ r, side, symbol, ind, onEdit }: { r: Result; side: Side; symbol: string; ind: IndicatorId; onEdit: (b: Best) => void }) {
+export function Answer({ r, side, symbol, ind, onEdit }: { r: Result; side: Side; symbol: string; ind: IndicatorId; /** without it the numbers can only be read */ onEdit?: (b: Best) => void }) {
   const { t, lang } = useI18n();
   const b = r.best[side];
   if (!b) return <p className="rounded-xl border border-ink-line p-4 text-sm text-mute">{t(l("No setting had enough trades here to be judged. Try another volatility or exit.", "ولا إعداد عمل صفقات كفاية لنحكم عليه. جرّب تذبذب تاني أو خروج تاني."))}</p>;
@@ -141,7 +141,7 @@ function Answer({ r, side, symbol, ind, onEdit }: { r: Result; side: Side; symbo
       </div>
       <div className="flex flex-wrap gap-2">
         <SignalAlert wide symbol={symbol} tf={r.tf} ind={ind} p={b.p} src={r.src} label={INDICATORS.find((i) => i.id === ind)!.label(b.p)} />
-        <button type="button" onClick={() => onEdit(b)} className="btn-ghost px-4 text-sm"><Pencil size={15} /> {t(l("Change these numbers", "غيّر هالأرقام"))}</button>
+        {onEdit && <button type="button" onClick={() => onEdit(b)} className="btn-ghost px-4 text-sm"><Pencil size={15} /> {t(l("Change these numbers", "غيّر هالأرقام"))}</button>}
       </div>
     </div>
   );

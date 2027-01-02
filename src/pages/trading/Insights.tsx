@@ -74,7 +74,7 @@ export type Insights = Data;
 export function Brief({ b }: { b: NonNullable<Data["brief"]> }) {
   const { t, lang } = useI18n();
   return (
-    <div data-tour="brief" className="rounded-[14px] border border-aq/40 bg-gradient-to-br from-aq/15 to-ink-2 p-6 sm:p-8">
+    <div className="rounded-[14px] border border-aq/40 bg-gradient-to-br from-aq/15 to-ink-2 p-6 sm:p-8">
       <h2 className="text-2xl font-bold leading-snug sm:text-3xl">{t(b.headline)}</h2>
       <p className="mt-4 max-w-[70ch] whitespace-pre-line leading-relaxed text-[#c4d4ea]">{t(b.summary)}</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -104,7 +104,7 @@ export function MarketView({ data, failed }: { data: Data | null; failed: boolea
     return m ? [{ ...m, ...m.styles[style] }] : [];
   });
   return (
-    <section id="view" className="wrap mt-16 scroll-mt-20 space-y-10">
+    <div className="mt-10 space-y-10">
       {!data ? (
         failed ? <Empty title={LOAD_FAILED} /> : <Loading />
       ) : rows.length > 0 ? (
@@ -122,6 +122,6 @@ export function MarketView({ data, failed }: { data: Data | null; failed: boolea
         !b && <Empty title={l("The first market view is being prepared", "أول قراءة للسوق عم تتجهّز")} text={l("Come back in a few minutes.", "ارجع بعد كم دقيقة.")} />
       )}
       {alert && <AlertDialog symbol={alert.symbol} last={alert.last} onClose={() => setAlert(null)} />}
-    </section>
+    </div>
   );
 }

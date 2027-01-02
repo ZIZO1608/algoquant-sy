@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowDownUp, ArrowUp, Bell, BellRing, Check, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Bell, BellRing, Check, ChevronDown, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -80,6 +80,26 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {children}
       {hint && <span className="mt-1 block text-xs text-mute">{hint}</span>}
     </label>
+  );
+}
+
+/** A closed part of the page. `force` opens it, for a link that points inside. */
+export function Fold({ id, title, note, force, tour, children }: { id: string; title: L; note?: ReactNode; force: boolean; tour?: string; children: ReactNode }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(force);
+  useEffect(() => {
+    if (force) setOpen(true);
+  }, [force]);
+  return (
+    <section id={id} data-tour={tour} className="scroll-mt-24 rounded-[14px] border border-ink-line">
+      <h2>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-start sm:px-5">
+          <span><b className="block">{t(title)}</b>{note && <span className="block text-sm font-normal text-mute">{note}</span>}</span>
+          <ChevronDown size={18} className={`shrink-0 text-mute transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+      </h2>
+      {open && <div className="animate-fade-in border-t border-ink-line p-3 sm:p-5">{children}</div>}
+    </section>
   );
 }
 
@@ -256,7 +276,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
           <SidePicker value={side} onChange={setSide} />
           <p className="text-xs text-mute">
             {t(l("Usual numbers:", "الأرقام المعتادة:"))} <bdi dir="ltr" className="text-[#c4d4ea]">{INDICATORS.find((i) => i.id === ind)!.label(std)}</bdi> ·{" "}
-            <Link to={`/indicators?s=${sym}&tf=${tf}#ind-${ind}`} className="font-semibold text-aq-light">{t(l("find better ones", "لاقي أرقام أحسن"))}</Link>
+            <Link to={`/indicators/${ind}?s=${sym}&tf=${tf}`} className="font-semibold text-aq-light">{t(l("find better ones", "لاقي أرقام أحسن"))}</Link>
           </p>
         </>
       )}

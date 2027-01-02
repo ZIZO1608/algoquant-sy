@@ -20,13 +20,12 @@ import { MarketChart } from "./MarketChart";
 import { JourneyPath } from "./JourneyPath";
 import { PriceStrip } from "./PriceStrip";
 import { StyleSwitch } from "./StylePicker";
-import { IndicatorLab } from "./Indicators";
 import { MARKETS, type Market } from "../../lib/market";
 import { useAccount } from "../../lib/account";
 import { useConfig, type Bot as BotItem, type PublicConfig } from "../../lib/config";
 import { useScrollReveal, useSpotlight } from "../../lib/reveal";
 import { AlertDialog, Empty, fmtPx, Loading, marketName, Side, useApi } from "./bits";
-import type { Opportunities as Opps } from "./Opportunities";
+import type { Opportunities as Opps } from "./OpportunityCard";
 import { setStyle, STYLE_NAME, STYLE_TFS, useStyle } from "../../lib/style";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { GlowText } from "../../components/GlowText";
@@ -42,6 +41,9 @@ const PAGES = {
   "/regimes": () => import("./Regimes"),
   "/account": () => import("./Account"),
   "/research": () => import("./Research"),
+  "/indicators": () => import("./Lab"),
+  "/calculator": () => import("./Calculator"),
+  "/calendar": () => import("./Calendar"),
 };
 const preload = (path: string) => void (PAGES as Record<string, (() => Promise<unknown>) | undefined>)[path]?.().catch(() => undefined); // the page itself reports a failed load
 
@@ -56,6 +58,10 @@ const LegalPage = lazy(() => import("./Legal"));
 const AcademyPage = lazy(PAGES["/academy"]);
 const RegimesPage = lazy(PAGES["/regimes"]);
 const ResearchPage = lazy(PAGES["/research"]);
+const LabPage = lazy(PAGES["/indicators"]);
+const IndicatorPage = lazy(() => import("./Lab").then((m) => ({ default: m.IndicatorPage })));
+const CalculatorPage = lazy(PAGES["/calculator"]);
+const CalendarPage = lazy(PAGES["/calendar"]);
 
 /** The menu, without the sections the admin has switched off and the ones with nothing in them yet (they come back by themselves). */
 function navItems(f: PublicConfig["features"], hasBots: boolean): NavItem[] {
@@ -71,7 +77,9 @@ function navItems(f: PublicConfig["features"], hasBots: boolean): NavItem[] {
       to: "/markets",
       label: l("Markets", "الأسواق"),
       children: [
-        { to: "/markets", label: l("Live markets", "الأسواق المباشرة"), desc: l("Charts, heatmap and calendar", "شارتات، خريطة العملات والتقويم") },
+        { to: "/markets", label: l("Live markets", "الأسواق المباشرة"), desc: l("Charts and currency heatmap", "شارتات وخريطة العملات") },
+        { to: "/calendar", label: l("News and market hours", "الأخبار وساعات الأسواق"), desc: l("US news and which market is open now", "الأخبار الأمريكية وأي سوق مفتوح هلق") },
+        { to: "/calculator", label: l("Risk calculator", "حاسبة المخاطرة"), desc: l("The right size for your trade", "حجم اللوت المناسب لصفقتك") },
         { to: "/indicators", label: l("Indicator Lab", "مختبر المؤشرات"), desc: l("The best tested settings", "أفضل الإعدادات المختبرة") },
         { to: "/regimes", label: l("Market states", "حالات السوق"), desc: l("Trend, range or volatility, and what works in each", "اتجاه، نطاق أو تقلّب، وشو بينفع بكل حالة") },
         ...(f.models ? [{ to: "/research", label: l("Tested models", "النماذج المدروسة"), desc: l("The one timeframe that passed every check", "الفريم الوحيد اللي نجح بكل الفحوصات") }] : []),
@@ -260,28 +268,6 @@ function AlertBand() {
       </div>
       {open && <AlertDialog kind="signal" onClose={() => setOpen(false)} />}
     </section>
-  );
-}
-
-function IndicatorsPage() {
-  return (
-    <>
-      <PageHero
-        kicker={l("Indicator Lab", "مختبر المؤشرات")}
-        title={l("The best setting for every indicator, tested", "أفضل إعداد لكل مؤشر، مدروس إحصائياً")}
-        lead={l(
-          "Don't guess between MA 10, 20 or 200. We test every common setting of each indicator on real prices every day, and show how many of its signals won and lost.",
-          "لا تحزر بين أفريج 10 أو 20 أو 200. منختبر كل إعداد معروف لكل مؤشر على أسعار حقيقية كل يوم، ومنوريك كم إشارة ربحت وكم خسرت.",
-        )}
-      />
-      <IndicatorLab />
-      <section className="wrap mt-8">
-        <div className="flex justify-center">
-          <OrbexCta from="/indicators" />
-        </div>
-        <RiskLine />
-      </section>
-    </>
   );
 }
 
@@ -678,10 +664,13 @@ export default function TradingSite() {
         <Route path="/submit/t/:token" element={<PortalPage />} />
         <Route path="/terms" element={<LegalPage key="terms" doc="terms" />} />
         <Route path="/privacy" element={<LegalPage key="privacy" doc="privacy" />} />
-        <Route path="/indicators" element={<IndicatorsPage />} />
+        <Route path="/indicators" element={<LabPage />} />
+        <Route path="/indicators/:id" element={<IndicatorPage />} />
         <Route path="/academy" element={<AcademyPage />} />
         <Route path="/regimes" element={<RegimesPage />} />
         <Route path="/research" element={features.quant ? <ResearchPage /> : closed} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/calculator" element={<CalculatorPage />} />
         <Route path="/markets" element={<Markets />} />
         <Route path="/bots" element={<Bots />} />
         <Route path="/orbex" element={<OrbexPage />} />

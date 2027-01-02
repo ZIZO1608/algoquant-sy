@@ -1,6 +1,6 @@
 import { ChevronDown, ExternalLink, FlaskConical, Info, Sparkles, Trophy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { Fav } from "../../components/Fav";
 import { IndicatorIcon } from "../../components/IndicatorIcon";
@@ -33,7 +33,7 @@ import { StyleSwitch } from "./StylePicker";
 type Stat = [number, number, number, number | null, number, number, number];
 type Setting = { p: number[]; now: { side: 1 | -1; t0: number; p0: number; r: number } | null; w: Partial<Record<Period, Stat>> };
 type TfSummary = { from: number; to: number; bars: number; last: number; hold: Partial<Record<Period, number | null>>; ind: Record<IndicatorId, Setting[]> };
-type Study = { symbol: string; updatedAt: string; tf: Partial<Record<LabTf, TfSummary>> };
+export type Study = { symbol: string; updatedAt: string; tf: Partial<Record<LabTf, TfSummary>> };
 type Trade = [number, number, 1 | -1, number, number, number];
 
 const pct = (v: number, digits = 2) => `${v > 0 ? "+" : ""}${v.toFixed(digits)}%`;
@@ -50,7 +50,7 @@ const fmtDate = (ms: number, lang: Lang, withTime: boolean) => {
 const fmtPx = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: v < 10 ? 5 : v < 1000 ? 3 : 2 });
 
 /** The setting with the best net result among those with enough trades; `few` when none has enough. */
-function bestOf(list: Setting[], period: Period) {
+export function bestOf(list: Setting[], period: Period) {
   const withData = list.map((s, k) => ({ s, k, st: s.w[period] })).filter((x): x is { s: Setting; k: number; st: Stat } => !!x.st && x.st[0] > 0);
   if (!withData.length) return null;
   const enough = withData.filter((x) => x.st[0] >= MIN_TRADES[period]);
@@ -162,7 +162,7 @@ function Trades({ symbol, tf, ind, k }: { symbol: string; tf: LabTf; ind: Indica
 }
 
 /** Every setting of one indicator, like a sheet: the best is marked, picking a row shows its trades. */
-function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: string; tf: LabTf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[]; bestK: number | null }) {
+export function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: string; tf: LabTf; period: Period; ind: (typeof INDICATORS)[number]; list: Setting[]; bestK: number | null }) {
   const { t } = useI18n();
   const [k, setK] = useState<number>(bestK ?? 0);
   useEffect(() => setK(bestK ?? 0), [bestK]);
@@ -233,7 +233,7 @@ function SettingsTable({ symbol, tf, period, ind, list, bestK }: { symbol: strin
 }
 
 /** Indicators the team adds from the admin (its own, or from Orbex). */
-function Catalog() {
+export function Catalog() {
   const { t } = useI18n();
   const { indicators } = useConfig();
   if (!indicators.length) return null;
@@ -268,7 +268,7 @@ function IndicatorCard({ rank, symbol, tf, period, ind, list }: { rank: number; 
   const st = best?.st;
   const cons = best ? consistency(best.s) : null;
   return (
-    <article id={`ind-${ind.id}`} data-tour={rank === 1 ? "ind-top" : undefined} className={`card scroll-mt-24 overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
+    <article data-tour={rank === 1 ? "ind-top" : undefined} className={`card scroll-mt-24 overflow-hidden p-0 ${rank === 1 && st && st[2] > 0 ? "border-aq/50" : ""}`}>
       <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="mb-2 flex items-center gap-3">
@@ -407,15 +407,10 @@ export function IndicatorLab() {
   const profitable = ranked.filter((r) => r.best && !r.best.few && r.best.st[2] > 0).length;
   const hold = sum?.hold[period];
   const inst = INSTRUMENTS.find((i) => i.id === symbol)!;
-  // links from search and favourites point at one indicator (#ind-rsi): its card arrives after the page does
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (sum && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
-  }, [Boolean(sum), hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = [...new Map(INSTRUMENTS.map((i) => [i.group.en, i.group])).values()];
 
   return (
-    <section className="wrap space-y-6">
+    <section className="space-y-6">
       <StyleSwitch
         onPick={() =>
           setParams(
@@ -532,7 +527,6 @@ export function IndicatorLab() {
           </p>
         )}
       </div>
-      <Catalog />
     </section>
   );
 }

@@ -128,6 +128,14 @@ export function Settings() {
               <input className="input" dir="ltr" value={s.mt5_download_url} onChange={set("mt5_download_url")} placeholder="https://…" />
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
+              <Field label={tr("Sentence on the opportunities page (Arabic)")} hint={tr("The one line under the title. Empty: the site's own sentence.")}>
+                <input className="input" dir="rtl" maxLength={160} value={s.opps_line_ar} onChange={set("opps_line_ar")} placeholder="اختار سوق، وشوف إذا في عليه صفقة هلق." />
+              </Field>
+              <Field label={tr("Sentence on the opportunities page (English)")}>
+                <input className="input" dir="ltr" maxLength={160} value={s.opps_line_en} onChange={set("opps_line_en")} placeholder="Pick a market and see if there's a trade on it now." />
+              </Field>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
               <Field label={tr("New opportunities")}>
                 <Select value={s.opps_mode || "auto"} onChange={(value) => set("opps_mode")({ target: { value } })} options={[{ value: "auto", label: tr("Publish by themselves") }, { value: "review", label: tr("Wait for my approval") }]} />
               </Field>

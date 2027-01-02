@@ -1,3 +1,4 @@
+import { INDICATORS } from "../content/indicators";
 import { l, type L } from "./i18n";
 import type { Site } from "./site";
 
@@ -15,6 +16,8 @@ const NAMES: Record<string, Record<string, L>> = {
     "/": l("Home", "الرئيسية"),
     "/opportunities": l("Opportunities", "الفرص والسوق"),
     "/markets": l("Live Markets", "الأسواق المباشرة"),
+    "/calendar": l("News & Hours", "الأخبار والساعات"),
+    "/calculator": l("Risk Calculator", "حاسبة المخاطرة"),
     "/indicators": l("Indicator Lab", "مختبر المؤشرات"),
     "/regimes": l("Market States", "حالات السوق"),
     "/research": l("Tested Models", "النماذج المدروسة"),
@@ -30,6 +33,7 @@ const NAMES: Record<string, Record<string, L>> = {
     "/privacy": l("Privacy", "الخصوصية"),
   },
 };
+for (const i of INDICATORS) NAMES.trading[`/indicators/${i.id}`] = i.name;
 const FALLBACK = l("AlgoQuant", "AlgoQuant");
 
 export const pageName = (site: Site, path: string): L => NAMES[site]?.[path.length > 1 ? path.replace(/\/+$/, "") : path] ?? FALLBACK;

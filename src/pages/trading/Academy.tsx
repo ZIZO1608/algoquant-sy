@@ -313,7 +313,7 @@ const TRY: Record<string, { to: string; label: L }> = {
   rsi: { to: "/indicators", label: l("See which RSI settings worked", "شوف أي إعدادات RSI نجحت") },
   backtesting: { to: "/indicators", label: l("See our yearly test", "شوف اختبارنا السنوي") },
   bias: { to: "/opportunities#board", label: l("See the five checks at work", "شوف الفحوصات الخمسة عم تشتغل") },
-  "position-risk": { to: "/opportunities", label: l("Size a real opportunity", "احسب حجم فرصة حقيقية") },
+  "position-risk": { to: "/calculator", label: l("Size a real opportunity", "احسب حجم فرصة حقيقية") },
   "sl-tp": { to: "/opportunities", label: l("See stops and targets on today's opportunities", "شوف الوقف والهدف بفرص اليوم") },
 };
 

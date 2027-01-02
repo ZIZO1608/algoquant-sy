@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, BellRing, BookOpen, Calculator, GitCompareArrows, Info, Search, ShieldCheck, Star, Target, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
@@ -16,8 +16,9 @@ import { CHART, STYLE_NAME, STYLE_TFS, STYLES, useStyle, type Style } from "../.
 import { orbexLink } from "../../lib/track";
 import { hasLevels, LockedLevels, TrialBar } from "./Access";
 import { Select } from "../../components/Select";
+import { calculatorLink } from "./calculatorLink";
 import { AlertForm, AlertSaved, LOAD_FAILED, Loading, fmtPx, marketName, useApi } from "./bits";
-import { CheckList, RegimeChip, RowBadge, SizeButton, savedSize, storeSize, sideOf, type Board, type BoardRow } from "./Board";
+import { CheckList, RegimeChip, RowBadge, SizeButton, sideOf, type Board, type BoardRow } from "./Board";
 import { StylePicker, StyleSwitch } from "./StylePicker";
 import { SummaryBoard } from "./Summary";
 import { useConfig } from "../../lib/config";
@@ -117,7 +118,7 @@ function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) 
 
 type Api = ReturnType<typeof useApi<Board>>;
 
-/** The opportunity board: style, account and risk, every market, and the chosen market in detail. */
+/** The opportunity board: style, every market, and the chosen market in detail. */
 function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
   const { t } = useI18n();
   const { tickers } = useMarket();
@@ -133,7 +134,6 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
   const { favorites } = useDesk();
   const favs = useMemo(() => favorites.filter((f) => f.startsWith("market:")).map((f) => f.slice(7)), [favorites]);
   const [onlyFavs, setOnlyFavs] = useState(false);
-  const [size, setSize] = useState(savedSize);
   const detail = useRef<HTMLElement>(null);
   // on a phone the list comes first: after a tap, bring the market's details into view
   const pickFromList = (id: string) => {
@@ -150,12 +150,6 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
     return favFirst(found, (r) => favs.includes(r.id));
   }, [board, filter, onlyFavs, favs, query]);
 
-  const setNum = (k: "capital" | "risk") => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = { ...size, [k]: Number(e.target.value) };
-    setSize(next);
-    storeSize(next);
-  };
-  const budget = size.capital > 0 && size.risk > 0 && size.risk <= 100 ? (size.capital * size.risk) / 100 : null;
   const row = board?.rows.find((r) => r.id === active) ?? null;
   const tf = picked?.id === active && STYLE_TFS[mode].includes(picked.tf) ? picked.tf : row?.opp?.tf ?? STYLE_TFS[mode].at(-1)!;
   const field = "mt-1 w-full rounded-xl border border-ink-line bg-ink px-3 py-2.5 text-base outline-none focus:border-aq";
@@ -171,25 +165,15 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
         </div>
       </div>
 
-      {/* market, timeframe, account and risk */}
-      <div className="mt-4 grid grid-cols-2 gap-3 rounded-[14px] border border-ink-line bg-ink-2 p-4 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.2fr] lg:items-end">
+      {/* market and timeframe; the money side has its own page */}
+      <div className="mt-4 grid grid-cols-2 gap-3 rounded-[14px] border border-ink-line bg-ink-2 p-4 sm:grid-cols-[1.3fr_1fr_auto] sm:items-end">
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Market", "الأداة المالية"))}
           <Select withIcon value={active} onChange={setActive} className={field} options={(board?.rows ?? []).map((r) => ({ value: r.id, label: `${t(marketName(r.id))} · ${r.id}`, icon: <MarketIcon id={r.id} /> }))} />
         </label>
         <label className="col-span-2 text-sm sm:col-span-1">{t(l("Timeframe", "الإطار الزمني"))}
           <Select value={tf} onChange={(v) => setPicked({ id: active, tf: v })} disabled={STYLE_TFS[mode].length < 2} className={`${field} disabled:opacity-70`} options={STYLE_TFS[mode].map((x) => ({ value: x, label: t(CHART[x]) }))} />
         </label>
-        <label className="text-sm">{t(l("Account", "رأس المال"))} <span className="text-xs text-mute">USD</span>
-          <span className="relative block"><Wallet size={15} className="pointer-events-none absolute top-1/2 mt-0.5 -translate-y-1/2 text-mute ltr:left-3 rtl:right-3" /><input type="number" inputMode="decimal" min={1} dir="ltr" value={size.capital} onChange={setNum("capital")} className={`${field} ps-9`} /></span>
-        </label>
-        <label className="text-sm">{t(l("Risk", "المخاطرة"))} <span className="text-xs text-mute">%</span>
-          <input type="number" inputMode="decimal" min={0.1} max={100} step={0.1} dir="ltr" value={size.risk} onChange={setNum("risk")} className={field} />
-        </label>
-        <div className="col-span-2 rounded-xl bg-ink/60 px-3 py-2 lg:col-span-1">
-          <p className="text-xs text-mute">{t(l("You'd risk", "مبلغ المخاطرة"))}</p>
-          <p dir="ltr" className="num text-2xl font-extrabold text-emerald-300 rtl:text-right">{budget == null ? "–" : `$${budget.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}</p>
-          <p className="text-[11px] text-mute">{budget == null ? t(l("Enter an account above 0 and a risk up to 100%.", "حط رأس مال أكبر من 0 ومخاطرة لحد 100%.")) : size.risk > 2 ? <span className="text-amber-300">{t(l("More than 2% a trade is a lot.", "أكتر من 2% بالصفقة كتير."))}</span> : t(l("Before costs. The size is on each opportunity.", "قبل التكاليف. الحجم على كل فرصة."))}</p>
-        </div>
+        <Link to={row?.opp && !row.opp.reached && hasLevels(row.opp) ? calculatorLink(row.opp, row.cost) : `/calculator?s=${active}`} className="btn-primary col-span-2 h-[46px] px-4 sm:col-span-1"><Calculator size={17} /> {t(l("Calculate your risk", "احسب مخاطرتك"))}</Link>
       </div>
       {/* the trading style, right above the markets it changes */}
       <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -3,6 +3,7 @@ import { TOPICS } from "../../lib/topics";
 import { useEffect, useState } from "react";
 import { AreaChart, BarList, Panel, Segmented, Skeleton, StatCard } from "./kit";
 import { ago, api, delta, fillDays, fmtDay, num, statusOf, type Json } from "./lib";
+import { RetentionPanel } from "./Retention";
 import { SITE_NAME, useRole, type Go } from "./nav";
 import { tr, trx } from "./tr";
 
@@ -102,6 +103,8 @@ export function Overview({ go }: { go: Go }) {
           </ul>
         </Panel>
       </div>
+
+      {s.retention && <RetentionPanel r={s.retention} />}
 
       <PushCard s={s} go={go} />
 

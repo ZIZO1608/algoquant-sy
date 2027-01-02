@@ -46,7 +46,7 @@ export function mayOpen(role, path) {
 const SETTINGS = {
   trading: [
     "orbex_referral_url", "practice_trades", "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
-    "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "feature_quant", "mt5_download_url", "opps_mode", "brief_mode", "feature_trial", "trial_days",
+    "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "feature_quant", "mt5_download_url", "opps_mode", "brief_mode", "opps_line_en", "opps_line_ar", "feature_trial", "trial_days",
     "notify_submission", "licence_brokers",
   ],
   ai: ["openrouter_model", "ai_daily_cap", "ai_questions_per_bot", "ai_questions_scope", "ai_questions_algo"],

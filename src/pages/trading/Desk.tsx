@@ -14,7 +14,7 @@ import { clearDesk, linkPush, loadDesk, readInbox, removeAlert, useDesk, type Al
 import { setSound, useSound } from "../../lib/sound";
 import { AlertDialog, Dialog, fmtPx, fmtWhen, Loading, marketName, pct, Side, sideText, tone, useApi } from "./bits";
 import { STYLE_NAME } from "../../lib/style";
-import type { Opportunities } from "./Opportunities";
+import type { Opportunities } from "./OpportunityCard";
 
 function Block({ title, icon: Icon, action, children, tour }: { title: L; icon: LucideIcon; action?: ReactNode; children: ReactNode; tour?: string }) {
   const { t } = useI18n();
@@ -59,7 +59,7 @@ export default function DeskPage() {
     .map((id) => {
       const built = INDICATORS.find((i) => i.id === id);
       const added = indicators.find((i) => `c${i.id}` === id);
-      return built ? { id, art: built.id, name: t(built.name), to: `/indicators#ind-${id}` } : added ? { id, art: null, name: name(added), to: "/indicators#catalog" } : null;
+      return built ? { id, art: built.id, name: t(built.name), to: `/indicators/${id}` } : added ? { id, art: null, name: name(added), to: "/indicators#catalog" } : null;
     })
     .filter((x) => x !== null);
   const favBots = bots.filter((b) => of("bot").includes(String(b.id)));

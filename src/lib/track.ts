@@ -36,7 +36,16 @@ const device = () => (window.innerWidth < 768 ? "mobile" : window.innerWidth < 1
 /** A developer's private page address is its only key, so it never leaves the browser in an event. */
 const safe = (s: string) => s.replace(/(\/submit\/t)\/[^?#]*/, "$1");
 
-/** Sends an event. Personal details (visitor id, referrer, device, country) only go with consent. */
+/** "ad", "social" or "search", from the tags an advert or a post puts on its link. Read once: the next page loses the address. */
+const landed = ((): string => {
+  const q = new URLSearchParams(window.location.search);
+  const medium = q.get("utm_medium") ?? "";
+  if (/^(cpc|cpm|ppc|paid|ads?|paid[-_ ]?social|sponsored)$/i.test(medium) || q.has("gclid") || q.has("ttclid")) return "ad";
+  if (/social/i.test(medium) || q.has("fbclid") || q.has("igshid") || q.has("igsh")) return "social";
+  return "";
+})();
+
+/** Sends an event. Personal details (visitor id, referrer, kind of link, device, country) only go with consent. */
 export function track(site: Site, type: string, path = window.location.pathname, meta?: unknown) {
   const consent = getConsent() === "accepted";
   const body = {
@@ -45,7 +54,7 @@ export function track(site: Site, type: string, path = window.location.pathname,
     type,
     path: safe(path),
     lang: document.documentElement.lang,
-    ...(consent ? { visitorId: visitorId(), ref: safe(document.referrer || ""), device: device(), meta } : {}),
+    ...(consent ? { visitorId: visitorId(), ref: safe(document.referrer || ""), src: landed, device: device(), meta } : {}),
   };
   const data = JSON.stringify(body);
   if (navigator.sendBeacon) navigator.sendBeacon("/api/track", new Blob([data], { type: "application/json" }));

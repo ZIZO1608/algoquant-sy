@@ -52,6 +52,8 @@ export type PublicConfig = {
   indicators: CatalogIndicator[];
   features: { opportunities: boolean; insights: boolean; submissions: boolean; mt5: boolean; quant: boolean; /** Tested models is on and has at least one to show */ models: boolean };
   legal: { entity: string; law: string };
+  /** the sentence under the title of the opportunities page; empty: the site's own */
+  oppsLine: { en: string; ar: string };
 };
 
 const fallback: PublicConfig = {
@@ -65,6 +67,7 @@ const fallback: PublicConfig = {
   indicators: [],
   features: { opportunities: true, insights: true, submissions: true, mt5: false, quant: false, models: false },
   legal: { entity: "", law: "" },
+  oppsLine: { en: "", ar: "" },
 };
 
 const Ctx = createContext<PublicConfig>(fallback);

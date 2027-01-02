@@ -227,36 +227,42 @@ export const publicTours: TourDefinition[] = [
     id: "trading-tools",
     when: onTrading,
     path: "/opportunities",
-    title: { en: "Opportunities, market view and my desk", ar: "الفرص، فهم السوق، ومساحتي" },
+    title: { en: "Opportunities and my desk", ar: "الفرص ومساحتي" },
     description: { en: "Find a setup, understand it and follow it", ar: "لاقي فرصة، افهمها، وتابعها" },
     steps: [
       {
-        target: '[data-tour="opp-card"]',
-        optional: true, // some hours have no opportunity
-        title: { en: "How to read an opportunity", ar: "كيف تقرا الفرصة" },
+        target: '[data-tour="opp-style"]',
+        title: { en: "Your trading style", ar: "نمط تداولك" },
         text: {
-          en: "Red is the stop, green is the way to the target, and the white dot is the price now. If you see a lock instead, your free days are over and a code from us opens it.",
-          ar: "الأحمر هو الوقف، والأخضر الطريق للهدف، والنقطة البيضا السعر هلق. وإذا شفت قفل بدالهم، يعني خلصت أيامك المجانية، وكود من عنا بيفتحها.",
+          en: "Day trades or long-term. The list below shows only the one you choose.",
+          ar: "يومي أو طويل الأمد. واللستة تحت بتعرض بس اللي بتختاره.",
         },
       },
       {
-        path: "/opportunities",
-        target: '[data-tour="brief"]',
-        optional: true,
-        title: { en: "The market in plain words", ar: "السوق بكلام بسيط" },
+        target: '[data-tour="deal-row"]',
+        optional: true, // only once the list has loaded
+        title: { en: "One line for each market", ar: "سطر لكل سوق" },
         text: {
-          en: "Updated twice a day from real prices. Press “Ask Algo about it” to ask in your own words.",
-          ar: "بيتحدّث مرتين باليوم من أسعار حقيقية. اضغط «اسأل Algo عنه» واسأل بكلامك.",
+          en: "Buy, sell or wait, with the entry, stop and target when there is a trade. Tap it for the chart. A lock means your free days are over, and a code from us opens it.",
+          ar: "شراء أو بيع أو انتظار، ومع الصفقة الدخول والوقف والهدف. اضغط عليه بيطلع الشارت. وإذا في قفل، يعني خلصت أيامك المجانية وكود من عنا بيفتحه.",
         },
       },
       {
-        path: "/opportunities",
-        target: '[data-tour="board-row"]',
-        optional: true, // only once the board has loaded
-        title: { en: "Every market, and why", ar: "كل سوق، وليش" },
+        target: '[data-tour="deal-why"]',
+        reveal: '[data-tour="deal-row"] > button', // it's inside the opened row
+        optional: true, // only once the list has loaded
+        title: { en: "Only if you want to know why", ar: "بس إذا حابب تعرف ليش" },
         text: {
-          en: "Filled colour is a full trade. An outline is only where the indicators point: open the arrow to read why.",
-          ar: "اللون المليان صفقة كاملة. الإطار الفاضي بس وين المؤشرات: افتح السهم لتقرا ليش.",
+          en: "The reasons, the indicators and how we worked out the prices are all in here.",
+          ar: "الأسباب والمؤشرات وكيف حسبنا الأسعار، كلها هون جوّا.",
+        },
+      },
+      {
+        target: '[data-tour="opp-record"]',
+        title: { en: "How the old ones ended", ar: "كيف خلصت القديمة" },
+        text: {
+          en: "Every closed trade stays here, the winners and the losers.",
+          ar: "كل صفقة تسكّرت بتضل هون، الرابحة والخاسرة.",
         },
       },
       {
@@ -288,46 +294,113 @@ export const publicTours: TourDefinition[] = [
     description: { en: "Pick a market and see what really made money", ar: "اختار سوق وشوف شو ربح فعلاً" },
     steps: [
       {
-        target: '[data-tour="ind-market"]',
+        target: '[data-tour="lab-list"]',
+        title: { en: "Every indicator has its page", ar: "كل مؤشر إله صفحته" },
+        text: {
+          en: "Open the one you use. We'll take RSI as an example.",
+          ar: "افتح اللي بتستعمله. رح ناخد الـRSI كمثال.",
+        },
+      },
+      {
+        path: "/indicators/rsi",
+        target: '[data-tour="lab-market"]',
         title: { en: "Pick a market", ar: "اختار السوق" },
         text: {
-          en: "Gold, currencies, oil, indices or Bitcoin. Every setting is tested on that market's real prices.",
-          ar: "ذهب، عملات، نفط، مؤشرات أو بيتكوين. كل إعداد مُختبر على أسعار هالسوق الحقيقية.",
+          en: "Gold, currencies, oil, indices or crypto. That is all we ask you for.",
+          ar: "ذهب، عملات، نفط، مؤشرات أو كريبتو. هاد كل اللي بدنا ياه منك.",
         },
       },
       {
-        target: '[data-tour="ind-options"]',
-        title: { en: "Match your own chart", ar: "طابق الشارت تبعك" },
+        path: "/indicators/rsi",
+        target: '[data-tour="lab-test"]',
+        title: { en: "Then press Test", ar: "وبعدها اضغط اختبار" },
         text: {
-          en: "Choose the timeframe you trade on and how far back to test. The results change straight away.",
-          ar: "اختار الفريم اللي بتتداول عليه وقديش لورا بدك تختبر. النتائج بتتغيّر فوراً.",
+          en: "We try many settings on real prices and show you the best one. If none passed, we say so. The details are one tap under the result.",
+          ar: "منجرّب إعدادات كتير على أسعار حقيقية ومنعرضلك الأفضل. وإذا ما نجح ولا واحد، منقلك. والتفاصيل بكبسة تحت النتيجة.",
         },
       },
       {
-        target: '[data-tour="ind-summary"]',
-        optional: true, // only once the study has loaded
-        title: { en: "The short answer", ar: "الجواب المختصر" },
+        path: "/indicators",
+        target: '[data-tour="lab-compare"]',
+        title: { en: "All of them on one market", ar: "كلهم على سوق واحد" },
         text: {
-          en: "How many indicators made money, next to what simply buying and holding would have made.",
-          ar: "كم مؤشر ربح، وجنبه قديش كنت ربحت لو اشتريت وتركت.",
+          en: "Open this to see the indicators side by side, with every number.",
+          ar: "افتح هاد لتشوف المؤشرات جنب بعض، مع كل الأرقام.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-calculator",
+    when: onTrading,
+    path: "/calculator",
+    title: { en: "How big should my trade be?", ar: "قديش لازم يكون حجم صفقتي؟" },
+    description: { en: "The risk calculator in three steps", ar: "حاسبة المخاطرة بتلات خطوات" },
+    steps: [
+      {
+        target: '[data-tour="calc-account"]',
+        title: { en: "Your account", ar: "حسابك" },
+        text: {
+          en: "Your balance and how much you accept to lose. We keep them on this device only.",
+          ar: "رصيدك وقديش بتقبل تخسر. منحفظهم على جهازك بس.",
         },
       },
       {
-        target: '[data-tour="ind-top"]',
-        optional: true,
-        title: { en: "Best indicator first", ar: "الأفضل بالأول" },
+        target: '[data-tour="calc-trade"]',
+        title: { en: "The trade", ar: "الصفقة" },
         text: {
-          en: "Each card shows the best setting, its wins and losses, and its biggest drop. All settings and trades lists every one.",
-          ar: "كل بطاقة بتوريك أفضل إعداد، كم ربح وكم خسر، وأكبر تراجع. و«كل الإعدادات والصفقات» بتعرضهم كلهم.",
+          en: "The entry, the stop and the target. From an opportunity they come filled in.",
+          ar: "الدخول والوقف والهدف. وإذا جيت من فرصة بيجوا جاهزين.",
         },
       },
       {
-        target: '[data-tour="ind-find"]',
-        optional: true,
-        title: { en: "Find your own numbers", ar: "لاقي أرقامك" },
+        target: '[data-tour="calc-answer"]',
+        title: { en: "The answer", ar: "الجواب" },
         text: {
-          en: "We try many values on real prices in seconds, or test the numbers you type. You also see how they did on prices the search never saw.",
-          ar: "منجرّب قيم كتير على أسعار حقيقية بثواني، أو منختبر الأرقام اللي بتكتبها. وبتشوف كمان كيف كانت على أسعار ما شافها البحث.",
+          en: "The lot size, and what you lose or win with it. Compare the contract size with your broker's first.",
+          ar: "حجم اللوت، وقديش بتخسر أو بتربح فيه. وقارن حجم العقد مع الوسيط تبعك أول.",
+        },
+      },
+    ],
+  },
+  {
+    id: "trading-calendar",
+    when: onTrading,
+    path: "/calendar",
+    title: { en: "US news and market hours", ar: "الأخبار الأمريكية وساعات الأسواق" },
+    description: { en: "What is coming, and who is open now", ar: "شو جاية، ومين فاتح هلق" },
+    steps: [
+      {
+        target: '[data-tour="cal-zone"]',
+        title: { en: "Your country's time", ar: "توقيت بلدك" },
+        text: {
+          en: "Everything on the page follows this choice.",
+          ar: "كل شي بالصفحة بيمشي على هالاختيار.",
+        },
+      },
+      {
+        target: '[data-tour="cal-news"]',
+        optional: true, // only once the calendar has loaded
+        title: { en: "Only the news that moves the market", ar: "بس الأخبار اللي بتحرّك السوق" },
+        text: {
+          en: "Each card says when, why it matters and which markets it touches.",
+          ar: "كل بطاقة بتقول إيمتى، وليش مهم، وأي أسواق بيأثر عليها.",
+        },
+      },
+      {
+        target: '[data-tour="cal-exchanges"]',
+        title: { en: "Who is open now", ar: "مين فاتح هلق" },
+        text: {
+          en: "The big exchanges, with the time left and their holidays.",
+          ar: "البورصات الكبيرة، مع الوقت الباقي وعطلها.",
+        },
+      },
+      {
+        target: '[data-tour="cal-forex"]',
+        title: { en: "The forex sessions", ar: "جلسات الفوركس" },
+        text: {
+          en: "Where two sessions overlap, the market usually moves the most.",
+          ar: "وين ما جلستين بيتداخلوا، عادةً السوق بيتحرّك أكتر.",
         },
       },
     ],

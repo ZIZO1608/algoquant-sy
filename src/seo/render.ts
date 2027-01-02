@@ -160,9 +160,19 @@ function tradingSections(path: string, cfg: SeoConfig, lang: Lang): string {
     );
   if (path === "/indicators")
     return (
-      `<section><h2>${esc(lang === "ar" ? "المؤشرات المدروسة" : "Indicators tested")}</h2>${list(INDICATORS.map((i) => `<strong>${esc(t(i.name))}</strong>: ${esc(t(i.rule))}`))}</section>` +
+      `<section><h2>${esc(lang === "ar" ? "المؤشرات المدروسة" : "Indicators tested")}</h2>${list(INDICATORS.map((i) => `<a href="${href(`/indicators/${i.id}`, lang)}"><strong>${esc(t(i.name))}</strong></a>: ${esc(t(i.rule))}`))}</section>` +
       `<section><h2>${esc(lang === "ar" ? "الأسواق" : "Markets")}</h2><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>` +
       `<section><h2>${esc(lang === "ar" ? "كيف بتنحسب النتائج" : "How results are calculated")}</h2><p>${esc(t(studyNote))}</p></section>` +
+      risk
+    );
+  if (path.startsWith("/indicators/"))
+    return (
+      `<section><h2>${esc(lang === "ar" ? "اختبره على" : "Test it on")}</h2><p>${esc(INSTRUMENTS.map((i) => t(i.name)).join(" · "))}</p></section>` +
+      `<section><p>${esc(
+        lang === "ar"
+          ? "منجرّب إعدادات كتير على أول 70% من الأسعار، وبعدها منشغّل الفائز على آخر 30% اللي ما شافها. وإذا ما نجح، منقول إنه ما نجح."
+          : "We try many settings on the first 70% of the prices, then run the winner on the last 30%, which it never saw. If it doesn't hold up, we say so.",
+      )}</p><p><a href="${href("/indicators", lang)}">${esc(lang === "ar" ? "كل المؤشرات" : "All indicators")}</a></p></section>` +
       risk
     );
   if (path === "/markets")

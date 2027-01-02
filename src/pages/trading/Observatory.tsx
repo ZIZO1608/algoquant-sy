@@ -7,7 +7,7 @@ import { l, useI18n, type L } from "../../lib/i18n";
 import { favFirst, useDesk } from "../../lib/my";
 import { fmtPx, marketName, pct, tone, useApi } from "./bits";
 import { STYLE_TFS, useStyle } from "../../lib/style";
-import type { Opportunities } from "./Opportunities";
+import type { Opportunities } from "./OpportunityCard";
 
 // "Market observatory": the top of the market page. Every number is computed from the same real data as the cards
 // below it (server/brief.mjs and server/signals.mjs); nothing here is a model score made up for show.

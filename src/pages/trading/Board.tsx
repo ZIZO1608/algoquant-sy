@@ -1,16 +1,14 @@
 import { Calculator, Check, ChevronDown, Minus, X } from "lucide-react";
 import { useState } from "react";
-import { MarketIcon } from "../../components/MarketIcon";
-import { Select } from "../../components/Select";
+import { Link } from "react-router-dom";
 import { type Tf } from "../../content/indicators";
-import { CHECKS, REGIME, WHY, WHY_SHORT, type Regime } from "../../content/regimes";
+import { CHECKS, REGIME, type Regime } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
-import { favFirst, useDesk } from "../../lib/my";
-import { CHART, STYLE_NAME, type Style } from "../../lib/style";
-import { positionSize, SPECS } from "../../lib/sizing";
-import { Dialog, fmtPx, Loading, LOAD_FAILED, marketName, useApi } from "./bits";
-import { hasLevels, type WithLevels } from "./Access";
-import type { Opportunity } from "./Opportunities";
+import { CHART, type Style } from "../../lib/style";
+import { SPECS } from "../../lib/sizing";
+import { calculatorLink } from "./calculatorLink";
+import { hasLevels } from "./Access";
+import type { Opportunity } from "./OpportunityCard";
 
 export type Checks = { fresh?: boolean; enough?: boolean; trades?: number; outOfSample?: boolean; costs?: boolean; cost?: number; suitable?: boolean; regime?: Regime["id"] | null };
 export type Signal = "BUY" | "SELL" | "WAIT" | "DATA";
@@ -99,165 +97,29 @@ export function CheckList({ c }: { c: Checks }) {
   );
 }
 
-const SAVED = "aq_size";
-export type SizeSettings = { capital: number; risk: number; leverage: number };
-/** The calculator's last values, shared by the home board and every size dialog. */
-export function savedSize(): SizeSettings {
-  try {
-    const v = JSON.parse(localStorage.getItem(SAVED) || "null");
-    if (v && [v.capital, v.risk, v.leverage].every((x) => typeof x === "number" && Number.isFinite(x))) return v;
-  } catch {
-    /* storage blocked or broken */
-  }
-  return { capital: 1000, risk: 1, leverage: 100 };
-}
-export function storeSize(v: SizeSettings) {
-  try {
-    localStorage.setItem(SAVED, JSON.stringify(v));
-  } catch {
-    /* not saved, still works */
-  }
-}
-const usd = (v: number) => `$${v.toLocaleString("en-US", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
-
-/** How big a trade would be, so hitting the stop loses only the share of the account the visitor chose. */
-export function SizeDialog({ o, cost, onClose }: { o: WithLevels; cost?: number; onClose: () => void }) {
+/** Opens the risk calculator with this trade's prices. Nothing once the levels are locked. */
+export function SizeButton({ o, className = "" }: { o: Opportunity; className?: string }) {
   const { t } = useI18n();
-  const [v, setV] = useState(savedSize);
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => {
-    const next = { ...v, [k]: Number(e.target.value) };
-    setV(next);
-    storeSize(next);
-  };
-  const s = positionSize(o.symbol, o.entry, o.stop, v.capital, v.risk, v.leverage, cost ?? o.checks?.cost ?? 0);
-  const spec = SPECS[o.symbol];
-  const row = (k: L, val: string, c = "") => (
-    <div className="flex justify-between gap-4 border-b border-ink-line py-2.5 text-sm"><dt className="text-mute">{t(k)}</dt><dd dir="ltr" className={`num font-semibold ${c}`}>{val}</dd></div>
-  );
-  const input = "mt-1 w-full rounded-xl border border-ink-line bg-ink px-3 py-2.5 text-base outline-none focus:border-aq";
-  return (
-    <Dialog title={`${t(l("Trade size", "حجم الصفقة"))} · ${t(marketName(o.symbol))}`} onClose={onClose}>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm">{t(l("Account (USD)", "رأس المال (دولار)"))}<input type="number" inputMode="decimal" min={1} dir="ltr" value={v.capital} onChange={set("capital")} className={input} /></label>
-        <label className="text-sm">{t(l("Risk per trade %", "المخاطرة بالصفقة %"))}<input type="number" inputMode="decimal" min={0.1} max={5} step={0.1} dir="ltr" value={v.risk} onChange={set("risk")} className={input} /></label>
-        <label className="col-span-2 text-sm">{t(l("Leverage", "الرافعة"))}
-          <Select value={String(v.leverage)} onChange={(value) => set("leverage")({ target: { value } })} className={input} options={[10, 30, 50, 100, 200, 500].map((x) => ({ value: String(x), label: `1:${x}` }))} />
-        </label>
-      </div>
-      {v.risk > 2 && <p className="mt-2 text-xs text-amber-300">{t(l("More than 2% a trade is a lot: a few losses in a row hurt badly.", "أكتر من 2% بالصفقة كتير: كم خسارة ورا بعض بيوجعوا كتير."))}</p>}
-      {!s ? (
-        <p className="mt-4 text-sm text-rose-300">{t(l("Enter an account size above 0 and a risk between 0.1% and 100%.", "حط رأس مال أكبر من 0 ومخاطرة بين 0.1% و100%."))}</p>
-      ) : (
-        <>
-          <dl className="mt-4">
-            {row(l("You accept to lose", "مستعد تخسر"), usd(s.budget))}
-            {row(l("Stop distance", "مسافة الوقف"), `${fmtPx(Math.abs(o.entry - o.stop))} (${((Math.abs(o.entry - o.stop) / o.entry) * 100).toFixed(2)}%)`)}
-            {row(l("Size", "الحجم"), s.lots > 0 ? `${s.lots.toFixed(2)} lot` : "—", s.lots > 0 ? "text-aq-light text-base" : "")}
-            {s.lots > 0 && row(l("Real risk at this size", "المخاطرة الفعلية بهالحجم"), usd(s.risk))}
-            {s.lots > 0 && row(l("Trade value", "قيمة الصفقة"), usd(s.notional))}
-            {s.lots > 0 && s.margin != null && row(l("Margin needed", "الهامش المحجوز"), usd(s.margin), s.margin > v.capital ? "text-rose-300" : "")}
-            {s.lots > 0 && s.spread > 0 && row(l("Typical spread cost", "تكلفة السبريد المعتادة"), usd(s.spread))}
-          </dl>
-          {s.lots === 0 && <p className="mt-3 text-sm leading-relaxed text-amber-300">{t(l(`Even the smallest size (0.01 lot) would risk ${usd(s.minRisk)}, more than you chose. Skip this one, or use a bigger account.`, `حتى أصغر حجم (0.01 لوت) بيخاطر بـ ${usd(s.minRisk)}، أكتر من اللي اخترته. فوّتها، أو استعمل حساب أكبر.`))}</p>}
-          {s.margin != null && s.margin > v.capital && <p className="mt-3 text-sm text-rose-300">{t(l("The margin is more than the account: the broker would refuse it.", "الهامش أكبر من الحساب: الوسيط رح يرفضها."))}</p>}
-        </>
-      )}
-      <p className="mt-4 text-xs leading-relaxed text-mute">
-        {t(l(
-          `Assumes a standard contract (1 lot = ${spec?.contract.toLocaleString("en-US")} ${spec?.unit}) and a USD account. Contract sizes differ between brokers, indices most of all: check your broker's contract specification. Margin isn't the most you can lose, and a stop can fill at a worse price in a fast market.`,
-          `محسوبة على عقد قياسي (1 لوت = ${spec?.contract.toLocaleString("en-US")} ${spec?.unit}) وحساب بالدولار. حجم العقد بيختلف بين الوسطاء، وخاصة بالمؤشرات: شيك مواصفات العقد عند الوسيط تبعك. الهامش مو أقصى خسارة، والوقف ممكن يتنفذ بسعر أسوأ لما السوق سريع.`,
-        ))}
-      </p>
-    </Dialog>
-  );
+  if (!SPECS[o.symbol] || !hasLevels(o)) return null;
+  return <Link to={calculatorLink(o, o.checks?.cost)} className={`btn-ghost px-3 ${className}`}><Calculator size={16} /> {t(l("Calculate your risk", "احسب مخاطرتك"))}</Link>;
 }
 
-export function SizeButton({ o }: { o: Opportunity }) {
-  const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const lv = hasLevels(o) ? o : null;
-  if (!SPECS[o.symbol] || !lv) return null;
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t(l("Trade size", "حجم الصفقة"))} title={t(l("Trade size", "حجم الصفقة"))} className="btn-ghost px-3"><Calculator size={16} /></button>
-      {open && <SizeDialog o={lv} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-/** One market's decision in one style: the badge, and why in a few words. */
-function Cell({ r }: { r: BoardRow }) {
+/** The state of a market on each chart of a style, and how many tested settings say what there. */
+export function StateDetail({ r }: { r: BoardRow }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col items-start gap-1">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <RowBadge r={r} />
-        <RegimeChip r={r.regime} small />
-      </div>
-      {r.opp ? (
-        <a href={`#o${r.opp.id}`} className="text-xs font-semibold text-aq-light">{t(CHART[r.opp.tf])} · {t(l("see the levels", "شوف المستويات"))}</a>
-      ) : (
-        r.why && <span title={t(WHY[r.why] ?? WHY.quiet)} className="text-xs leading-snug text-mute">{t(WHY_SHORT[r.why] ?? WHY_SHORT.quiet)}</span>
-      )}
-    </div>
-  );
-}
-
-/** Every market, and what one trading style says about it right now. */
-export function MarketBoard({ mode }: { mode: Style }) {
-  const { t } = useI18n();
-  const { data, failed } = useApi<Board>(`/api/board?mode=${mode}`, 120_000);
-  const [open, setOpen] = useState<string | null>(null);
-  const { favorites } = useDesk();
-  // right after a switch the old style's rows are still in hand: they must not show under the new name
-  if (!data || data.mode !== mode) return failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />;
-  const rows = favFirst(data.rows, (r) => favorites.includes(`market:${r.id}`) || Boolean(r.opp && favorites.includes(`opportunity:${r.opp.id}`)));
-  return (
-    <div className="overflow-hidden rounded-[14px] border border-ink-line bg-ink-2">
-      <div className="hidden grid-cols-[1.1fr_2fr_auto] gap-3 border-b border-ink-line px-4 py-2.5 text-xs font-semibold text-mute sm:grid">
-        <span>{t(l("Market", "السوق"))}</span>
-        <span>{t(STYLE_NAME[mode])} <span className="font-normal">({data.tfs.map((x) => t(CHART[x])).join(" · ")})</span></span>
-        <span className="w-8" />
-      </div>
-      <ul className="divide-y divide-ink-line">
-        {rows.map((r, at) => {
-          const expanded = open === r.id;
-          return (
-            <li key={r.id} data-tour={at === 0 ? "board-row" : undefined}>
-              <div className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1.1fr_2fr_auto]">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 font-semibold"><MarketIcon id={r.id} /> {t(marketName(r.id))}</p>
-                  {r.last != null && <p dir="ltr" className="num text-xs text-mute rtl:text-right">{fmtPx(r.last)}</p>}
-                </div>
-                <Cell r={r} />
-                <button type="button" aria-expanded={expanded} aria-label={t(l("Why?", "ليش؟"))} onClick={() => setOpen(expanded ? null : r.id)} className="grid h-9 w-9 place-items-center justify-self-end rounded-lg text-mute hover:bg-white/5 hover:text-white">
-                  <ChevronDown size={16} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
-                </button>
-              </div>
-              {expanded && (
-                <div className="animate-fade-in px-4 pb-4">
-                  <div className="rounded-xl border border-ink-line bg-ink/60 p-3 text-sm">
-                    <p className="leading-relaxed text-[#c4d4ea]">{r.opp ? t(l("An opportunity is open: see its card above for the levels and the checks.", "في فرصة مفتوحة: شوف بطاقتها فوق للمستويات والفحوصات.")) : t(WHY[r.why ?? "quiet"] ?? WHY.quiet)}</p>
-                    <ul className="mt-3 space-y-1.5 text-xs text-mute">
-                      {r.tfs.map((x) => (
-                        <li key={x.tf} className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-white">{t(CHART[x.tf])}</span>
-                          <RegimeChip r={x.regime} small />
-                          {x.good > 0 ? (
-                            <span>{t(l(`${x.good} tested settings: ${x.buys} buy, ${x.sells} sell`, `${x.good} إعدادات مختبرة: ${x.buys} شراء، ${x.sells} بيع`))}</span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1"><Minus size={12} /> {t(l("no setting passed", "ولا إعداد نجح"))}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <ul className="space-y-2 text-xs text-mute">
+      {r.tfs.map((x) => (
+        <li key={x.tf} className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-white">{t(CHART[x.tf])}</span>
+          <RegimeChip r={x.regime} small />
+          {x.good > 0 ? (
+            <span>{t(l(`${x.good} tested settings: ${x.buys} buy, ${x.sells} sell`, `${x.good} إعدادات مختبرة: ${x.buys} شراء، ${x.sells} بيع`))}</span>
+          ) : (
+            <span className="inline-flex items-center gap-1"><Minus size={12} /> {t(l("no setting passed", "ولا إعداد نجح"))}</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

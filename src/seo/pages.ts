@@ -1,3 +1,4 @@
+import { INDICATORS } from "../content/indicators";
 import { l, type L } from "../lib/i18n";
 import { TITLES } from "./titles";
 
@@ -99,7 +100,7 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
         "Which MA, MACD, RSI, Bollinger, Stochastic or Fibonacci setting worked on gold, forex, oil and crypto? Tested daily on real prices, with net results.",
         "أي إعداد للموفينج أو الماكدي أو RSI أو البولينجر أو فيبوناتشي نجح على الذهب والعملات والنفط والكريبتو؟ مدروس يومياً على أسعار حقيقية مع النتيجة الصافية.",
       ),
-      h1: l("The best setting for every indicator, tested", "أفضل إعداد لكل مؤشر، مدروس إحصائياً"),
+      h1: l("Indicator Lab: the best setting for every indicator, tested", "مختبر المؤشرات: أفضل إعداد لكل مؤشر، مدروس إحصائياً"),
       lead: l(
         "Don't guess between MA 10, 20 or 200. We test every common setting of each indicator on real prices every day, and show how many of its signals won and lost.",
         "لا تحزر بين أفريج 10 أو 20 أو 200. منختبر كل إعداد معروف لكل مؤشر على أسعار حقيقية كل يوم، ومنوريك كم إشارة ربحت وكم خسرت.",
@@ -154,6 +155,26 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
       h1: l("The markets, live", "الأسواق، مباشرة"),
       lead: l("Charts, currency heatmap and the economic calendar, updated in real time.", "شارتات، خريطة العملات، والتقويم الاقتصادي، بتتحدّث لحظياً."),
       crumb: l("Markets", "الأسواق"),
+    },
+    "/calendar": {
+      title: TITLES.trading["/calendar"],
+      desc: l(
+        "The US news that moves markets (Fed, CPI, jobs, GDP, ISM) with a countdown, and when New York, London, Tokyo and others open, in Syria, Iraq or Lebanon time.",
+        "الأخبار الأمريكية المهمة (الفيدرالي، التضخم، الوظائف، GDP، ISM) مع عد تنازلي، وإيمتى بتفتح نيويورك ولندن وطوكيو وغيرهم، بتوقيت سوريا والعراق ولبنان.",
+      ),
+      h1: l("Economic calendar and market hours", "التقويم الاقتصادي وساعات الأسواق"),
+      lead: l("What news is coming, when, and which market is open now.", "شو الأخبار الجاية، إيمتى، وأي سوق مفتوح هلق."),
+      crumb: l("News & hours", "الأخبار والساعات"),
+    },
+    "/calculator": {
+      title: TITLES.trading["/calculator"],
+      desc: l(
+        "Free lot size calculator for gold, forex, oil, indices and crypto: enter your balance, risk, entry and stop, and see the size, loss, profit and margin.",
+        "حاسبة لوت مجانية للذهب والعملات والنفط والمؤشرات والكريبتو: حط رصيدك ومخاطرتك والدخول والوقف، وشوف الحجم والخسارة والربح والهامش.",
+      ),
+      h1: l("Risk calculator", "حاسبة المخاطرة"),
+      lead: l("How big should the trade be, so a loss never takes more than you chose?", "قديش لازم يكون حجم الصفقة، لحتى الخسارة ما تاخد أكتر من اللي اخترته؟"),
+      crumb: l("Risk calculator", "حاسبة المخاطرة"),
     },
     "/bots": {
       title: TITLES.trading["/bots"],
@@ -223,6 +244,18 @@ export const PAGES: Record<SeoSite, Record<string, PageMeta>> = {
     },
   },
 };
+
+for (const i of INDICATORS)
+  PAGES.trading[`/indicators/${i.id}`] = {
+    title: TITLES.trading[`/indicators/${i.id}`],
+    desc: l(
+      `Pick gold, a currency, oil, an index or crypto and see the best ${i.name.en} setting on real prices: trades, wins, net after costs and biggest drop.`,
+      `اختار الذهب أو عملة أو النفط أو مؤشر أو كريبتو، وشوف أفضل إعداد لـ${i.name.ar} على أسعار حقيقية: الصفقات والربح والصافي وأكبر تراجع.`,
+    ),
+    h1: i.name,
+    lead: i.rule,
+    crumb: i.name,
+  };
 
 /** The page for a path, or null for an address that doesn't exist. */
 export const pageMeta = (site: SeoSite, path: string): PageMeta | null => {

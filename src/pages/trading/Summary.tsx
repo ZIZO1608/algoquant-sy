@@ -9,7 +9,7 @@ import { liveOf, useMarket } from "../../lib/market";
 import { CHART, HOLD, STYLE_NAME, useStyle, type Style } from "../../lib/style";
 import { DirectionBadge, ReachedBadge } from "./Board";
 import { AlertDialog, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, Side, useApi } from "./bits";
-import { OpportunityCard, type Opportunity } from "./Opportunities";
+import { OpportunityCard, type Opportunity } from "./OpportunityCard";
 import { OtherStyle, StyleSwitch } from "./StylePicker";
 
 // The first thing a visitor sees: one line per market with buy or sell and the price, and everything else one tap away.
@@ -21,20 +21,19 @@ type Lean = {
   tfs: { tf: Tf; buys: number; sells: number }[];
   top: { ind: string; label: string; tf: Tf; side: 1 | -1; t: number; p: number }[];
 };
-type Row = { id: string; last: number | null; dataStatus: "ready" | "stale" | "closed" | "unavailable"; why: string | null; /** the newest open opportunity, or none */ opps: Opportunity[]; /** older ones still open in the same style */ more: Opportunity[]; lean: Lean };
-type Summary = Record<Style, Row[]> & { updatedAt: string | null };
+export type Row = { id: string; last: number | null; dataStatus: "ready" | "stale" | "closed" | "unavailable"; why: string | null; /** the newest open opportunity, or none */ opps: Opportunity[]; /** older ones still open in the same style */ more: Opportunity[]; lean: Lean };
+export type Summary = Record<Style, Row[]> & { updatedAt: string | null };
 
 const FILTERS: [string, L][] = [["all", l("All", "الكل")], ["1", l("Buy", "شراء")], ["-1", l("Sell", "بيع")]];
 const sidesOf = (r: Row): number[] => (r.opps.length ? r.opps.map((o) => o.side) : [r.lean.side]);
 
-/** What the tested indicators say about a market with no opportunity: who is on which side, and since which price. */
-function LeanDetail({ r }: { r: Row }) {
+/** What the tested indicators say about a market: who is on which side, and since which price. */
+export function LeanNumbers({ r }: { r: Pick<Row, "lean"> }) {
   const { t, lang } = useI18n();
-  const [alert, setAlert] = useState(false);
   const { side, buys, sells, tfs, top } = r.lean;
   const total = buys + sells;
   return (
-    <div className="card p-5">
+    <>
       {total > 0 && (
         <>
           <p className="mb-2 text-sm font-semibold">{t(l("All tested indicators, right now", "كل المؤشرات المختبرة، هلق"))}</p>
@@ -64,6 +63,17 @@ function LeanDetail({ r }: { r: Row }) {
           </ul>
         </>
       )}
+    </>
+  );
+}
+
+/** The same under a row of the board, with the reason there is no trade. */
+function LeanDetail({ r }: { r: Row }) {
+  const { t } = useI18n();
+  const [alert, setAlert] = useState(false);
+  return (
+    <div className="card p-5">
+      <LeanNumbers r={r} />
       {!r.opps.length && (
         <>
           <p className="mt-4 rounded-xl border border-ink-line bg-ink/60 p-3.5 text-sm leading-relaxed text-[#c4d4ea]">

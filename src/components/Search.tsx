@@ -18,7 +18,9 @@ const PAGES: { to: string; title: L; words: string; feature?: "opportunities" | 
   { to: "/opportunities#view", title: l("Market view", "فهم السوق"), words: "analysis ai news today تحليل اليوم نصيحة ذكاء", feature: "insights" },
   { to: "/account", title: l("My account and bots", "حسابي وبوتاتي"), words: "login sign in register password download دخول تسجيل كلمة سر تنزيل" },
   { to: "/indicators", title: l("Indicator Lab", "مختبر المؤشرات"), words: "settings tested إعدادات" },
-  { to: "/markets", title: l("Live markets", "الأسواق المباشرة"), words: "charts calendar heatmap شارت تقويم خريطة أسعار" },
+  { to: "/markets", title: l("Live markets", "الأسواق المباشرة"), words: "charts heatmap شارت خريطة أسعار" },
+  { to: "/calendar", title: l("US news and market hours", "الأخبار الأمريكية وساعات الأسواق"), words: "economic calendar cpi nfp fed fomc gdp open close session exchange new york london تقويم اقتصادي أخبار فائدة تضخم وظائف دوام بورصة جلسة افتتاح إغلاق" },
+  { to: "/calculator", title: l("Risk calculator", "حاسبة المخاطرة"), words: "lot size position margin stop risk reward لوت حجم هامش وقف مخاطر حاسبة رافعة" },
   { to: "/bots", title: l("Bot Vault", "البوتات"), words: "expert advisor ea robot mt4 mt5 اكسبرت روبوت", feature: "bots" },
   { to: "/submit", title: l("Suggest or sell a bot", "اقترح أو بيع بوت"), words: "developer idea share مطور فكرة نسبة", feature: "submissions" },
   { to: "/my", title: l("My desk: favourites and alerts", "مساحتي: المفضلة والتنبيهات"), words: "star notify favorites اشعار إشعار تنبيه نجمة" },
@@ -39,7 +41,7 @@ function useHits(q: string): Hit[] {
     const G = { page: l("Pages", "الصفحات"), market: l("Markets", "الأسواق"), ind: l("Indicators", "المؤشرات"), bot: l("Bots", "البوتات"), faq: l("Questions", "الأسئلة") };
     return [
       ...INSTRUMENTS.map((i) => ({ key: `m${i.id}`, icon: LineChart, market: i.id, group: G.market, title: t(i.name), sub: i.id, to: `/indicators?s=${i.id}`, words: `${i.id} ${i.name.en} ${i.name.ar} ${i.group.en} ${i.group.ar}` })),
-      ...INDICATORS.map((i) => ({ key: `i${i.id}`, icon: FlaskConical, ind: i.id, group: G.ind, title: t(i.name), sub: t(i.rule), to: `/indicators#ind-${i.id}`, words: `${i.id} ${i.name.en} ${i.name.ar}` })),
+      ...INDICATORS.map((i) => ({ key: `i${i.id}`, icon: FlaskConical, ind: i.id, group: G.ind, title: t(i.name), sub: t(i.rule), to: `/indicators/${i.id}`, words: `${i.id} ${i.name.en} ${i.name.ar}` })),
       ...indicators.map((i) => ({ key: `c${i.id}`, icon: FlaskConical, group: G.ind, title: t(l(i.name_en || i.name_ar, i.name_ar || i.name_en)), sub: [i.source, i.market].filter(Boolean).join(" · "), to: "/indicators#catalog", words: `${i.name_en} ${i.name_ar} ${i.source} ${i.market}` })),
       ...bots.map((b) => ({ key: `b${b.id}`, icon: Bot, group: G.bot, title: b.name, sub: [b.platform === "MQL4" ? "MT4" : "MT5", b.market].filter(Boolean).join(" · "), to: `/bots#bot-${b.id}`, words: `${b.name} ${b.market} ${b.developer} ${b.desc_en} ${b.desc_ar}` })),
       ...PAGES.filter((p) => !p.feature || (p.feature === "bots" ? bots.length > 0 : features[p.feature])).map((p) => ({ key: p.to, icon: p.to.startsWith("/opportunities") ? Target : BookOpen, group: G.page, title: t(p.title), sub: "", to: p.to, words: `${p.title.en} ${p.title.ar} ${p.words}` })),

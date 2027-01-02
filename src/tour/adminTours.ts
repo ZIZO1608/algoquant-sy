@@ -72,6 +72,14 @@ export const adminTours: TourDefinition[] = [
         },
       },
       {
+        target: '[data-tour="overview-retention"]',
+        title: { en: "Do people come back?", ar: "هل يعود الناس؟" },
+        text: {
+          en: "How many new visitors came again on another day, and how many came once and left. Paid ads have their own line.",
+          ar: "كم زائراً جديداً عاد في يوم آخر، وكم جاء مرة وغادر. وللإعلانات الممولة سطر وحدها.",
+        },
+      },
+      {
         target: '[data-tour="overview-latest-leads"]',
         title: { en: "Newest leads first", ar: "أحدث العملاء أولاً" },
         text: {

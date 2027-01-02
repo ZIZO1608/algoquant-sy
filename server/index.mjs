@@ -25,6 +25,8 @@ import { indexingStatus, indexNowKey, pagesChanged, startIndexing, submitAll } f
 import { addMarketRoutes, startMetals } from "./market.mjs";
 import { addOrbexRoutes } from "./orbex.mjs";
 import { addChartRoutes } from "./chart.mjs";
+import { retention, SOURCES } from "./retention.mjs";
+import { addUsCalendarRoute } from "./uscalendar.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
 import { addSignalAdminRoutes, addSignalRoutes, onSignals, startLevels, startSignals } from "./signals.mjs";
 import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, profileOf, startAlerts } from "./profile.mjs";
@@ -227,6 +229,7 @@ addMarketRoutes(app, (c) => limited(`market:${ipOf(c)}`, 30, 60_000));
 // prices sent by our own MT5 terminal at Orbex (server/orbex.mjs)
 addOrbexRoutes(app, { limited, ipOf });
 addChartRoutes(app, (c) => limited(`chart:${ipOf(c)}`, 60, 60_000));
+addUsCalendarRoute(app, (c) => limited(`chart:${ipOf(c)}`, 60, 60_000));
 // indicator study results (server/indicators.mjs); a visitor browsing markets and trade lists stays far below this
 addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000));
 
@@ -276,6 +279,7 @@ function publicConfig() {
     services,
     indicators: publicIndicators(),
     features: { opportunities: s.feature_opportunities !== "0", insights: s.feature_insights !== "0", submissions: s.feature_submissions !== "0", mt5: s.feature_mt5 === "1", quant: s.feature_quant === "1", models: s.feature_quant === "1" && hasModels() },
+    oppsLine: { en: s.opps_line_en || "", ar: s.opps_line_ar || "" },
     legal: { entity: s.legal_entity || "", law: s.legal_law || "", version: TERMS_VERSION },
   };
 }
@@ -376,13 +380,14 @@ app.post("/api/track", async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const consent = b.consent === true;
   db.prepare(
-    "INSERT INTO events (visitor_id, site, type, path, ref, lang, device, country, meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO events (visitor_id, site, type, path, ref, src, lang, device, country, meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(
     consent ? clean(b.visitorId, 64) || null : null,
     clean(b.site, 16) || siteOf(c),
     clean(b.type, 32) || "pageview",
     clean(b.path, 200),
     consent ? clean(b.ref, 300) : null,
+    consent && SOURCES.includes(b.src) ? b.src : null,
     clean(b.lang, 4),
     consent ? clean(b.device, 16) : null,
     consent ? clean(countryOf(c), 4) || null : null,
@@ -791,7 +796,7 @@ const SETTING_KEYS = [
   "market_alerts", "market_th_BTC", "market_th_ETH", "market_th_GOLD", "market_cooldown_h", "market_daily_max",
   "ai_daily_cap", "ai_questions_per_bot", "ai_questions_algo", "ai_questions_scope",
   "feature_opportunities", "feature_insights", "feature_submissions", "feature_mt5", "feature_quant", "mt5_download_url",
-  "opps_mode", "brief_mode", "legal_entity", "legal_law", "notify_submission", "feature_trial", "trial_days", "licence_brokers",
+  "opps_mode", "brief_mode", "opps_line_en", "opps_line_ar", "legal_entity", "legal_law", "notify_submission", "feature_trial", "trial_days", "licence_brokers",
 ];
 admin.get("/settings", (c) => {
   const s = getSettings();
@@ -1062,9 +1067,16 @@ admin.get("/stats", (c) => {
   prevTotals.leads = count(`SELECT COUNT(*) AS n FROM leads WHERE created_at >= ? AND created_at < ? ${mine}`, prevSince, since);
   totals.chats = count(`SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ? ${mine}`, since, end);
   prevTotals.chats = count(`SELECT COUNT(DISTINCT session_id) AS n FROM chats WHERE created_at >= ? AND created_at < ? ${mine}`, prevSince, since);
+  // one row per visitor and day (Syria's), with what came with that day's first event. Any event counts: someone who
+  // accepts cookies on the first page and leaves has only the "consent" one.
+  const visits = db
+    .prepare(`SELECT visitor_id, MIN(created_at) AS created_at, src, ref FROM events WHERE visitor_id IS NOT NULL ${mine} GROUP BY visitor_id, date(created_at, '+3 hours') ORDER BY created_at`)
+    .all();
+  const views = db.prepare(`SELECT COUNT(visitor_id) AS withId, COUNT(*) AS views FROM events WHERE type = 'pageview' AND created_at >= ? ${mine}`).get(since);
   return c.json({
     days,
     totals,
+    retention: { ...retention(visits, days), ...views },
     prevTotals,
     // kept for older admin builds
     leads: totals.leads,

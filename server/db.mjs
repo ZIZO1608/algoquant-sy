@@ -76,6 +76,8 @@ function addColumn(table, name, ddl) {
 }
 // Answers from the quote questions, stored as JSON [{ q, a }].
 addColumn("leads", "details", "details TEXT NOT NULL DEFAULT '[]'");
+// "ad", "social"…, from the tags on the link a visitor came by.
+addColumn("events", "src", "src TEXT");
 // Simple pipeline for each lead, managed from the admin.
 addColumn("leads", "status", "status TEXT NOT NULL DEFAULT 'new'");
 addColumn("leads", "notes", "notes TEXT NOT NULL DEFAULT ''");

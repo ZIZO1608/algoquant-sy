@@ -117,6 +117,8 @@ export const SETTING: Record<string, string> = {
   feature_trial: "free trial",
   trial_days: "free days",
   mt5_download_url: "connector download link",
+  opps_line_en: "the English sentence on the opportunities page",
+  opps_line_ar: "the Arabic sentence on the opportunities page",
   opps_mode: "how new opportunities are published",
   brief_mode: "how a new market view is published",
   legal_entity: "company's legal name",
