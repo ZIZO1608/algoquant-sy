@@ -9,18 +9,28 @@
 // Prices are Orbex's own, or Yahoo's while Orbex isn't sending a market (server/history.mjs). Yahoo's gold, silver and oil are
 // futures, a different price, so an opportunity keeps its source (`px`) and is only ever judged on that one, and
 // anything that trades (server/mt5.mjs) uses the distances in percent, never these absolute prices.
+//
+// Scalping (trades of an hour at most) has its own study (server/scalp.mjs), its own check every 5 minutes and its own
+// state, `scalps`: see refreshScalps(). The hourly pass never touches a scalp, and the other way round.
 import { db, getSettings } from "./db.mjs";
 import { INSTRUMENTS, rsi, SETTINGS, signals, sma, summaryOf, TFS, toH4 } from "./indicators.mjs";
-import { barsOf, sourceOf } from "./history.mjs";
+import { barsOf, sourceOf, toM15 } from "./history.mjs";
 import { orbexPriceOf } from "./orbex.mjs";
 import { validParams, withSource } from "./optimizer.mjs";
 import { metalPrice, quotePrice } from "./market.mjs";
 import { deliver } from "./autopush.mjs";
 import { notifyAdmin } from "./push.mjs";
-import { regimeNow } from "./regime.mjs";
+import { adx, regimeNow } from "./regime.mjs";
+import { costFits, SCALP_LIFE, SCALP_TFS, scalpStudyOf } from "./scalp.mjs";
+import { usNewsNear } from "./uscalendar.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS signal_state (
+  symbol TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS scalp_state (
   symbol TEXT PRIMARY KEY,
   state TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -62,7 +72,7 @@ const DAY = 24 * HOUR;
 const now = () => new Date().toISOString();
 /** How many of the last closed bars still count as "just changed", and how long an opportunity is followed: a day trade ends within a day. */
 const FRESH = { H1: 2, H4: 1, D1: 1 };
-const LIFE = { H1: DAY, H4: 7 * DAY, D1: 30 * DAY };
+const LIFE = { M5: SCALP_LIFE, M15: SCALP_LIFE, H1: DAY, H4: 7 * DAY, D1: 30 * DAY };
 /** Open day trades from when they were followed for two days end after one, like the page says. */
 export function capDayTrades() {
   for (const o of db.prepare("SELECT id, opened_at, expires_at FROM opportunities WHERE tf = 'H1' AND status IN ('open', 'draft')").all()) {
@@ -76,6 +86,11 @@ export const settingLabel = (ind, p) => `${NAMES[ind]} ${ind === "fib" ? `${(p[1
 
 /** @type {Map<string, any>} symbol -> { at, last, facts, tf: { H1: { ind: [[side, time, price] | null, ...] } } } */
 const state = new Map(db.prepare("SELECT symbol, state FROM signal_state").all().map((r) => [r.symbol, JSON.parse(r.state)]));
+
+/** The same for scalping, from its own check every 5 minutes. @type {Map<string, any>} */
+const scalps = new Map(db.prepare("SELECT symbol, state FROM scalp_state").all().map((r) => [r.symbol, JSON.parse(r.state)]));
+const isScalp = (tf) => SCALP_TFS.includes(tf);
+const SCALP_SQL = `tf IN (${SCALP_TFS.map((tf) => `'${tf}'`).join(", ")})`;
 
 /** The current side of one setting and when it last changed: { side, t, p }, or null. */
 export function flipOf(symbol, tf, ind, k) {
@@ -264,29 +279,37 @@ export const resultPct = (o, price) => Math.round(o.side * (price / o.entry - 1)
 /**
  * Follows one open opportunity through the bars that started after it opened. When one bar touches both levels
  * there is no telling which came first, so it counts as the stop. What the price does after its time ran out is not
- * part of the trade.
+ * part of the trade. `step`: the length of a bar. A scalp is opened seconds after its bar began, so that bar counts for it.
  */
-export function outcome(o, b, at = Date.now()) {
-  const from = Date.parse(o.opened_at);
-  const end = Date.parse(o.expires_at);
+export function outcome(o, b, at = Date.now(), step = HOUR) {
+  const opened = Date.parse(o.opened_at);
+  const onBar = (t) => (step < HOUR ? Math.floor(t / step) * step : t);
+  const from = onBar(opened);
+  const end = onBar(Date.parse(o.expires_at));
   for (let i = 0; i < b.t.length; i++) {
     if (b.t[i] < from) continue;
     if (b.t[i] >= end) return { status: "expired", price: b.c[Math.max(0, i - 1)], t: end };
     const hitStop = o.side === 1 ? b.l[i] <= o.stop : b.h[i] >= o.stop;
     const hitTarget = o.side === 1 ? b.h[i] >= o.target : b.l[i] <= o.target;
-    if (hitStop) return { status: "stop", price: o.stop, t: b.t[i] + HOUR };
-    if (hitTarget) return { status: "target", price: o.target, t: b.t[i] + HOUR };
+    if (hitStop) return { status: "stop", price: o.stop, t: Math.min(end, b.t[i] + step) };
+    if (hitTarget) return { status: "target", price: o.target, t: Math.min(end, b.t[i] + step) };
   }
   if (at >= end) return { status: "expired", price: b.c.at(-1), t: at };
   return null;
 }
 
 /** The source of the price a market shows on the board (its `last`). */
-const pxOf = (symbol) => state.get(symbol)?.px ?? "yahoo";
+const pxOf = (symbol, tf = "H1") => stateOf(tf).get(symbol)?.px ?? "yahoo";
+const stateOf = (tf) => (isScalp(tf) ? scalps : state);
 
 /** How an open opportunity ended, on the prices it was made with, or null while it is open. */
-async function judge(inst, o, px, h1) {
-  if (o.px === px) return outcome(o, h1);
+async function judge(inst, o, px, bars) {
+  if (isScalp(o.tf)) {
+    if (o.px === px) return outcome(o, bars, Date.now(), FIVE);
+    // the source changed inside the hour: wait for the old one until the trade has been over for an hour
+    return Date.now() > Date.parse(o.expires_at) + HOUR ? outcome(o, await barsOf(inst, "M5", { px: o.px }), Date.now(), FIVE) : null;
+  }
+  if (o.px === px) return outcome(o, bars);
   if (o.px === "yahoo") return outcome(o, await barsOf(inst, "H1", { px: "yahoo", span: 183 * DAY }));
   // Orbex is silent: what we have may be missing the bar that decides it. Wait for it, but not for ever.
   return Date.now() > Date.parse(o.expires_at) + 3 * DAY ? outcome(o, await barsOf(inst, "H1", { px: "orbex", span: 183 * DAY })) : null;
@@ -297,7 +320,7 @@ export function createOpportunity(o, { source = "auto", status = "open" } = {}) 
     source, status, symbol: o.symbol, tf: o.tf, side: o.side, entry: sig7(o.entry), stop: sig7(o.stop), target: sig7(o.target),
     reasons: JSON.stringify(o.reasons || []), agree: o.agree || 0, total: o.total || 0, note_en: o.note_en || "", note_ar: o.note_ar || "",
     opened_at: now(), expires_at: new Date(Date.now() + LIFE[o.tf]).toISOString(), checks: JSON.stringify(o.checks || {}),
-    px: o.px ?? pxOf(o.symbol),
+    px: o.px ?? pxOf(o.symbol, o.tf),
   });
   return r.changes ? { ...o, id: Number(r.lastInsertRowid) } : null;
 }
@@ -320,6 +343,25 @@ function tell(list) {
   }
 }
 
+/** Closes what is over among the open opportunities of a market, on fresh bars. */
+async function settle(inst, px, bars, scalp) {
+  for (const o of db.prepare(`SELECT * FROM opportunities WHERE symbol = ? AND ${scalp ? "" : "NOT "}${SCALP_SQL} AND status IN ('open', 'draft')`).all(inst.id)) {
+    const r = await judge(inst, o, px, bars).catch(() => null);
+    // a draft nobody approved just goes away: it was never shown, so it isn't part of the record
+    if (r) closeOpp.run(o.status === "draft" ? "hidden" : r.status, new Date(r.t).toISOString(), sig7(r.price), resultPct(o, r.price), o.id);
+  }
+  settleReached(inst.id, bars.t.at(-1), scalp);
+}
+/** Opportunities waiting for the team. */
+function askTeam(drafts) {
+  if (!drafts.length) return;
+  notifyAdmin({
+    type: "opportunity", site: "trading", link: "/admin?tab=opportunities",
+    title: drafts.length === 1 ? "An opportunity is waiting for you" : `${drafts.length} opportunities are waiting for you`,
+    body: drafts.slice(0, 4).map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`).join(", "),
+  });
+}
+
 /** One pass over every market. A market that can't be fetched keeps its last state. */
 export async function refreshSignals() {
   if (running) return false;
@@ -335,12 +377,7 @@ export async function refreshSignals() {
         if (state.has(inst.id) && pxOf(inst.id) !== out.px) moved.add(inst.id);
         state.set(inst.id, out);
         saveState.run(inst.id, JSON.stringify(out), out.at);
-        for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND status IN ('open', 'draft')").all(inst.id)) {
-          const r = await judge(inst, o, out.px, h1).catch(() => null);
-          // a draft nobody approved just goes away: it was never shown, so it isn't part of the record
-          if (r) closeOpp.run(o.status === "draft" ? "hidden" : r.status, new Date(r.t).toISOString(), sig7(r.price), resultPct(o, r.price), o.id);
-        }
-        settleReached(inst.id, out.lastBar);
+        await settle(inst, out.px, h1, false);
         for (const f of found) {
           // the market turned: the opposite opportunity on the same timeframe is over
           for (const o of db.prepare("SELECT * FROM opportunities WHERE symbol = ? AND tf = ? AND side = ? AND source = 'auto' AND status IN ('open', 'draft')").all(f.symbol, f.tf, -f.side))
@@ -362,15 +399,125 @@ export async function refreshSignals() {
   } finally {
     running = false;
   }
-  if (drafts.length)
-    notifyAdmin({
-      type: "opportunity", site: "trading", link: "/admin?tab=opportunities",
-      title: drafts.length === 1 ? "An opportunity is waiting for you" : `${drafts.length} opportunities are waiting for you`,
-      body: drafts.slice(0, 4).map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}`).join(", "),
-    });
+  askTeam(drafts);
   tell(created);
   await announce(created);
   return true;
+}
+
+// ---------- scalping ----------
+const MIN = 60_000;
+const FIVE = 5 * MIN;
+/** No new scalp this close to an important US release: the price can jump past a stop. */
+const NEWS_MS = 30 * MIN;
+/** Seconds after a candle closes before we read it: the sender needs a moment. */
+const SETTLE_MS = 40_000;
+/** A market nothing passed on is only read for its chart and state, so Yahoo isn't asked every 5 minutes for it. */
+const IDLE_MS = 30 * MIN;
+const saveScalps = db.prepare("INSERT INTO scalp_state (symbol, state, updated_at) VALUES (?, ?, ?) ON CONFLICT (symbol) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at");
+const openScalp = db.prepare(`SELECT 1 FROM opportunities WHERE symbol = ? AND ${SCALP_SQL} AND status IN ('open', 'draft') LIMIT 1`);
+/** One scalp per market an hour: that is as long as one can live, so two never run side by side. */
+const recentScalp = db.prepare(`SELECT 1 FROM opportunities WHERE symbol = ? AND ${SCALP_SQL} AND opened_at > ? LIMIT 1`);
+export const scalpsUpdatedAt = () => db.prepare("SELECT MAX(updated_at) AS at FROM scalp_state").get().at;
+
+/** What the scalping style says about one market on its last closed candles, and the trade it opens, if any. */
+export function scalpCheck(inst, px, m5, { at = Date.now(), news = false } = {}) {
+  const bars = { M5: m5, M15: toM15(m5) };
+  const ended = m5.t.at(-1) + FIVE;
+  const open = at - ended < 20 * MIN;
+  const last = sig7(m5.c.at(-1));
+  const out = { at: new Date(at).toISOString(), px, last, lastBar: m5.t.at(-1), open, tf: {}, view: {}, candles: {}, chg: null };
+  const dayAgo = m5.t.findLastIndex((t) => t <= m5.t.at(-1) - DAY);
+  if (dayAgo >= 0) out.chg = Math.round((m5.c.at(-1) / m5.c[dayAgo] - 1) * 1e4) / 100;
+  const found = [];
+  for (const tf of SCALP_TFS) {
+    const b = bars[tf];
+    out.candles[tf] = tail(b, CHART_BARS);
+    const study = scalpStudyOf(inst.id, tf);
+    const good = [];
+    out.tf[tf] = {};
+    for (const g of study?.good ?? []) {
+      const f = lastFlip(signals(g.ind, g.p, b), b);
+      if (!f) continue;
+      (out.tf[tf][g.ind] ||= {})[g.k] = [f.side, f.t, f.p];
+      good.push({ ...g, f });
+    }
+    const count = (side) => good.filter((g) => g.f.side === side).length;
+    const regime = regimeNow(b);
+    const view = (out.view[tf] = { regime, studied: Boolean(study), good: good.length, buys: count(1), sells: count(-1), held: [] });
+    const side = leanSide(view.buys, view.sells);
+    const fresh = good.filter((g) => g.f.side === side && g.f.age === 0);
+    // the signal's own candle closed just now: a scalp can't wait, and prices that come late are no use for it
+    const late = at - (b.t.at(-1) + (tf === "M5" ? FIVE : 3 * FIVE)) > 6 * MIN;
+    if (!side || !fresh.length || late) continue;
+    const a = adx(b).atr.at(-1);
+    const entry = b.c.at(-1);
+    if (!(a > 0) || a * 3 >= entry) continue;
+    const target = entry + side * 3 * a;
+    const g = gate(fresh, regime, inst.cost, open);
+    const checks = { ...g.checks, scalp: true, costs: costFits(inst.cost, entry, target) };
+    const why = g.why ?? (checks.costs ? (news ? "news" : null) : "costs");
+    if (why) {
+      view.held.push({ side, why, checks });
+      continue;
+    }
+    const reasons = g.pass
+      .sort((x, y) => y.y[2] - x.y[2])
+      .slice(0, 4)
+      .map((x) => ({ ind: x.ind, k: x.k, label: settingLabel(x.ind, x.p), trades: x.y[0], wins: x.y[1], net: x.y[2], pf: x.y[3] }));
+    found.push({ px, symbol: inst.id, tf, side, entry, stop: entry - side * 1.5 * a, target, reasons, agree: count(side), total: good.length, checks });
+  }
+  return { out, found };
+}
+
+let scalping = false;
+/** One scalping pass: closes what is over, then opens at most one trade per market. */
+export async function refreshScalps() {
+  if (scalping) return false;
+  scalping = true;
+  const created = [];
+  const drafts = [];
+  const review = getSettings().opps_mode === "review";
+  try {
+    const news = usNewsNear(NEWS_MS);
+    for (const inst of INSTRUMENTS) {
+      try {
+        const px = sourceOf(inst.id);
+        const had = scalps.get(inst.id);
+        const live = SCALP_TFS.some((tf) => scalpStudyOf(inst.id, tf)?.good.length) || openScalp.get(inst.id);
+        if (px === "yahoo" && !live && had && Date.now() - Date.parse(had.at) < IDLE_MS) continue;
+        const m5 = await barsOf(inst, "M5", { px, span: 14 * DAY });
+        await settle(inst, px, m5, true);
+        const { out, found } = scalpCheck(inst, px, m5, { news });
+        scalps.set(inst.id, out);
+        saveScalps.run(inst.id, JSON.stringify(out), out.at);
+        if (!found.length || recentScalp.get(inst.id, new Date(Date.now() - SCALP_LIFE).toISOString())) continue;
+        const o = createOpportunity(found[0], { status: review ? "draft" : "open" });
+        if (o) (review ? drafts : created).push(o);
+      } catch (e) {
+        console.error(`[scalps] ${inst.id}:`, String(e?.message || e).slice(0, 200));
+      }
+    }
+  } finally {
+    scalping = false;
+  }
+  askTeam(drafts);
+  // only the people who asked for scalps on a market hear about them: no push to everybody for a trade this short
+  if (created.length) tell(created);
+  return true;
+}
+/** Runs after every 5-minute candle. INDICATOR_STUDY=off turns it off too. */
+export function startScalps() {
+  if (process.env.INDICATOR_STUDY === "off") return;
+  let done = 0;
+  const check = () => {
+    const slot = Math.floor((Date.now() - SETTLE_MS) / FIVE);
+    if (slot === done) return;
+    done = slot;
+    refreshScalps().catch((e) => console.error("[scalps]", e));
+  };
+  setTimeout(check, 50_000).unref();
+  setInterval(check, 20_000).unref();
 }
 
 const PUSH_MAX_PER_DAY = 3;
@@ -468,8 +615,8 @@ export async function watchLevels(priceOf = studyPrice) {
   );
 }
 /** After a check of one market: a mark from an hour that check has read, on a trade it left open, was a price its bars don't have. */
-function settleReached(symbol, lastBar) {
-  for (const { id } of db.prepare("SELECT id FROM opportunities WHERE symbol = ? AND status = 'open'").all(symbol)) if (reached.get(id)?.at < lastBar) reached.delete(id);
+function settleReached(symbol, lastBar, scalp) {
+  for (const { id } of db.prepare(`SELECT id FROM opportunities WHERE symbol = ? AND ${scalp ? "" : "NOT "}${SCALP_SQL} AND status = 'open'`).all(symbol)) if (reached.get(id)?.at < lastBar) reached.delete(id);
 }
 export function startLevels() {
   let busy = false;
@@ -488,12 +635,15 @@ const publicOpp = (o) => ({
   id: o.id, source: o.source, symbol: o.symbol, tf: o.tf, side: o.side, entry: o.entry, stop: o.stop, target: o.target, reasons: JSON.parse(o.reasons),
   agree: o.agree, total: o.total, note_en: o.note_en, note_ar: o.note_ar, status: o.status, openedAt: o.opened_at, expiresAt: o.expires_at,
   closedAt: o.closed_at, closePrice: o.close_price, result: o.status === "open" ? null : o.result_pct,
-  last: o.px === pxOf(o.symbol) ? (state.get(o.symbol)?.last ?? null) : null, checks: JSON.parse(o.checks || "{}"),
+  last: o.px === pxOf(o.symbol, o.tf) ? (stateOf(o.tf).get(o.symbol)?.last ?? null) : null, checks: JSON.parse(o.checks || "{}"),
   reached: o.status === "open" ? (reached.get(o.id)?.hit ?? null) : null,
 });
 
-/** Day trading reads the hourly chart; longer trades read the 4-hour and daily ones (the daily gives the regime). */
-export const MODES = { day: ["H1"], swing: ["H4", "D1"] };
+/** Scalping reads the 5 and 15-minute charts; day trading the hourly one; longer trades read the 4-hour and daily ones (the daily gives the regime). */
+export const MODES = { scalp: SCALP_TFS, day: ["H1"], swing: ["H4", "D1"] };
+const modeOf = (tf) => Object.keys(MODES).find((m) => MODES[m].includes(tf));
+/** Is there an open trade on this market in the style of this chart? */
+export const tradeOpen = (symbol, tf) => (MODES[modeOf(tf)] ?? []).some((x) => db.prepare("SELECT 1 FROM opportunities WHERE symbol = ? AND tf = ? AND status = 'open' LIMIT 1").get(symbol, x));
 const STALE_MS = 3 * HOUR;
 
 /**
@@ -506,9 +656,9 @@ export function boardView(mode) {
   return {
     mode,
     tfs,
-    updatedAt: signalsUpdatedAt(),
+    updatedAt: mode === "scalp" ? scalpsUpdatedAt() : signalsUpdatedAt(),
     rows: INSTRUMENTS.map(({ id, cost }) => {
-      const s = state.get(id);
+      const s = stateOf(tfs[0]).get(id);
       const opp = open.find((o) => o.symbol === id && tfs.includes(o.tf)) || null;
       const views = tfs.map((tf) => ({ tf, ...(s?.view?.[tf] || {}) }));
       // the state shown next to a trade is the one of the chart that trade was read from
@@ -522,6 +672,8 @@ export function boardView(mode) {
       if (opp) (signal = opp.side === 1 ? "BUY" : "SELL"), (why = null);
       else if (dataStatus === "unavailable" || dataStatus === "stale") (signal = "DATA"), (why = dataStatus);
       else if (!views.some((v) => v.studied)) (signal = "DATA"), (why = "study");
+      // for a scalp that is the usual answer, not a lack of data
+      else if (!good && mode === "scalp") why = "scalp_none";
       else if (!good) (signal = "DATA"), (why = "nothing");
       else if (held.length) why = held[0].why;
       else if (dataStatus === "closed") why = "closed";
@@ -532,7 +684,7 @@ export function boardView(mode) {
         last: s?.last ?? null,
         dataStatus,
         chg: s?.chg ?? null,
-        spark: (s?.candles?.H1 || []).slice(-24).map((x) => x[4]),
+        spark: (s?.candles?.[tfs[0]] || s?.candles?.H1 || []).slice(-24).map((x) => x[4]),
         signal,
         why,
         cost: Math.round(cost * 1e5) / 1e3,
@@ -555,7 +707,12 @@ export const leanSide = (buys, sells) => {
 function leanOf(symbol, tfs) {
   const study = summaryOf(symbol);
   const all = [];
-  for (const tf of tfs)
+  for (const tf of tfs.filter(isScalp))
+    for (const g of scalpStudyOf(symbol, tf)?.good ?? []) {
+      const f = scalps.get(symbol)?.tf?.[tf]?.[g.ind]?.[g.k];
+      if (f) all.push({ ind: g.ind, label: settingLabel(g.ind, g.p), tf, side: f[0], t: f[1], p: f[2], net: g.y[2] });
+    }
+  for (const tf of tfs.filter((x) => !isScalp(x)))
     for (const [ind, list] of Object.entries(SETTINGS))
       list.forEach((p, k) => {
         const f = flipOf(symbol, tf, ind, k);
@@ -587,12 +744,12 @@ function summaryRows(mode, open) {
 }
 export function summaryView() {
   const open = db.prepare("SELECT * FROM opportunities WHERE status = 'open' ORDER BY id DESC").all().map(publicOpp);
-  return { updatedAt: signalsUpdatedAt(), day: summaryRows("day", open), swing: summaryRows("swing", open) };
+  return { updatedAt: signalsUpdatedAt(), scalpAt: scalpsUpdatedAt(), ...Object.fromEntries(Object.keys(MODES).map((mode) => [mode, summaryRows(mode, open)])) };
 }
 
 /** How one style's tested indicators stand on a market, from the last hourly check. */
 export function styleVotes(symbol, mode) {
-  const sum = (k) => MODES[mode].reduce((n, tf) => n + (state.get(symbol)?.view?.[tf]?.[k] ?? 0), 0);
+  const sum = (k) => MODES[mode].reduce((n, tf) => n + (stateOf(tf).get(symbol)?.view?.[tf]?.[k] ?? 0), 0);
   const [buys, sells] = [sum("buys"), sum("sells")];
   return { buys, sells, leaning: { 1: "up", "-1": "down", 0: "mixed" }[leanSide(buys, sells)] };
 }
@@ -640,21 +797,21 @@ export function addSignalRoutes(app, { tooMany, accessOf = () => ({ full: true }
       const lean = r.opps.length ? { ...r.lean, top: r.lean.top.map((x) => ({ ...x, p: null })) } : r.lean;
       return { ...r, lean, opps: r.opps.map(lockOpp), more: r.more.map(lockOpp) };
     }));
-    const [day, swing] = [lock(v.day), lock(v.swing)];
-    // "rows" is what a page opened before the two styles were split still reads
-    return c.json({ updatedAt: v.updatedAt, day, swing, rows: day });
+    const styles = Object.fromEntries(Object.keys(MODES).map((mode) => [mode, lock(v[mode])]));
+    // "rows" is what a page opened before the styles were split still reads
+    return c.json({ updatedAt: v.updatedAt, scalpAt: v.scalpAt, ...styles, rows: styles.day });
   });
   app.get("/api/board/candles/:symbol", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
-    const tf = TFS.includes(c.req.query("tf")) ? c.req.query("tf") : "H1";
-    const s = state.get(c.req.param("symbol"));
+    const tf = modeOf(c.req.query("tf")) ? c.req.query("tf") : "H1";
+    const s = stateOf(tf).get(c.req.param("symbol"));
     if (!s) return c.json({ error: "unknown market" }, 404);
     c.header("Cache-Control", "no-store");
     return c.json({ symbol: c.req.param("symbol"), tf, candles: s.candles?.[tf] || [] });
   });
   app.get("/api/board", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
-    const mode = c.req.query("mode") === "swing" ? "swing" : "day";
+    const mode = Object.hasOwn(MODES, c.req.query("mode") ?? "") ? c.req.query("mode") : "day";
     c.header("Cache-Control", "no-store");
     const v = boardView(mode);
     const access = accessOf(c);
@@ -697,9 +854,9 @@ export function addSignalAdminRoutes(admin, { audit, clean }) {
     if (b.action === "publish" && o.status === "draft") {
       db.prepare("UPDATE opportunities SET status = 'open' WHERE id = ?").run(o.id);
       tell([o]);
-      announce([o]).catch((e) => console.error("[signals] announce", e));
+      if (!isScalp(o.tf)) announce([o]).catch((e) => console.error("[signals] announce", e));
     } else if (b.action === "close" && o.status === "open") {
-      const p = (o.px === pxOf(o.symbol) ? state.get(o.symbol)?.last : await studyPrice(o.symbol, o.px).catch(() => null)) ?? null;
+      const p = (o.px === pxOf(o.symbol, o.tf) ? stateOf(o.tf).get(o.symbol)?.last : await studyPrice(o.symbol, o.px).catch(() => null)) ?? null;
       if (!p) return c.json({ error: "There is no price for this market right now. Try again in a minute." }, 503);
       closeOpp.run("closed", now(), p, resultPct(o, p), o.id);
     } else if (b.action === "discard" && o.status === "draft") db.prepare("UPDATE opportunities SET status = 'hidden', closed_at = ? WHERE id = ?").run(now(), o.id);

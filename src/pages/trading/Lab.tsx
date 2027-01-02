@@ -59,6 +59,8 @@ const SIMPLE: Record<"held" | "weak" | "failed" | "few", L> = {
   few: l("It made too few trades on the newer prices to judge it.", "عمل صفقات قليلة على الأسعار الأحدث، وما منقدر نحكم عليه."),
 };
 
+const LUCKY = l("It lost on the older prices and only gained on the newer ones. That looks like luck, so it doesn't pass.", "خسر على الأسعار القديمة وربح بس على الأحدث. هاد بيشبه الحظ، لهيك ما نجح.");
+
 function TestCard({ all, symbol, ind, details, onDetails }: { all: Result[]; symbol: string; ind: IndicatorId; details: boolean; onDetails: () => void }) {
   const { t, lang } = useI18n();
   const r = all[0];
@@ -89,7 +91,7 @@ function TestCard({ all, symbol, ind, details, onDetails }: { all: Result[]; sym
       <dl className="mt-4 flex flex-wrap gap-2">
         {FORMULA[ind].vars.map((x, i) => <div key={x.name.en} className={`min-w-[96px] rounded-xl border px-4 py-2.5 ${ok ? "border-aq/40 bg-aq/10" : "border-ink-line bg-ink/60"}`}><dt className="text-xs text-mute">{t(x.name)}</dt><dd dir="ltr" className="num text-2xl font-extrabold rtl:text-right">{b.p[i]}</dd></div>)}
       </dl>
-      <p className="mt-4 max-w-[70ch] leading-relaxed text-[#c4d4ea]">{t(SIMPLE[b.verdict])}</p>
+      <p className="mt-4 max-w-[70ch] leading-relaxed text-[#c4d4ea]">{t(b.verdict === "weak" && b.train.net <= 0 ? LUCKY : SIMPLE[b.verdict])}</p>
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-ink-line pt-5 sm:grid-cols-5">
         {box(l("Net after costs", "الصافي بعد التكاليف"), s.n ? pct(s.net, 1) : "–", s.n ? tone(s.net) : "")}
         {box(l("Trades", "عدد الصفقات"), s.n)}
@@ -115,8 +117,8 @@ function Details({ all, symbol, ind }: { all: Result[]; symbol: string; ind: (ty
         <h3 className="text-lg font-bold text-white">{t(l("How we got here", "كيف وصلنا لهالنتيجة"))}</h3>
         <p>{t(ind.rule)}</p>
         <p>{t(l(
-          `We tried ${(r.tried ?? 0).toLocaleString("en-US")} settings on ${r.bars.toLocaleString("en-US")} candles. The first 70% of the prices picked the winner: the steadiest one, whose close neighbours did well too, not the one with the biggest gain. Then we ran it on the last 30%, which it had never seen. Every trade pays a typical spread and stays open until the opposite signal.`,
-          `جرّبنا ${(r.tried ?? 0).toLocaleString("en-US")} إعداد على ${r.bars.toLocaleString("en-US")} شمعة. أول 70% من الأسعار اختارت الفائز: الأثبت، واللي الإعدادات القريبة منه كانت منيحة كمان، مو اللي ربح أكتر شي. وبعدها شغّلناه على آخر 30% اللي ما شافها أبداً. كل صفقة محسوب عليها سبريد واقعي، وبتضل مفتوحة لحد الإشارة المعاكسة.`,
+          `We tried ${(r.tried ?? 0).toLocaleString("en-US")} settings on ${r.bars.toLocaleString("en-US")} candles. The first 70% of the prices picked the winner: the steadiest one, whose close neighbours did well too, not the one with the biggest gain. Then we ran it on the last 30%, which it had never seen. Every trade pays a typical spread and ${r.exit === "scalp" ? "ends at its stop (1.5 × ATR), at its target (3 × ATR) or after an hour" : "stays open until the opposite signal"}.`,
+          `جرّبنا ${(r.tried ?? 0).toLocaleString("en-US")} إعداد على ${r.bars.toLocaleString("en-US")} شمعة. أول 70% من الأسعار اختارت الفائز: الأثبت، واللي الإعدادات القريبة منه كانت منيحة كمان، مو اللي ربح أكتر شي. وبعدها شغّلناه على آخر 30% اللي ما شافها أبداً. كل صفقة محسوب عليها سبريد واقعي، ${r.exit === "scalp" ? "وبتخلص على الوقف (1.5 × ATR) أو الهدف (3 × ATR) أو بعد ساعة" : "وبتضل مفتوحة لحد الإشارة المعاكسة"}.`,
         ))}</p>
         {all.length > 1 && (
           <div>
@@ -176,7 +178,7 @@ export function IndicatorPage() {
       const all: Result[] = [];
       // one after the other: the server works each out from years of prices
       for (const chart of STYLE_TFS[style]) {
-        const r = await fetch(`/api/optimize/${symbol}?${new URLSearchParams({ tf: chart, ind: ind.id, exit: "signal", vol: "any", src: "close" })}`, { signal: ac.signal });
+        const r = await fetch(`/api/optimize/${symbol}?${new URLSearchParams({ tf: chart, ind: ind.id, exit: style === "scalp" ? "scalp" : "signal", vol: "any", src: "close" })}`, { signal: ac.signal });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) return setState(ERRORS[j.error] ?? ERRORS.no_prices);
         all.push(j);

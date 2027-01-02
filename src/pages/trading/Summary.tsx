@@ -3,14 +3,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { INDICATORS, type Tf } from "../../content/indicators";
-import { closedNote, WHY } from "../../content/regimes";
+import { closedNote, WHY, WHY_SHORT } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { liveOf, useMarket } from "../../lib/market";
 import { CHART, HOLD, STYLE_NAME, useStyle, type Style } from "../../lib/style";
-import { DirectionBadge, ReachedBadge } from "./Board";
+import { DirectionBadge, ReachedBadge, SignalBadge } from "./Board";
 import { AlertDialog, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, Side, useApi } from "./bits";
 import { OpportunityCard, type Opportunity } from "./OpportunityCard";
-import { OtherStyle, StyleSwitch } from "./StylePicker";
+import { NoScalps, OtherStyle, StyleSwitch } from "./StylePicker";
 
 // The first thing a visitor sees: one line per market with buy or sell and the price, and everything else one tap away.
 // Two kinds of line, and they must never look the same: a published opportunity (entry, stop and target, it passed the
@@ -22,7 +22,8 @@ type Lean = {
   top: { ind: string; label: string; tf: Tf; side: 1 | -1; t: number; /** null while the levels are locked */ p: number | null }[];
 };
 export type Row = { id: string; last: number | null; dataStatus: "ready" | "stale" | "closed" | "unavailable"; why: string | null; /** the newest open opportunity, or none */ opps: Opportunity[]; /** older ones still open in the same style */ more: Opportunity[]; lean: Lean };
-export type Summary = Record<Style, Row[]> & { updatedAt: string | null };
+export type Summary = Record<Style, Row[]> & { updatedAt: string | null; /** scalping is checked every 5 minutes, the rest every hour */ scalpAt: string | null };
+export const checkedAt = (d: Summary, style: Style) => (style === "scalp" ? d.scalpAt : d.updatedAt);
 
 const FILTERS: [string, L][] = [["all", l("All", "الكل")], ["1", l("Buy", "شراء")], ["-1", l("Sell", "بيع")]];
 const sidesOf = (r: Row): number[] => (r.opps.length ? r.opps.map((o) => o.side) : [r.lean.side]);
@@ -130,10 +131,10 @@ function MarketRow({ r, open, onToggle, tour }: { r: Row; open: boolean; onToggl
               ) : (
                 <>
                   <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                    <DirectionBadge side={r.lean.side} />
+                    {total ? <DirectionBadge side={r.lean.side} /> : <SignalBadge s="WAIT" />}
                   </span>
                   <span className="hidden text-xs text-mute sm:col-span-3 sm:block">
-                    {total ? t(l(`${Math.max(r.lean.buys, r.lean.sells)} of ${total} tested indicators${r.lean.side ? " agree" : " on one side"}. No full trade yet.`, `${Math.max(r.lean.buys, r.lean.sells)} من ${total} مؤشر مختبر ${r.lean.side ? "متفقين" : "بجهة وحدة"}. لسا ما في صفقة كاملة.`)) : t(WHY[r.why ?? "nothing"] ?? WHY.nothing)}
+                    {total ? t(l(`${Math.max(r.lean.buys, r.lean.sells)} of ${total} tested indicators${r.lean.side ? " agree" : " on one side"}. No full trade yet.`, `${Math.max(r.lean.buys, r.lean.sells)} من ${total} مؤشر مختبر ${r.lean.side ? "متفقين" : "بجهة وحدة"}. لسا ما في صفقة كاملة.`)) : t(WHY_SHORT[r.why ?? "nothing"] ?? WHY[r.why ?? "nothing"] ?? WHY.nothing)}
                   </span>
                 </>
               )}
@@ -180,6 +181,7 @@ export function SummaryBoard({ className = "" }: { className?: string }) {
           ))}
         </div>
       </div>
+      {data && <NoScalps rows={data[style]} className="mb-3" />}
       {data && <OtherStyle count={(s) => data[s].filter((r) => r.opps.some((o) => !o.reached)).length} onPick={() => setFilter("all")} className="mb-3" />}
       {!data ? (
         failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />
@@ -200,7 +202,7 @@ export function SummaryBoard({ className = "" }: { className?: string }) {
       <p className="mt-3 text-xs leading-relaxed text-mute">
         <b className="text-white">{t(l("Filled colour", "اللون المليان"))}</b> {t(l("is a full trade with an entry, a stop and a target.", "صفقة كاملة فيها دخول ووقف وهدف."))}{" "}
         <b className="text-white">{t(l("Outline", "الإطار الفاضي"))}</b> {t(l("is only where most tested indicators point. General signals, not personal advice.", "بس وين أغلب المؤشرات المختبرة. إشارات عامة، مو نصيحة شخصية."))}
-        {data?.updatedAt && <> {t(l("Last check:", "آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</>}
+        {data && checkedAt(data, style) && <> {t(l("Last check:", "آخر فحص:"))} {fmtWhen(checkedAt(data, style)!, lang)}</>}
       </p>
     </section>
   );

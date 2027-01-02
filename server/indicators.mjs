@@ -11,9 +11,10 @@
 // switching period or timeframe never waits for the server.
 
 import { db } from "./db.mjs";
-import { barsOf, completeSince, sourceOf } from "./history.mjs";
+import { barsOf, completeSince, sourceOf, toM15 } from "./history.mjs";
 import { ema, rsi, signals, sma } from "./indicator-math.mjs";
 import { regimes, regimeNow, REGIMES } from "./regime.mjs";
+import { saveScalpStudy, SCALP_TFS, scalpStudied, studyScalp } from "./scalp.mjs";
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS indicator_study (
@@ -159,8 +160,11 @@ function backtest(sig, b, cost) {
   return { trades, open };
 }
 
-/** [trades, wins, net %, profit factor (null without losses), max drawdown %, best %, worst %] */
-function stats(trades) {
+/**
+ * [trades, wins, net %, profit factor (null without losses), max drawdown %, best %, worst %]. `open`: the result so far of
+ * the trade still open, %. It is not counted as a trade, but a loss it is sitting on is part of the drop.
+ */
+function stats(trades, open = 0) {
   let wins = 0;
   let net = 0;
   let gw = 0;
@@ -181,6 +185,7 @@ function stats(trades) {
     if (r < worst) worst = r;
   }
   if (!trades.length) return [0, 0, 0, null, 0, 0, 0];
+  dd = Math.max(dd, Math.min(100, ((peak - net - open) / (100 + peak)) * 100));
   return [trades.length, wins, r4(net), gl > 0 ? r4(gw / gl) : null, r4(dd), r4(best), r4(worst)];
 }
 
@@ -207,7 +212,7 @@ async function study(b, cost) {
       for (const [k, ms] of Object.entries(WINDOWS)) {
         // only periods the history fully covers
         if (b.t[0] > end - ms + DAY) continue;
-        w[k] = stats(trades.filter((x) => x[0] >= end - ms));
+        w[k] = stats(trades.filter((x) => x[0] >= end - ms), open && open.t0 >= end - ms ? open.r : 0);
       }
       // out of sample: the 9 months before the last 3 (the last 3 are w["3M"])
       const year = trades.filter((x) => x[0] >= end - WINDOWS["1Y"]);
@@ -252,6 +257,11 @@ async function runOne(inst) {
     summary.px = px;
     save.run(inst.id, tf, JSON.stringify(summary), JSON.stringify(trades), at);
   }
+  // scalping is tested by its own rules, on the same 5-minute prices
+  const m5 = fast.find(([tf]) => tf === "M5")?.[1];
+  if (m5)
+    for (const tf of SCALP_TFS)
+      saveScalpStudy(inst.id, tf, { px, ...(await studyScalp(tf === "M5" ? m5 : toM15(m5), SETTINGS, inst.cost)) });
   cache.delete(inst.id);
   for (const tf of STUDY_TFS) cache.delete(`${inst.id}:${tf}`);
 }
@@ -298,6 +308,8 @@ export function startIndicatorStudy() {
     if (!redone && db.prepare(`SELECT 1 FROM indicator_study WHERE summary NOT LIKE '%"regime":%' LIMIT 1`).get()) return (redone = true);
     // the same once for results from before the 5 and 30 minute charts
     if (!redone && !db.prepare("SELECT 1 FROM indicator_study WHERE tf = 'M5' LIMIT 1").get()) return (redone = true);
+    // and for the scalping style
+    if (!redone && !scalpStudied()) return (redone = true);
     // Orbex's history arrived (or was repaired) after a market was last tested: test it again.
     // Once per change, not on every check.
     const orbex = INSTRUMENTS.filter((i) => sourceOf(i.id) === "orbex").map((i) => i.id);
@@ -352,10 +364,11 @@ function tradesOf(symbol, tf) {
 /**
  * GET /api/indicators/:symbol             results of every setting, all timeframes
  * GET /api/indicators/:symbol/trades?tf=&ind=&k=   the last trades of one setting (k = its place in SETTINGS[ind])
+ * `hidden(c, symbol, tf)`: this visitor's levels are locked and a trade is open there, so the price of its signal stays out.
  * @param {import("hono").Hono} app
  * @param {(c: any) => boolean} tooMany
  */
-export function addIndicatorRoutes(app, tooMany) {
+export function addIndicatorRoutes(app, tooMany, hidden = () => false) {
   const known = (s) => INSTRUMENTS.some((i) => i.id === s);
   app.get("/api/indicators/:symbol", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);
@@ -363,8 +376,11 @@ export function addIndicatorRoutes(app, tooMany) {
     if (!known(symbol)) return c.json({ error: "unknown market" }, 404);
     const data = summaryOf(symbol);
     if (!data) return c.json({ error: "not ready", running: state.running }, 503);
-    c.header("Cache-Control", "public, max-age=300");
-    return c.json(data);
+    const shut = Object.keys(data.tf).filter((tf) => hidden(c, symbol, tf));
+    c.header("Cache-Control", shut.length ? "no-store" : "private, max-age=300");
+    if (!shut.length) return c.json(data);
+    const bare = (t) => ({ ...t, ind: Object.fromEntries(Object.entries(t.ind).map(([k, list]) => [k, list.map((s) => (s.now ? { ...s, now: { ...s.now, p0: null } } : s))])) });
+    return c.json({ ...data, tf: Object.fromEntries(Object.entries(data.tf).map(([tf, t]) => [tf, shut.includes(tf) ? bare(t) : t])) });
   });
   app.get("/api/indicators/:symbol/trades", (c) => {
     if (tooMany(c)) return c.json({ error: "slow down" }, 429);

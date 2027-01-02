@@ -181,7 +181,7 @@ export function briefView() {
   const list = INSTRUMENTS.map((i) => factsOf(i.id)).filter(Boolean);
   return {
     brief: show ? { ...JSON.parse(b.body), source: b.source, at: b.created_at } : null,
-    markets: list.map((f) => ({ symbol: f.symbol, last: f.last, d1: f.d1, w1: f.w1, m1: f.m1, rsi: f.rsi, atrPct: f.atrPct, hi20: f.hi20, lo20: f.lo20, buys: f.buys, sells: f.sells, leaning: leaning(f), styles: { day: styleVotes(f.symbol, "day"), swing: styleVotes(f.symbol, "swing") } })),
+    markets: list.map((f) => ({ symbol: f.symbol, last: f.last, d1: f.d1, w1: f.w1, m1: f.m1, rsi: f.rsi, atrPct: f.atrPct, hi20: f.hi20, lo20: f.lo20, buys: f.buys, sells: f.sells, leaning: leaning(f), styles: Object.fromEntries(Object.keys(MODES).map((mode) => [mode, styleVotes(f.symbol, mode)])) })),
     updatedAt: signalsUpdatedAt(),
   };
 }
@@ -199,7 +199,8 @@ export function marketContext() {
     const open = opportunitiesView().open;
     // one line per style, also when it is empty: with one mixed list the model offered a daily-chart trade as a scalp
     const list = (mode) => open.filter((o) => MODES[mode].includes(o.tf)).map((o) => `${o.symbol} ${o.tf} ${o.side === 1 ? "buy" : "sell"}, card /opportunities?mode=${mode}#o${o.id}`).join("; ") || "NONE right now";
-    lines.push(`Open DAY opportunities (scalp, fast, daily): ${list("day")}`);
+    lines.push(`Open SCALP opportunities (an hour at most): ${list("scalp")}`);
+    lines.push(`Open DAY opportunities (end within the day): ${list("day")}`);
     lines.push(`Open SWING opportunities (longer trades): ${list("swing")}`);
     lines.push("The entry, stop and target are on the card: never give them in the chat.");
   }

@@ -121,7 +121,7 @@ export const publicTours: TourDefinition[] = [
       },
       {
         target: '[data-tour="trade-style"]',
-        title: { en: "Day trader or long-term?", ar: "يومي ولا طويل الأمد؟" },
+        title: { en: "Scalping, day or long-term?", ar: "سكالبينغ، يومي، ولا طويل الأمد؟" },
         text: {
           en: "Choose this first. The opportunities, the indicators and the bots all follow it, and you can change it any time.",
           ar: "اختار هاد أول شي. الفرص والمؤشرات والبوتات كلها بتمشي عليه، وفيك تغيّره بأي وقت.",
@@ -234,8 +234,8 @@ export const publicTours: TourDefinition[] = [
         target: '[data-tour="opp-style"]',
         title: { en: "Your trading style", ar: "نمط تداولك" },
         text: {
-          en: "Day trades or long-term. The list below shows only the one you choose.",
-          ar: "يومي أو طويل الأمد. واللستة تحت بتعرض بس اللي بتختاره.",
+          en: "Scalping, day trades or long-term. The list below shows only the one you choose.",
+          ar: "سكالبينغ، يومي، أو طويل الأمد. واللستة تحت بتعرض بس اللي بتختاره.",
         },
       },
       {
@@ -259,6 +259,7 @@ export const publicTours: TourDefinition[] = [
       },
       {
         target: '[data-tour="opp-record"]',
+        optional: true, // a style without a closed trade yet has no record
         title: { en: "How the old ones ended", ar: "كيف خلصت القديمة" },
         text: {
           en: "Every closed trade stays here, the winners and the losers.",
@@ -459,8 +460,8 @@ export const publicTours: TourDefinition[] = [
         target: '[data-tour="model-pick"]',
         title: { en: "Pick a market and an indicator", ar: "اختار السوق والمؤشر" },
         text: {
-          en: "Above them you can switch between Day trader and Long-term.",
-          ar: "وفوقهم فيك تبدّل بين متداول يومي وطويل الأمد.",
+          en: "Above them you can switch your trading style.",
+          ar: "وفوقهم فيك تبدّل نمط تداولك.",
         },
       },
       {

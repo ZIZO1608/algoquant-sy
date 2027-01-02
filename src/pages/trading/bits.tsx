@@ -232,7 +232,9 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
   const [ind, setInd] = useState<IndicatorId>("rsi");
   const style = useStyle();
   const [ownTf, setTf] = useState<Tf | null>(null);
-  const tf = ownTf && STYLE_TFS[style].includes(ownTf) ? ownTf : STYLE_TFS[style].at(-1)!;
+  // indicator alerts are checked once an hour, so the hourly chart is the fastest they can follow
+  const tfs: Tf[] = style === "scalp" ? ["H1"] : STYLE_TFS[style];
+  const tf = ownTf && tfs.includes(ownTf) ? ownTf : tfs.at(-1)!;
   const [side, setSide] = useState<AlertSide>("any");
   const [state, setState] = useState<"" | "busy" | "error">("");
   const std = FORMULA[ind].vars.map((v) => v.std);
@@ -271,7 +273,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
         <>
           <div className="grid grid-cols-[1.4fr_1fr] gap-2">
             <Select aria-label={t(l("Indicator", "المؤشر"))} value={ind} onChange={setInd} options={INDICATORS.map((i) => ({ value: i.id, label: t(i.name), icon: <IndicatorIcon id={i.id} size={28} className="shrink-0" /> }))} />
-            <Select aria-label={t(l("Timeframe", "الفريم"))} value={tf} onChange={setTf} options={STYLE_TFS[style].map((x) => ({ value: x, label: t(CHART[x]) }))} />
+            <Select aria-label={t(l("Timeframe", "الفريم"))} value={tf} onChange={setTf} options={tfs.map((x) => ({ value: x, label: t(CHART[x]) }))} />
           </div>
           <SidePicker value={side} onChange={setSide} />
           <p className="text-xs text-mute">
@@ -280,7 +282,7 @@ export function AlertForm({ symbol, last, kind: first = "price", fixed = false, 
           </p>
         </>
       )}
-      {kind === "opportunity" && <p className="text-sm leading-relaxed text-mute">{t(l(`We'll write to you when a new ${style === "day" ? "day-trading" : "long-term"} opportunity on ${marketName(sym).en} passes our checks.`, `منبعتلك أول ما تنزل فرصة جديدة على ${marketName(sym).ar} (${STYLE_NAME[style].ar}) ناجحة بفحوصاتنا.`))}</p>}
+      {kind === "opportunity" && <p className="text-sm leading-relaxed text-mute">{t(l(`We'll write to you when a new ${{ scalp: "scalping", day: "day-trading", swing: "long-term" }[style]} opportunity on ${marketName(sym).en} passes our checks.`, `منبعتلك أول ما تنزل فرصة جديدة على ${marketName(sym).ar} (${STYLE_NAME[style].ar}) ناجحة بفحوصاتنا.`))}</p>}
       {kind === "price" && (
         <div className="grid grid-cols-2 gap-3">
           <Field label={t(l("When it goes", "لما يصير"))}>

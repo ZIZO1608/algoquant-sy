@@ -106,7 +106,7 @@ export const AR: Record<string, string> = {
   "Any market": "أي سوق",
   "Trading style": "نمط التداول",
   "Visitors only see the bots of the style they picked.": "الزائر بيشوف بس بوتات النمط اللي اختاره.",
-  "Both styles": "النمطين",
+  "All styles": "كل الأنماط",
   "Day trader": "متداول يومي",
   "Long-term trader": "طويل الأمد",
   "{0} · order {1}": "{0} · الترتيب {1}",

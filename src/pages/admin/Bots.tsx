@@ -151,7 +151,7 @@ export function Bots() {
                 <input className="input" dir="ltr" value={edit.market} onChange={set("market")} />
               </Field>
               <Field label={tr("Trading style")} hint={tr("Visitors only see the bots of the style they picked.")}>
-                <Select value={edit.style ?? "both"} onChange={(value) => set("style")({ target: { value } })} options={[{ value: "both", label: tr("Both styles") }, { value: "day", label: tr("Day trader") }, { value: "swing", label: tr("Long-term trader") }]} />
+                <Select value={edit.style ?? "both"} onChange={(value) => set("style")({ target: { value } })} options={[{ value: "both", label: tr("All styles") }, { value: "scalp", label: tr("Scalping") }, { value: "day", label: tr("Day trader") }, { value: "swing", label: tr("Long-term trader") }]} />
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

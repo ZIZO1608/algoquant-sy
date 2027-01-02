@@ -100,14 +100,15 @@ export const FORMULA: Record<IndicatorId, { lines: string[]; vars: Var[] }> = {
   fib: { lines: ["Level = High − R × (High − Low)", "High, Low = last N candles"], vars: [{ name: N, std: 50 }, { name: l("Ratio (R)", "النسبة (R)"), std: 0.618 }] },
 };
 
-export const TFS = ["H1", "H4", "D1"] as const;
+/** The charts a trade can come from. */
+export const TFS = ["M5", "M15", "H1", "H4", "D1"] as const;
 export type Tf = (typeof TFS)[number];
-/** The Indicator Lab also has two fast charts. They have 60 days of history, and no hourly signals or alerts. */
-export const FAST_TFS = ["M5", "M30"] as const;
-export const LAB_TFS = [...FAST_TFS, ...TFS] as const;
+/** The fast charts have 60 to 84 days of history, and no indicator alerts. */
+export const FAST_TFS = ["M5", "M15", "M30"] as const;
+export const LAB_TFS = ["M5", "M15", "M30", "H1", "H4", "D1"] as const;
 export type LabTf = (typeof LAB_TFS)[number];
 export const isFast = (tf: LabTf): tf is (typeof FAST_TFS)[number] => (FAST_TFS as readonly string[]).includes(tf);
-export const TF_LABEL: Record<LabTf, L> = { M5: l("5 minutes", "5 دقايق"), M30: l("30 minutes", "30 دقيقة"), H1: l("1 hour", "ساعة"), H4: l("4 hours", "4 ساعات"), D1: l("Daily", "يومي") };
+export const TF_LABEL: Record<LabTf, L> = { M5: l("5 minutes", "5 دقايق"), M15: l("15 minutes", "15 دقيقة"), M30: l("30 minutes", "30 دقيقة"), H1: l("1 hour", "ساعة"), H4: l("4 hours", "4 ساعات"), D1: l("Daily", "يومي") };
 
 export const PERIODS = ["1W", "1M", "3M", "6M", "1Y"] as const;
 export type Period = (typeof PERIODS)[number];

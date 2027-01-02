@@ -12,8 +12,8 @@ import { toH4, yahoo } from "./indicators.mjs";
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-const STEP = { M5: 5 * MIN, M30: 30 * MIN, H1: HOUR, H4: 4 * HOUR, D1: DAY };
-/** What is stored, and how far back the tests look. M30 is built from M5, H4 from H1. */
+const STEP = { M5: 5 * MIN, M15: 15 * MIN, M30: 30 * MIN, H1: HOUR, H4: 4 * HOUR, D1: DAY };
+/** What is stored, and how far back the tests look. M15 and M30 are built from M5, H4 from H1. */
 const SPAN = { M5: 84 * DAY, H1: 1096 * DAY, D1: 3653 * DAY };
 export const HISTORY_TFS = Object.keys(SPAN);
 /** No news from the sender for this long: work with Yahoo until it is back. */
@@ -22,7 +22,7 @@ const SILENT_MS = 6 * HOUR;
 const OLD_MS = 5 * DAY;
 /** The longest a market is ever shut is four days (Christmas and New Year weekends). A longer silence is a missing piece. */
 const HOLE_MS = 5 * DAY;
-const YAHOO = { M5: ["5m", "60d"], M30: ["30m", "60d"], H1: ["1h", "730d"], D1: ["1d", "10y"] };
+const YAHOO = { M5: ["5m", "60d"], M15: ["15m", "60d"], M30: ["30m", "60d"], H1: ["1h", "730d"], D1: ["1d", "10y"] };
 
 let store = null;
 /** Opened on first use, so a test that never touches it leaves no file behind. */
@@ -109,17 +109,19 @@ export function sourceOf(symbol) {
 }
 
 const columns = (rows) => ({ t: rows.map((r) => r.t), o: rows.map((r) => r.o), h: rows.map((r) => r.h), l: rows.map((r) => r.l), c: rows.map((r) => r.c) });
-/** 5-minute bars -> 30-minute ones. */
-function toM30(b) {
+/** 5-minute bars -> 15 or 30-minute ones. */
+function grouped(b, step) {
   const rows = [];
   b.t.forEach((time, i) => {
-    const t = Math.floor(time / STEP.M30) * STEP.M30;
+    const t = Math.floor(time / step) * step;
     const last = rows.at(-1);
     if (last?.t === t) (last.h = Math.max(last.h, b.h[i])), (last.l = Math.min(last.l, b.l[i])), (last.c = b.c[i]);
     else rows.push({ t, o: b.o[i], h: b.h[i], l: b.l[i], c: b.c[i] });
   });
   return columns(rows);
 }
+/** The closed 15-minute candles inside closed 5-minute ones. */
+export const toM15 = (b) => closed(grouped(b, STEP.M15), STEP.M15);
 /** Without the bar that is still forming. */
 function closed(b, step) {
   let n = b.t.length;
@@ -134,9 +136,9 @@ function closed(b, step) {
 export async function barsOf(inst, tf, { px = sourceOf(inst.id), span } = {}) {
   if (tf === "H4") return toH4(await barsOf(inst, "H1", { px, span }));
   if (px === "yahoo") return yahoo(inst.y, YAHOO[tf][0], span && span <= 183 * DAY && tf === "H1" ? "6mo" : YAHOO[tf][1], STEP[tf]);
-  const from = tf === "M30" ? "M5" : tf;
+  const from = tf === "M15" || tf === "M30" ? "M5" : tf;
   const rows = columns(open().read.all(inst.id, from, Date.now() - Math.min(span ?? Infinity, SPAN[from])));
-  const b = closed(tf === "M30" ? toM30(rows) : rows, STEP[tf]);
+  const b = closed(from === tf ? rows : grouped(rows, STEP[tf]), STEP[tf]);
   if (b.t.length < 50) throw new Error(`only ${b.t.length} bars from Orbex`);
   return b;
 }

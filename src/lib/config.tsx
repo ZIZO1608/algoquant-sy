@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Style } from "./style";
 
 export type Bot = {
   id: number;
@@ -6,7 +7,7 @@ export type Bot = {
   platform: "MQL4" | "MQL5";
   market: string;
   /** which trading style it is for: "both" shows with either */
-  style: "day" | "swing" | "both";
+  style: Style | "both";
   desc_en: string;
   desc_ar: string;
   file_url: string;

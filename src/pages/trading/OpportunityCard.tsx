@@ -8,7 +8,7 @@ import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { liveOf, useMarket } from "../../lib/market";
 import { play } from "../../lib/sound";
-import { CHART, HOLD, type Style } from "../../lib/style";
+import { CHART, HOLD, styleOf, type Style } from "../../lib/style";
 import { orbexLink, track } from "../../lib/track";
 import { AlertDialog, Dialog, fmtPx, fmtWhen, LOAD_FAILED, marketName, pct, Side, tone, useApi } from "./bits";
 import { hasLevels, LockedLevels, type WithLevels } from "./Access";
@@ -22,7 +22,7 @@ export type Opportunity = {
   reasons: Reason[]; agree: number; total: number; note_en: string; note_ar: string;
   status: "open" | "target" | "stop" | "expired" | "closed"; openedAt: string; expiresAt: string; closedAt: string | null; closePrice: number | null; result: number | null; last: number | null;
   checks?: Checks;
-  /** the price got to this level since the last hourly check, which will close it */
+  /** the price got to this level since the last check; the next one closes it */
   reached?: "stop" | "target" | null;
 };
 type OppRecord = { n: number; target: number; stop: number; wins: number; net: number };
@@ -67,7 +67,7 @@ function Levels({ o }: { o: WithLevels }) {
   );
 }
 
-/** The tested settings behind a trade, and how each did over the last year. */
+/** The tested settings behind a trade, and how each did over the last year (a scalp: the last 2 to 3 months). */
 export function Reasons({ o }: { o: Opportunity }) {
   const { t } = useI18n();
   return (
@@ -76,7 +76,7 @@ export function Reasons({ o }: { o: Opportunity }) {
         <li key={`${r.ind}${r.k}`} className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 text-[#c4d4ea]">{t(INDICATORS.find((i) => i.id === r.ind)?.name ?? l(r.ind, r.ind))} <bdi dir="ltr" className="text-mute">{r.label}</bdi></span>
           <span className="shrink-0 text-xs text-mute">
-            {t(l(`${r.wins} of ${r.trades} won this year`, `ربح ${r.wins} من ${r.trades} خلال سنة`))} <bdi dir="ltr" className={`num ${tone(r.net)}`}>{pct(r.net, 1)}</bdi>
+            {t(styleOf(o.tf) === "scalp" ? l(`${r.wins} of ${r.trades} won in 2–3 months`, `ربح ${r.wins} من ${r.trades} خلال شهرين تلاتة`) : l(`${r.wins} of ${r.trades} won this year`, `ربح ${r.wins} من ${r.trades} خلال سنة`))} <bdi dir="ltr" className={`num ${tone(r.net)}`}>{pct(r.net, 1)}</bdi>
           </span>
         </li>
       ))}
@@ -122,7 +122,7 @@ export function OpportunityCard({ o: sent, tour, embedded }: { o: Opportunity; t
       )}
       {o.reached && (
         <p className="mt-3 rounded-xl border border-ink-line bg-ink/60 p-3 text-sm leading-relaxed text-[#c4d4ea]">
-          {t(l("Don't open this one now: it's over. The next hourly check closes it and adds it to the record.", "لا تفتحها هلق: خلصت. منفحص كل ساعة، والفحص الجاي بيسكّرها وبيضيفها للسجل."))}
+          {t(l("Don't open this one now: it's over. Our next check closes it and adds it to the record.", "لا تفتحها هلق: خلصت. الفحص الجاي بيسكّرها وبيضيفها للسجل."))}
         </p>
       )}
       {note && <p className="mt-3 text-sm leading-relaxed text-[#c4d4ea]">{note}</p>}
@@ -192,6 +192,7 @@ export function Accept({ o, onClose }: { o: Opportunity; onClose: () => void }) 
             {hasLevels(o) && row(t(l("Stop / Target", "الوقف / الهدف")), `${fmtPx(o.stop)} / ${fmtPx(o.target)}`)}
           </dl>
           <p className="mt-3 text-xs leading-relaxed text-mute">{t(l("This opens a trade at the market price. The decision and the result are yours.", "هالشي بيفتح صفقة بسعر السوق. القرار والنتيجة عليك."))}</p>
+          {styleOf(o.tf) === "scalp" && <p className="mt-2 text-xs leading-relaxed text-amber-200">{t(l("This is a scalp: if it reaches neither the stop nor the target, close it yourself after an hour. MetaTrader won't.", "هاي صفقة سكالبينغ: إذا ما وصلت لا للوقف ولا للهدف، سكّرها إنت بعد ساعة. MetaTrader ما بيسكّرها لحاله."))}</p>}
           {state && state !== "busy" && <p role="alert" className="mt-3 text-sm text-rose-300">{t(ACCEPT_ERROR[state] ?? LOAD_FAILED)}</p>}
           <button type="button" disabled={state === "busy"} onClick={send} className="btn-primary mt-5 w-full"><Zap size={16} /> {t(l("Open it on my account", "افتحها بحسابي"))}</button>
         </>

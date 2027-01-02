@@ -353,9 +353,9 @@ export async function checkPriceAlerts() {
 export function checkSignalAlerts(newOpps) {
   for (const a of db.prepare("SELECT * FROM alerts WHERE active = 1 AND kind IN ('signal', 'opportunity')").all()) {
     if (a.kind === "opportunity") {
-      // alerts from before the two styles have none: they hear about both
+      // alerts from before the styles have none: they hear about day and long-term trades, not about scalps
       const { style } = JSON.parse(a.spec);
-      const o = newOpps.find((x) => x.symbol === a.symbol && (!style || MODES[style].includes(x.tf)));
+      const o = newOpps.find((x) => x.symbol === a.symbol && (style ? MODES[style].includes(x.tf) : !MODES.scalp.includes(x.tf)));
       if (!o) continue;
       fired.run(now(), 1, String(o.id), a.id);
       const buy = o.side === 1;

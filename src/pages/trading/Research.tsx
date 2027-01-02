@@ -38,8 +38,9 @@ type Signal = {
 type Latest = { status: "ACTIVE" | "NONE"; signal: Signal | null; previous?: Signal | null };
 type Series = { timeframe: string; candles: Bar[] };
 
-/** Our two styles are the engine's two modes: day is "scalp", long-term is "long". */
+/** The engine has two modes: "scalp" (up to 4 hours) for the two short styles, "long" for long-term. */
 const NOTE: Record<Style, L> = {
+  scalp: l("5 minutes to 1 hour charts, closed within 4 hours", "شارت من 5 دقايق لساعة، والإغلاق خلال 4 ساعات"),
   day: l("5 minutes to 1 hour charts, closed within 4 hours", "شارت من 5 دقايق لساعة، والإغلاق خلال 4 ساعات"),
   swing: l("1 hour to daily charts, held up to 5 trading days", "شارت من ساعة ليوم، وبتضل لحد 5 أيام تداول"),
 };
@@ -257,7 +258,7 @@ function Chart({ version, signal }: { version: string; signal: Signal | null }) 
 
 export default function ResearchPage() {
   const { t } = useI18n();
-  const mode: Mode = useStyle() === "day" ? "scalp" : "long";
+  const mode: Mode = useStyle() === "swing" ? "long" : "scalp";
   const [symbol, setSymbol] = useState("XAUUSD");
   const [indicator, setIndicator] = useState("RSI");
   const syms = useApi<{ symbols: { id: string }[] }>(`/api/v1/symbols?mode=${mode}`);

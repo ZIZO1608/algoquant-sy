@@ -29,19 +29,21 @@ import { Change, ChartCanvas, ChartEmptyNote, STATUS, TickingPrice } from "./Mar
 // it, and a strip of every market) and under it the opportunity board laid out like the owner's AlgoQuant Academy
 // design. Prices are live (/api/market/stream); signals come from the study (/api/board), never from made-up numbers.
 
-type Filter = "ALL" | "BUY" | "SELL" | "SPLIT" | "DATA";
-const filterOf = (r: BoardRow): Filter => (r.signal === "DATA" ? "DATA" : ({ 1: "BUY", "-1": "SELL", 0: "SPLIT" } as const)[sideOf(r)]);
+type Filter = "ALL" | "BUY" | "SELL" | "SPLIT" | "WAIT" | "DATA";
+const filterOf = (r: BoardRow): Filter => (r.signal === "DATA" ? "DATA" : !r.opp && !r.tfs.some((x) => x.good) ? "WAIT" : ({ 1: "BUY", "-1": "SELL", 0: "SPLIT" } as const)[sideOf(r)]);
 const FILTERS: { k: Filter; name: L }[] = [
   { k: "ALL", name: l("All", "الكل") },
   { k: "BUY", name: l("Buy", "شراء") },
   { k: "SELL", name: l("Sell", "بيع") },
   { k: "SPLIT", name: l("Split", "منقسمة") },
+  { k: "WAIT", name: l("Wait", "انتظار") },
   { k: "DATA", name: l("No data", "بيانات ناقصة") },
 ];
 const STYLE_NOTE: Record<Style | "compare", L> = {
+  scalp: l("Scalping: the 5 and 15-minute charts. Trades end within an hour, and the spread weighs the most.", "السكالبينغ: شارت 5 دقايق وشارت 15 دقيقة. الصفقة بتخلص خلال ساعة، والسبريد بيأثر أكتر شي."),
   day: l("Day trader: the 1-hour chart. Trades end within the day, and costs weigh more.", "المتداول اليومي: شارت الساعة. الصفقة بتخلص خلال يوم، والتكاليف بتأثر أكتر."),
   swing: l("Long-term: the 4-hour and daily charts. Trades last days to weeks; mind gaps and overnight costs.", "طويل الأمد: شارت 4 ساعات وشارت اليوم. الصفقة من أيام لأسابيع، وانتبه للفجوات وتكلفة التبييت."),
-  compare: l("Both styles side by side, each tested on its own. A different answer isn't a mistake: they look at different time spans.", "النمطين جنب بعض، وكل واحد مختبر لحاله. إذا اختلفوا مو غلط: كل واحد عم يشوف مدة مختلفة."),
+  compare: l("The three styles side by side, each tested on its own. A different answer isn't a mistake: they look at different time spans.", "الأنماط التلاتة جنب بعض، وكل واحد مختبر لحاله. إذا اختلفوا مو غلط: كل واحد عم يشوف مدة مختلفة."),
 };
 /** A small line of the last 24 hourly closes. */
 function Spark({ v }: { v: number[] }) {
@@ -74,7 +76,7 @@ function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) 
       {o && !lv ? (
         <div className="mt-3"><LockedLevels compact={compact} /></div>
       ) : lv ? (
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className={`mt-3 grid grid-cols-2 gap-2 ${compact ? "" : "sm:grid-cols-4"}`}>
           {([[l("Entry", "الدخول"), fmtPx(lv.entry), "text-aq-light"], [l("Stop", "الوقف"), fmtPx(lv.stop), "text-rose-300"], [l("Target", "الهدف"), fmtPx(lv.target), "text-emerald-300"], [l("Reward / risk", "العائد / المخاطرة"), rr ? `${rr.toFixed(1)}R` : "–", ""]] as const).map(([k, v, c]) => (
             <div key={k.en} className="rounded-xl border border-ink-line bg-ink/60 px-3 py-2">
               <p className="text-[11px] text-mute">{t(k)}</p>
@@ -119,12 +121,12 @@ function Detail({ r, tf, compact }: { r: BoardRow; tf: Tf; compact?: boolean }) 
 type Api = ReturnType<typeof useApi<Board>>;
 
 /** The opportunity board: style, every market, and the chosen market in detail. */
-function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
+function OpportunityBoard({ boards, active, setActive }: { boards: Record<Style, Api>; active: string; setActive: (id: string) => void }) {
   const { t } = useI18n();
   const { tickers } = useMarket();
   const livePx = (id: string, fallback: number | null) => tickers[liveOf(id)?.pair ?? ""]?.p ?? fallback;
   const mode = useStyle();
-  // the two styles side by side only on request, and only until the visitor changes style
+  // the styles side by side only on request, and only until the visitor changes style
   const [comparing, setComparing] = useState<Style | null>(null);
   const compare = comparing === mode;
   // the chart picked for one market; without a pick, the chart its trade was read from
@@ -140,8 +142,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
     setActive(id);
     if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => detail.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  const board = (mode === "day" ? day : swing).data;
-  const failed = (mode === "day" ? day : swing).failed;
+  const { data: board, failed } = boards[mode];
 
   const rows = useMemo(() => {
     if (!board) return [];
@@ -178,16 +179,16 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
       {/* the trading style, right above the markets it changes */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <StyleSwitch />
-        <button type="button" aria-pressed={compare} onClick={() => setComparing(compare ? null : mode)} className={`flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition-colors ${compare ? "border-aq bg-aq/15 text-white" : "border-ink-line text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare the two", "قارن بين التنين"))}</button>
+        <button type="button" aria-pressed={compare} onClick={() => setComparing(compare ? null : mode)} className={`flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition-colors ${compare ? "border-aq bg-aq/15 text-white" : "border-ink-line text-mute hover:text-white"}`}><GitCompareArrows size={15} /> {t(l("Compare the three", "قارن بين التلاتة"))}</button>
       </div>
       <p className="mt-2 flex items-start gap-2 text-xs text-mute"><Info size={14} className="mt-0.5 shrink-0" /> {t(STYLE_NOTE[compare ? "compare" : mode])}</p>
 
       {!board ? (
         <div className="mt-4">{failed ? <p className="text-sm text-mute">{t(LOAD_FAILED)}</p> : <Loading />}</div>
       ) : compare ? (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           {STYLES.map((m) => {
-            const r = (m === "day" ? day : swing).data?.rows.find((x) => x.id === active);
+            const r = boards[m].data?.rows.find((x) => x.id === active);
             return (
               <article key={m} className="rounded-[14px] border border-ink-line bg-ink-2 p-4">
                 <div className="mb-3 flex items-center justify-between gap-2">
@@ -206,7 +207,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-lg font-bold">{t(l("All markets", "كل الأسواق"))}</h3>
-                <p className="text-xs text-mute">{t(l(`${board.rows.length} markets · real prices, updated hourly`, `${board.rows.length} سوق · أسعار حقيقية، بتتحدّث كل ساعة`))}</p>
+                <p className="text-xs text-mute">{t(mode === "scalp" ? l(`${board.rows.length} markets · real prices, checked every 5 minutes`, `${board.rows.length} سوق · أسعار حقيقية، بتنفحص كل 5 دقايق`) : l(`${board.rows.length} markets · real prices, updated hourly`, `${board.rows.length} سوق · أسعار حقيقية، بتتحدّث كل ساعة`))}</p>
               </div>
               <button type="button" aria-pressed={onlyFavs} aria-label={t(l("Show favourites only", "المفضلة بس"))} onClick={() => setOnlyFavs(!onlyFavs)} className={`grid h-10 w-10 place-items-center rounded-xl border border-ink-line ${onlyFavs ? "bg-amber-400/15 text-amber-300" : "text-mute hover:text-white"}`}><Star size={16} /></button>
             </div>
@@ -215,7 +216,7 @@ function OpportunityBoard({ day, swing, active, setActive }: { day: Api; swing: 
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(l("Search by name or symbol", "دوّر باسم الأداة أو الرمز"))} aria-label={t(l("Search markets", "دوّر على سوق"))} className={`${field} mt-0 ps-9`} />
             </label>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {FILTERS.map((f) => (
+              {FILTERS.filter((f) => f.k !== "WAIT" || filter === "WAIT" || board.rows.some((r) => filterOf(r) === "WAIT")).map((f) => (
                 <button key={f.k} type="button" aria-pressed={filter === f.k} onClick={() => setFilter(f.k)} className={`min-h-[34px] rounded-lg border px-2.5 text-xs font-semibold ${filter === f.k ? "border-aq/60 bg-aq/15 text-white" : "border-ink-line text-mute hover:text-white"}`}>{t(f.name)}</button>
               ))}
             </div>
@@ -338,7 +339,7 @@ function Verdict({ board, id }: { board: Board | null; id: string }) {
   );
 }
 
-function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active: string; setActive: (id: string) => void }) {
+function Hero({ board, active, setActive }: { board: Board | null; active: string; setActive: (id: string) => void }) {
   const { t } = useI18n();
   const { status, tickers, feed, closed: shut } = useMarket();
   const { features } = useConfig();
@@ -350,7 +351,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
   // the chart reads the candles every frame, straight from the live store
   const candles = useMemo(() => ({ get current(): Candle[] { return allCandles.get(m.pair) ?? []; } }), [m.pair]);
   // Orbex tells within minutes; the board's own check runs once an hour
-  const closed = feed.includes(m.pair) ? shut.includes(m.pair) : day.data?.rows.find((r) => r.id === active)?.dataStatus === "closed";
+  const closed = feed.includes(m.pair) ? shut.includes(m.pair) : board?.rows.find((r) => r.id === active)?.dataStatus === "closed";
   return (
     <section className="relative overflow-hidden pt-5 sm:pt-8">
       <div className="grid-bg pointer-events-none absolute inset-0" />
@@ -406,7 +407,7 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
               {ch !== null && <Change v={ch} />}
               {tk?.h != null && tk.l != null && <span className="num ms-auto text-xs font-normal text-mute">L {fmtPrice(tk.l, m.digits)} · H {fmtPrice(tk.h, m.digits)}</span>}
             </div>
-            <Verdict board={(style === "day" ? day : swing).data} id={active} />
+            <Verdict board={board} id={active} />
           </div>
           <HeroAlert id={active} last={tk?.p ?? null} />
         </motion.div>
@@ -430,8 +431,11 @@ function Hero({ day, swing, active, setActive }: { day: Api; swing: Api; active:
 /** The trading home's top: the live hero and the opportunity board, looking at the same market. */
 export function TradingHome() {
   const { t } = useI18n();
+  const scalp = useApi<Board>("/api/board?mode=scalp", 120_000);
   const day = useApi<Board>("/api/board?mode=day", 120_000);
   const swing = useApi<Board>("/api/board?mode=swing", 120_000);
+  const boards = { scalp, day, swing };
+  const style = useStyle();
   const [active, setActive] = useState("XAUUSD");
   const { features } = useConfig();
   return (
@@ -441,9 +445,9 @@ export function TradingHome() {
         <p className="mb-2.5 text-lg font-extrabold sm:text-xl">{t(l("What kind of trader are you?", "شو نوع تداولك؟"))} <span className="text-sm font-normal text-mute">{t(l("The whole site follows your choice.", "كل الموقع بيمشي على اختيارك."))}</span></p>
         <StylePicker />
       </div>
-      <Hero day={day} swing={swing} active={active} setActive={setActive} />
+      <Hero board={boards[style].data} active={active} setActive={setActive} />
       {features.opportunities && <SummaryBoard className="pt-8 sm:pt-14" />}
-      <OpportunityBoard day={day} swing={swing} active={active} setActive={setActive} />
+      <OpportunityBoard boards={boards} active={active} setActive={setActive} />
     </>
   );
 }

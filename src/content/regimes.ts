@@ -58,6 +58,9 @@ export const WHY_SHORT: Record<string, L> = {
   oos: l("Held back: didn't work twice", "انحجبت: ما ربحت مرتين"),
   regime: l("Held back: wrong regime", "انحجبت: ما بتناسب الحالة"),
   enough: l("Held back: too few trades", "انحجبت: صفقات قليلة"),
+  scalp_none: l("No scalping setting passed", "ولا إعداد سكالبينغ نجح"),
+  costs: l("Held back: the spread is too big", "انحجبت: السبريد كبير"),
+  news: l("Held back: important news", "انحجبت: خبر مهم"),
   study: l("Test being redone", "عم نعيد الاختبار"),
   nothing: l("No tested setting", "ما في إعداد ناجح"),
   stale: l("Prices late", "الأسعار متأخرة"),
@@ -84,7 +87,13 @@ export const WHY: Record<string, L> = {
   oos: l("A signal came, but its settings didn't also make money in the older 9 months. Held back.", "إجت إشارة، بس إعداداتها ما ربحت كمان بالـ 9 أشهر الأقدم. انحجبت."),
   regime: l("A signal came, but its settings lost money in this kind of market (the current regime). Held back.", "إجت إشارة، بس إعداداتها خسرت بهالنوع من السوق (الحالة الحالية). انحجبت."),
   enough: l("A signal came, but on too few past trades to judge. Held back.", "إجت إشارة، بس على عدد صفقات قليل ما بيكفي للحكم. انحجبت."),
-  study: l("The yearly test is being redone. Signals wait until it's ready.", "عم نعيد الاختبار السنوي. الإشارات بتستنى لحتى يخلص."),
+  scalp_none: l(
+    "On the last 2–3 months of this market, no indicator setting made money on trades of an hour at most once the spread was paid, both on the older prices and on the ones it had never seen. So we wait. The test runs again every day.",
+    "بآخر شهرين تلاتة على هالسوق، ما في إعداد مؤشر ربح بصفقات مدتها ساعة بالكتير بعد دفع السبريد، بالأسعار الأقدم وبالأسعار اللي ما شافها سوا. لهيك منستنى. والاختبار بينعاد كل يوم.",
+  ),
+  costs: l("A signal came, but the spread is too big next to the move to the target. Held back.", "إجت إشارة، بس السبريد كبير قدام المسافة للهدف. انحجبت."),
+  news: l("A signal came, but an important US release is less than half an hour away. The price can jump past the stop, so we hold it back.", "إجت إشارة، بس في خبر أمريكي مهم بأقل من نص ساعة. السعر ممكن ينطّ فوق الوقف، لهيك انحجبت."),
+  study: l("The test is being redone. Signals wait until it's ready.", "عم نعيد الاختبار. الإشارات بتستنى لحتى يخلص."),
   nothing: l("No indicator setting passed the test on this market for this style. We show nothing rather than guess.", "ولا إعداد مؤشر نجح بالاختبار على هالسوق لهالنمط. منفضّل ما نعرض شي على إننا نخمّن."),
   stale: l("The latest prices are late. Levels are hidden until fresh data comes in.", "آخر الأسعار متأخرة. المستويات مخفية لحتى توصل بيانات جديدة."),
   unavailable: l("We couldn't get this market's prices. Levels are hidden.", "ما قدرنا نجيب أسعار هالسوق. المستويات مخفية."),
@@ -98,3 +107,11 @@ export const CHECKS: { k: "fresh" | "enough" | "outOfSample" | "costs" | "suitab
   { k: "costs", name: l("After costs", "بعد التكاليف"), text: l("Every past trade paid the market's typical spread.", "كل صفقة سابقة انحسب عليها السبريد المعتاد للسوق.") },
   { k: "suitable", name: l("Fits the regime", "بتناسب الحالة"), text: l("Its settings made money in the same kind of market as now.", "إعداداتها ربحت بنفس نوع السوق اللي نحن فيه هلق.") },
 ];
+/** A scalp has the same five, measured its own way (server/scalp.mjs). */
+const SCALP_TEXT: Partial<Record<(typeof CHECKS)[number]["k"], L>> = {
+  fresh: l("The signal's candle closed minutes ago, and the market is open.", "شمعة الإشارة سكّرت من دقايق، والسوق مفتوح."),
+  enough: l("Each setting behind it has at least 30 trades on the older prices and 12 on the newer ones.", "كل إعداد وراها عنده 30 صفقة على الأقل بالأسعار الأقدم، و12 بالأحدث."),
+  outOfSample: l("It made money on the older 70% of the last 2–3 months and again on the last 30%, by more than luck usually gives.", "ربح بأول 70% من آخر شهرين تلاتة، ورجع ربح بآخر 30%، وأكتر من اللي بيجي بالحظ عادةً."),
+  costs: l("The spread takes at most a third of the way to the target, and every past trade paid it.", "السبريد بياخد تلت المسافة للهدف بالكتير، وكل صفقة سابقة انحسب عليها."),
+};
+export const checksOf = (scalp?: boolean) => (scalp ? CHECKS.map((c) => ({ ...c, text: SCALP_TEXT[c.k] ?? c.text })) : CHECKS);

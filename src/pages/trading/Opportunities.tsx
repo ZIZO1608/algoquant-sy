@@ -5,7 +5,7 @@ import { MarketIcon } from "../../components/MarketIcon";
 import { PageHero } from "../../components/ui";
 import { useConfig } from "../../lib/config";
 import { l, useI18n, type L } from "../../lib/i18n";
-import { setStyle, styleOf, STYLE_TFS, useStyle } from "../../lib/style";
+import { isStyle, setStyle, styleOf, STYLE_TFS, useStyle } from "../../lib/style";
 import { AlertDialog, fmtWhen, Fold, marketName, pct, Risk, Side, tone, useApi } from "./bits";
 import { Brief, MarketView, type Insights } from "./Insights";
 import { TrialBar } from "./Access";
@@ -38,7 +38,7 @@ export default function OpportunitiesPage() {
   // a link can name the style (?mode=swing) or one trade (#o12): the page switches to that style, or the trade isn't on it
   const asked = new URLSearchParams(search).get("mode");
   useEffect(() => {
-    if (asked === "day" || asked === "swing") setStyle(asked);
+    if (isStyle(asked)) setStyle(asked);
   }, [asked]);
   const ready = Boolean(data);
   useEffect(() => {

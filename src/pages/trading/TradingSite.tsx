@@ -466,7 +466,7 @@ function Bots() {
         ) : list.length === 0 && all.length > 0 ? (
           <Reveal className="card flex flex-col items-center py-12 text-center">
             <Bot size={36} className="mb-4 text-aq-light" />
-            <p className="max-w-md text-mute">{t(style === "day" ? l("No bot for day traders yet. The ones we have are for long-term trading.", "لسا ما في بوت للمتداول اليومي. الموجودين هلق للتداول طويل الأمد.") : l("No bot for long-term trading yet. The ones we have are for day traders.", "لسا ما في بوت لطويل الأمد. الموجودين هلق للمتداول اليومي."))}</p>
+            <p className="max-w-md text-mute">{t(l(`No bot for this style yet (${STYLE_NAME[style].en}). Pick another style above to see the ones we have.`, `لسا ما في بوت لهالنمط (${STYLE_NAME[style].ar}). اختار نمط تاني فوق لتشوف الموجودين.`))}</p>
           </Reveal>
         ) : list.length === 0 ? (
           <Reveal className="card flex flex-col items-center py-16 text-center" data-tour="bots-empty">

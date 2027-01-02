@@ -8,17 +8,18 @@ import { fmtPx, fmtWhen, marketName, pct, SignalAlert, tone } from "./bits";
 // "Find the best numbers" (server/optimizer.mjs): tries the settings of one indicator on the market's real history, then
 // shows how the winner did on the last 30%, which it never saw. The visitor can also test numbers of their own.
 
-type Exit = "signal" | "days" | "sltp";
+type Exit = "signal" | "days" | "sltp" | "scalp";
 type Vol = "any" | "calm" | "normal" | "high";
 type Side = "both" | "buy" | "sell";
 type Sum = { n: number; wins: number; net: number; pf: number | null; dd: number; avg: number };
 type Best = {
   p: number[]; x: number[]; train: Sum; test: Sum; verdict: "held" | "weak" | "failed" | "few";
-  byVol: Record<Exclude<Vol, "any">, Sum>; curve: [number, number][]; last: { side: 1 | -1; t: number; p: number; age: number } | null;
+  byVol: Record<Exclude<Vol, "any">, Sum>; curve: [number, number][]; last: { side: 1 | -1; t: number; /** null: it opened a trade whose levels are locked */ p: number | null; age: number } | null;
 };
 export type Result = { tf: Tf; exit: Exit; /** the market's volatility now */ vol: Vol | null; src: string; p?: number[]; from: number; split: number; to: number; bars: number; atr: number; price: number; minTest: number; tried?: number; best: Record<Side, Best | null> };
 
 const EXITS: [Exit, L, L][] = [
+  ["scalp", l("Within an hour", "خلال ساعة"), l("Stop at 1.5 × ATR, target at 3 × ATR, and out after an hour: the scalping rule", "وقف عند 1.5 × ATR، هدف عند 3 × ATR، وخروج بعد ساعة: قاعدة السكالبينغ")],
   ["signal", l("Opposite signal", "الإشارة المعاكسة"), l("Stay in until the indicator turns", "ضل بالصفقة لحد ما المؤشر يقلب")],
   ["days", l("After some days", "بعد كم يوم"), l("Close after a fixed time", "سكّر بعد مدة محددة")],
   ["sltp", l("Stop loss / take profit", "وقف خسارة / جني ربح"), l("Close at a level, sized to how much the market moves", "سكّر عند مستوى، حسب حركة السوق")],
@@ -134,13 +135,13 @@ export function Answer({ r, side, symbol, ind, onEdit }: { r: Result; side: Side
           <Curve best={b} split={r.split} />
           {b.last && (
             <p className="text-sm text-mute">
-              {t(l("Last signal:", "آخر إشارة:"))} <b className={b.last.side === 1 ? "text-emerald-300" : "text-rose-300"}>{b.last.side === 1 ? t(l("BUY", "شراء")) : t(l("SELL", "بيع"))}</b> · {fmtWhen(new Date(b.last.t).toISOString(), lang)} · <bdi dir="ltr" className="num text-white">{fmtPx(b.last.p)}</bdi>
+              {t(l("Last signal:", "آخر إشارة:"))} <b className={b.last.side === 1 ? "text-emerald-300" : "text-rose-300"}>{b.last.side === 1 ? t(l("BUY", "شراء")) : t(l("SELL", "بيع"))}</b> · {fmtWhen(new Date(b.last.t).toISOString(), lang)} · {b.last.p == null ? <span>{t(l("its price opens with the levels", "سعرها بيفتح مع المستويات"))}</span> : <bdi dir="ltr" className="num text-white">{fmtPx(b.last.p)}</bdi>}
             </p>
           )}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <SignalAlert wide symbol={symbol} tf={r.tf} ind={ind} p={b.p} src={r.src} label={INDICATORS.find((i) => i.id === ind)!.label(b.p)} />
+        {!isFast(r.tf) && <SignalAlert wide symbol={symbol} tf={r.tf} ind={ind} p={b.p} src={r.src} label={INDICATORS.find((i) => i.id === ind)!.label(b.p)} />}
         {onEdit && <button type="button" onClick={() => onEdit(b)} className="btn-ghost px-4 text-sm"><Pencil size={15} /> {t(l("Change these numbers", "غيّر هالأرقام"))}</button>}
       </div>
     </div>
@@ -149,15 +150,17 @@ export function Answer({ r, side, symbol, ind, onEdit }: { r: Result; side: Side
 
 export function Optimizer({ symbol, tf: labTf, ind }: { symbol: string; tf: LabTf; ind: IndicatorId }) {
   const { t } = useI18n();
-  const tf: Tf = isFast(labTf) ? "H1" : labTf;
+  // there is no search on 30 minutes: the 15-minute chart is the closest
+  const tf: Tf = labTf === "M30" ? "M15" : labTf;
+  const exits = EXITS.filter(([id]) => (isFast(tf) ? id !== "days" : id !== "scalp"));
   const vars = FORMULA[ind].vars;
-  const [exit, setExit] = useState<Exit>("signal");
+  const [exit, setExit] = useState<Exit>(isFast(tf) ? "scalp" : "signal");
   const [vol, setVol] = useState<Vol>("any");
   const [src, setSrc] = useState("close");
   const [side, setSide] = useState<Side>("both");
   const [own, setOwn] = useState(false);
   const [p, setP] = useState(() => vars.map((v) => String(v.std)));
-  const [x, setX] = useState<Record<Exit, string[]>>({ signal: [], days: ["5"], sltp: ["1.5", "3"] });
+  const [x, setX] = useState<Record<Exit, string[]>>({ signal: [], days: ["5"], scalp: [], sltp: ["1.5", "3"] });
   const [r, setR] = useState<{ res: Result; asked: { exit: Exit; vol: Vol } } | null>(null);
   const [state, setState] = useState<"" | "busy" | L>("");
   const [took, setTook] = useState(0);
@@ -166,6 +169,7 @@ export function Optimizer({ symbol, tf: labTf, ind }: { symbol: string; tf: LabT
   useEffect(() => {
     setR(null);
     setState("");
+    setExit(isFast(tf) ? "scalp" : "signal");
     return () => flight.current?.abort();
   }, [symbol, tf]);
 
@@ -215,7 +219,7 @@ export function Optimizer({ symbol, tf: labTf, ind }: { symbol: string; tf: LabT
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2">
-          <Pick label={t(l("When does the trade close?", "إيمتى بتتسكّر الصفقة؟"))} value={exit} onChange={setExit} options={EXITS.map(([id, n]) => [id, n])} />
+          <Pick label={t(l("When does the trade close?", "إيمتى بتتسكّر الصفقة؟"))} value={exit} onChange={setExit} options={exits.map(([id, n]) => [id, n])} />
           <p className="mt-1.5 text-xs text-mute">{t(EXITS.find(([id]) => id === exit)![2])}</p>
         </div>
         <Pick label={t(l("Volatility: trade only when the market is", "حالة التذبذب: تداول بس لما السوق يكون"))} value={vol} onChange={setVol} options={VOLS} />
@@ -225,7 +229,7 @@ export function Optimizer({ symbol, tf: labTf, ind }: { symbol: string; tf: LabT
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy} onClick={() => void ask(false)} className="btn-primary px-5"><Sparkles size={17} /> {busy ? t(l("Testing on real prices…", "عم نختبر على أسعار حقيقية…")) : t(l("Find the best numbers", "لاقيلي أحسن أرقام"))}</button>
         <button type="button" aria-expanded={own} onClick={() => setOwn(!own)} className="btn-ghost px-4 text-sm"><Pencil size={15} /> {t(l("Use my own numbers", "حط أرقامي أنا"))}</button>
-        {isFast(labTf) && <span className="text-xs text-mute">{t(l(`This search uses the ${TF_LABEL[tf].en} chart: 5 and 30 minutes have too little history.`, `هالبحث على فريم ${TF_LABEL[tf].ar}: فريم 5 و30 دقيقة بياناته قليلة.`))}</span>}
+        {tf !== labTf && <span className="text-xs text-mute">{t(l(`This search uses the ${TF_LABEL[tf].en} chart.`, `هالبحث على فريم ${TF_LABEL[tf].ar}.`))}</span>}
       </div>
 
       {own && (

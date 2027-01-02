@@ -2,7 +2,7 @@ import { Calculator, Check, ChevronDown, Minus, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { type Tf } from "../../content/indicators";
-import { CHECKS, REGIME, type Regime } from "../../content/regimes";
+import { checksOf, REGIME, type Regime } from "../../content/regimes";
 import { l, useI18n, type L } from "../../lib/i18n";
 import { CHART, type Style } from "../../lib/style";
 import { SPECS } from "../../lib/sizing";
@@ -10,7 +10,7 @@ import { calculatorLink } from "./calculatorLink";
 import { hasLevels } from "./Access";
 import type { Opportunity } from "./OpportunityCard";
 
-export type Checks = { fresh?: boolean; enough?: boolean; trades?: number; outOfSample?: boolean; costs?: boolean; cost?: number; suitable?: boolean; regime?: Regime["id"] | null };
+export type Checks = { fresh?: boolean; enough?: boolean; trades?: number; outOfSample?: boolean; costs?: boolean; cost?: number; suitable?: boolean; regime?: Regime["id"] | null; /** a scalp: the same checks, measured its own way */ scalp?: boolean };
 export type Signal = "BUY" | "SELL" | "WAIT" | "DATA";
 export type BoardRow = {
   id: string; asOf: string | null; lastBar: number | null; last: number | null;
@@ -45,7 +45,7 @@ export function DirectionBadge({ side, solid }: { side: 1 | -1 | 0; solid?: bool
   const name = !side ? l("Indicators split", "المؤشرات منقسمة") : solid ? (side === 1 ? l("Buy", "شراء") : l("Sell", "بيع")) : side === 1 ? l("Indicators: buy", "المؤشرات: شراء") : l("Indicators: sell", "المؤشرات: بيع");
   return <span className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2.5 py-1 font-bold ${solid ? "text-sm" : "text-xs"} ${c}`}>{t(name)}</span>;
 }
-/** The price is already at the stop or the target of a trade that the next hourly check will close. */
+/** The price is already at the stop or the target of a trade that the next check will close. */
 export function ReachedBadge({ hit }: { hit: "stop" | "target" }) {
   const { t } = useI18n();
   return <span className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-bold ${hit === "stop" ? "border-rose-400/60 text-rose-300" : "border-emerald-400/60 text-emerald-300"}`}>{t(hit === "stop" ? l("Hit the stop", "ضربت الوقف") : l("Reached the target", "وصلت الهدف"))}</span>;
@@ -58,13 +58,14 @@ export function leanOf(r: BoardRow): 1 | -1 | 0 {
 }
 /** The side a row shows, whether it is a full trade or only the indicators. */
 export const sideOf = (r: BoardRow): 1 | -1 | 0 => r.opp?.side ?? (r.signal === "DATA" ? 0 : leanOf(r));
-export const RowBadge = ({ r }: { r: BoardRow }) => (r.opp?.reached ? <ReachedBadge hit={r.opp.reached} /> : r.opp ? <DirectionBadge side={r.opp.side} solid /> : r.signal === "DATA" ? <SignalBadge s="DATA" /> : <DirectionBadge side={leanOf(r)} />);
+export const RowBadge = ({ r }: { r: BoardRow }) => (r.opp?.reached ? <ReachedBadge hit={r.opp.reached} /> : r.opp ? <DirectionBadge side={r.opp.side} solid /> : r.signal === "DATA" ? <SignalBadge s="DATA" /> : !r.tfs.some((x) => x.good) ? <SignalBadge s="WAIT" /> : <DirectionBadge side={leanOf(r)} />);
 
 /** The five checks an opportunity passed. Older opportunities, from before the checks, show nothing. */
 export function CheckList({ c }: { c: Checks }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if (c.fresh === undefined) return null;
+  const CHECKS = checksOf(c.scalp);
   const passed = CHECKS.filter((k) => c[k.k]).length;
   return (
     <div className="mt-4 border-t border-ink-line pt-2">

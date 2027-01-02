@@ -13,6 +13,9 @@ import { adx, regimes } from "./regime.mjs";
 
 const DAY = 864e5;
 const TRAIN = 0.7;
+/** A scalp: stop and target in ATR(14), and out after an hour whatever happened. */
+export const SCALP_MS = 3600_000;
+export const SCALP_LEVELS = [1.5, 3];
 
 const MA = [5, 8, 10, 13, 16, 20, 25, 30, 34, 40, 50, 60, 75, 89, 100, 120, 144, 170, 200];
 /**
@@ -45,10 +48,12 @@ export const EXITS = {
   days: { dims: [[1, 2, 3, 5, 10, 20]], limits: [[0.25, 90]] },
   // stop and target in ATR(14): the market's own usual candle size, so the same numbers fit gold and the euro
   sltp: { dims: [[1, 1.5, 2, 3], [1, 1.5, 2, 3, 4, 6]], limits: [[0.25, 10], [0.25, 20]] },
+  // one fixed rule, the one the scalping opportunities follow (server/scalp.mjs)
+  scalp: { dims: [] },
 };
 export const VOLS = ["any", "calm", "normal", "high"];
 export const SOURCES = ["close", "average"];
-const MIN_TRAIN = { H1: 40, H4: 25, D1: 20 };
+const MIN_TRAIN = { M5: 30, M15: 30, H1: 40, H4: 25, D1: 20 };
 const MIN_TEST = 10;
 
 const within = (list, limits) => Array.isArray(list) && list.length === limits.length && list.every((v, i) => Number.isFinite(v) && v >= limits[i][0] && v <= limits[i][1] && (!limits[i][2] || Number.isInteger(v)));
@@ -63,10 +68,17 @@ export const withSource = (b, src) => (src === "average" ? { ...b, c: b.c.map((c
 export const volState = (rank) => (Number.isNaN(rank) ? null : rank < 1 / 3 ? "calm" : rank < 2 / 3 ? "normal" : "high");
 
 /** Everything about the bars that doesn't depend on the setting being tried, worked out once. */
-function prepare(b) {
+export function prepare(b) {
   const n = b.c.length;
   const vol = regimes(b).volRank.map(volState);
-  return { n, atr: adx(b).atr, vol, split: Math.floor(n * TRAIN), after: new Map() };
+  let step = Infinity; // one candle
+  for (let i = 1; i < Math.min(n, 300); i++) step = Math.min(step, b.t[i] - b.t[i - 1]);
+  return { n, atr: adx(b).atr, vol, split: Math.floor(n * TRAIN), step, after: new Map() };
+}
+/** Only the candles where an indicator changes side: what counts as a new signal for a scalp. */
+export function flips(sig) {
+  let side = 0;
+  return sig.map((s) => (s && s !== side ? (side = s) : 0));
 }
 /** For each bar, the first bar at least `days` later (n when there is none). */
 function barAfter(b, pre, days) {
@@ -120,9 +132,23 @@ export function trade(sig, side, b, pre, exit, x, cost, { vol = "any", from = 0,
         i++;
         continue;
       }
-      const stop = p0 - side * x[0] * a;
-      const target = p0 + side * x[1] * a;
+      const scalp = exit === "scalp";
+      // the market shut right after the signal: there was no next candle to get in on
+      if (scalp && b.t[e] - b.t[i] > pre.step) {
+        i++;
+        continue;
+      }
+      const [far, near] = scalp ? [SCALP_LEVELS[1], SCALP_LEVELS[0]] : [x[1], x[0]];
+      const stop = p0 - side * near * a;
+      const target = p0 + side * far * a;
+      const end = scalp ? b.t[e] + SCALP_MS : Infinity;
       for (let k = e; k < to; k++) {
+        if (b.t[k] >= end) {
+          // the hour is over: out at the last price in it
+          p1 = b.c[k - 1];
+          j = k - 1;
+          break;
+        }
         // opened past a level (a weekend gap): that open is the price you really get
         if (k > e && side * (o[k] - stop) <= 0) p1 = o[k];
         else if (k > e && side * (o[k] - target) >= 0) p1 = o[k];
@@ -158,7 +184,7 @@ export function summarize(trades) {
   return { n, wins, net: r2(net), pf: gl > 0 ? r2(gw / gl) : null, dd: r2(dd), avg: n ? Math.round((net / n) * 1e3) / 1e3 : 0 };
 }
 /** How far the average trade is from zero, in standard errors: rewards steady results over a few big wins. */
-function score(rs, min) {
+export function score(rs, min) {
   const n = rs.length;
   if (n < min) return NaN;
   let sum = 0;
@@ -191,7 +217,7 @@ const SIDES = { both: [1, -1], buy: [1], sell: [-1] };
 
 /** One setting in full: how it did where it was picked, on the unseen part, by volatility, and its running total. */
 function report(b, sb, pre, { ind, p, exit, x, side, cost, vol }) {
-  const sig = signals(ind, p, sb);
+  const sig = exit === "scalp" ? flips(signals(ind, p, sb)) : signals(ind, p, sb);
   const all = (opt) => SIDES[side].flatMap((s) => trade(sig, s, b, pre, exit, x, cost, opt));
   const train = all({ vol, to: pre.split });
   const test = all({ vol, from: pre.split });
@@ -204,7 +230,10 @@ function report(b, sb, pre, { ind, p, exit, x, side, cost, vol }) {
   // where it stands now: the last signal of the wanted side(s)
   let last = null;
   for (let i = sig.length - 1; i >= 0 && !last; i--) if (sig[i] && SIDES[side].includes(sig[i])) last = { side: sig[i], t: b.t[i], p: b.c[i], age: sig.length - 1 - i };
-  return { p, x, train: summarize(train), test: summarize(test), verdict: verdictOf(test), byVol, curve: curve.filter((_, i) => i % step === 0 || i === curve.length - 1), last };
+  const verdict = verdictOf(test);
+  // most settings lose on trades this short: the best of them can still be one that lost on the prices that picked it
+  const luck = exit === "scalp" && verdict === "held" && summarize(train).net <= 0;
+  return { p, x, train: summarize(train), test: summarize(test), verdict: luck ? "weak" : verdict, byVol, curve: curve.filter((_, i) => i % step === 0 || i === curve.length - 1), last };
 }
 
 function context(b, pre, tf) {
@@ -228,7 +257,7 @@ export function optimize(b, { ind, tf, exit = "signal", vol = "any", src = "clos
   for (const at of indexes(dims)) {
     const p = at.map((i, d) => dims[d][i]);
     if (ok && !ok(p)) continue;
-    const sig = signals(ind, p, sb);
+    const sig = exit === "scalp" ? flips(signals(ind, p, sb)) : signals(ind, p, sb);
     for (const xi of indexes(xd)) {
       const x = xi.map((i, d) => xd[d][i]);
       const buy = trade(sig, 1, b, pre, exit, x, cost, { vol, to: pre.split }).map((tr) => tr[5]);

@@ -60,7 +60,7 @@ export function MarketChart({ market }: { market: Market }) {
   const { tickers, feed, closed } = useMarket();
   const style = useStyle();
   const [ownTf, setTf] = useState<Tf | null>(null);
-  const tf = ownTf ?? (style === "day" ? "H1" : "D1");
+  const tf = ownTf ?? ({ scalp: "M5", day: "H1", swing: "D1" } as const)[style];
   const [line, setLine] = useState(false);
   const [avg, setAvg] = useState(true);
   const [full, setFull] = useState(false);

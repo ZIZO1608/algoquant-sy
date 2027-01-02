@@ -4,16 +4,16 @@ import { Link } from "react-router-dom";
 import { MarketIcon } from "../../components/MarketIcon";
 import { Select } from "../../components/Select";
 import { PageHero, SectionHead } from "../../components/ui";
-import { INDICATORS, INSTRUMENTS, type Tf } from "../../content/indicators";
+import { INDICATORS, INSTRUMENTS, type LabTf } from "../../content/indicators";
 import { REGIME, REGIME_IDS, type Regime, type RegimeId } from "../../content/regimes";
 import { l, useI18n } from "../../lib/i18n";
-import { CHART, STYLE_TFS, useStyle } from "../../lib/style";
+import { CHART, STYLE_LAB_TFS, STYLE_TFS, useStyle } from "../../lib/style";
 import { fmtWhen, Loading, LOAD_FAILED, marketName, Risk, useApi } from "./bits";
 import { RegimeChip, type Board } from "./Board";
 import { StyleSwitch } from "./StylePicker";
 
 type Cell = [number, number, number]; // trades, wins, net %
-type Study = { tf: Partial<Record<Tf, { regime?: Regime | null; ind: Record<string, { p: number[]; reg?: Partial<Record<RegimeId, Cell>> }[]> }>>; updatedAt: string };
+type Study = { tf: Partial<Record<LabTf, { regime?: Regime | null; ind: Record<string, { p: number[]; reg?: Partial<Record<RegimeId, Cell>> }[]> }>>; updatedAt: string };
 
 /** Where every market stands on the charts of the visitor's style. */
 function NowTable() {
@@ -50,7 +50,7 @@ function NowTable() {
           </tbody>
         </table>
       </div>
-      {data.updatedAt && <p className="mt-3 text-xs text-mute">{t(l("Worked out from real prices, every hour. Last check:", "محسوبة من أسعار حقيقية، كل ساعة. آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
+      {data.updatedAt && <p className="mt-3 text-xs text-mute">{t(style === "scalp" ? l("Worked out from real prices, every 5 minutes. Last check:", "محسوبة من أسعار حقيقية، كل 5 دقايق. آخر فحص:") : l("Worked out from real prices, every hour. Last check:", "محسوبة من أسعار حقيقية، كل ساعة. آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</p>}
     </>
   );
 }
@@ -59,8 +59,9 @@ function NowTable() {
 function FitTable() {
   const { t } = useI18n();
   const [symbol, setSymbol] = useState("XAUUSD");
-  const tfs = STYLE_TFS[useStyle()];
-  const [picked, setTf] = useState<Tf | null>(null);
+  const style = useStyle();
+  const tfs = STYLE_LAB_TFS[style];
+  const [picked, setTf] = useState<LabTf | null>(null);
   const tf = picked && tfs.includes(picked) ? picked : tfs.at(-1)!;
   const { data, failed } = useApi<Study>(`/api/indicators/${symbol}`);
   const study = data?.tf?.[tf];
@@ -125,8 +126,8 @@ function FitTable() {
       )}
       <p className="mt-3 text-xs leading-relaxed text-mute">
         {t(l(
-          "Average result per trade over the last year, after the spread, all tested settings of the indicator together. Each trade counts in the state the market was in when its signal came. A past result is not a promise.",
-          "متوسط نتيجة الصفقة بآخر سنة، بعد السبريد، لكل إعدادات المؤشر المختبرة سوا. كل صفقة بتنحسب بالحالة اللي كان فيها السوق لما إجت إشارتها. النتيجة السابقة مو وعد.",
+          `Average result per trade over ${style === "scalp" ? "the last 2–3 months" : "the last year"}, after the spread, all tested settings of the indicator together. Each trade counts in the state the market was in when its signal came. A past result is not a promise.`,
+          `متوسط نتيجة الصفقة ${style === "scalp" ? "بآخر شهرين تلاتة" : "بآخر سنة"}، بعد السبريد، لكل إعدادات المؤشر المختبرة سوا. كل صفقة بتنحسب بالحالة اللي كان فيها السوق لما إجت إشارتها. النتيجة السابقة مو وعد.`,
         ))}
       </p>
     </>

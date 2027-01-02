@@ -12,8 +12,8 @@ import { hasLevels, LockedLevels } from "./Access";
 import { CheckList, DirectionBadge, ReachedBadge, SignalBadge, SizeButton, StateDetail, type Board } from "./Board";
 import { CandleChart } from "./CandleChart";
 import { Accept, OpportunityCard, Reasons, type Opportunity } from "./OpportunityCard";
-import { LeanNumbers, type Row, type Summary } from "./Summary";
-import { OtherStyle } from "./StylePicker";
+import { checkedAt, LeanNumbers, type Row, type Summary } from "./Summary";
+import { NoScalps, OtherStyle } from "./StylePicker";
 import { AlertDialog, fmtPx, fmtWhen, Loading, LOAD_FAILED, marketName, useApi } from "./bits";
 
 // The opportunities page's one list: every market once, with buy, sell or wait. A tap opens its chart and levels, and
@@ -40,7 +40,7 @@ function Why({ r, o, note }: { r: Row; o: Opportunity | null; note?: L }) {
           <p className="text-sm leading-relaxed text-[#c4d4ea]">{t(l(
             "The entry is the price when the signal came. The stop is 1.5 times the market's usual move (ATR 14) away from it, and the target is 3 times. So the possible gain is twice the possible loss, before costs.",
             "الدخول هو السعر لما إجت الإشارة. الوقف أبعد منه بمرة ونص حركة السوق المعتادة (ATR 14)، والهدف بتلات مرات. يعني الربح الممكن ضعف الخسارة الممكنة، قبل التكاليف.",
-          ))}{o.source === "admin" && <> {t(l("Our team added this one and may have set its own levels.", "هالفرصة ضافها فريقنا، وممكن يكون حدد مستوياتها بنفسه."))}</>}</p>
+          ))}{checks?.scalp && <> {t(l("If neither is reached within an hour, the trade ends at the price then.", "وإذا ما وصل لا لهاد ولا لهاد خلال ساعة، الصفقة بتخلص على سعر وقتها."))}</>}{o.source === "admin" && <> {t(l("Our team added this one and may have set its own levels.", "هالفرصة ضافها فريقنا، وممكن يكون حدد مستوياتها بنفسه."))}</>}</p>
         </Part>
       )}
       {checks?.fresh !== undefined && <Part title={l("The five checks", "الفحوصات الخمسة")}><div className="-mt-4"><CheckList c={checks} /></div></Part>}
@@ -74,7 +74,7 @@ function Detail({ r, o, note, linked }: { r: Row; o: Opportunity | null; note?: 
   return (
     <div className="animate-fade-in border-t border-ink-line bg-ink/40 p-3 sm:p-5">
       {o?.reached ? (
-        <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]">{t(l("Don't open this one now: it's over. The next hourly check closes it and adds it to the record.", "لا تفتحها هلق: خلصت. منفحص كل ساعة، والفحص الجاي بيسكّرها وبيضيفها للسجل."))}</p>
+        <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]">{t(l("Don't open this one now: it's over. Our next check closes it and adds it to the record.", "لا تفتحها هلق: خلصت. الفحص الجاي بيسكّرها وبيضيفها للسجل."))}</p>
       ) : !o ? (
         <p className="mb-3 text-sm leading-relaxed text-[#c4d4ea]"><b className="text-white">{t(l("No trade now.", "ما في صفقة هلق."))}</b> {t(r.why === "closed" ? closedNote(r.id) : WHY[r.why ?? "quiet"] ?? WHY.quiet)}</p>
       ) : r.dataStatus === "closed" ? (
@@ -155,8 +155,9 @@ export function Deals({ hash, notes, onPick }: { hash: string; notes?: Record<st
     <>
       <p className="mb-3 text-sm text-mute">
         <b className="text-white">{trades ? t(l(`${trades} ${trades === 1 ? "trade" : "trades"} now`, trades === 1 ? "صفقة وحدة هلق" : trades === 2 ? "صفقتين هلق" : `${trades} ${trades < 11 ? "صفقات" : "صفقة"} هلق`)) : t(l("No trade right now", "ما في صفقة هلق"))}</b>
-        {data.updatedAt && <> · {t(l("Last check:", "آخر فحص:"))} {fmtWhen(data.updatedAt, lang)}</>}
+        {checkedAt(data, style) && <> · {t(l("Last check:", "آخر فحص:"))} {fmtWhen(checkedAt(data, style)!, lang)}</>}
       </p>
+      <NoScalps rows={rows} className="mb-3" />
       <OtherStyle count={(s) => data[s].filter((r) => r.opps.some((o) => !o.reached)).length} onPick={onPick} className="mb-3" />
       <div className="overflow-hidden rounded-[14px] border border-ink-line bg-ink-2">
         <div className="hidden border-b border-ink-line px-5 py-2.5 text-xs font-semibold text-mute sm:flex sm:gap-3">

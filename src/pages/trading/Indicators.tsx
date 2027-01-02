@@ -104,7 +104,7 @@ function SignalNow({ now, lang, withTime }: { now: Setting["now"]; lang: Lang; w
         {buy ? t(l("BUY", "شراء")) : t(l("SELL", "بيع"))}
       </span>
       <span className="text-mute">
-        {t(l("since", "من"))} <bdi dir="ltr">{fmtDate(now.t0, lang, withTime)} @ {fmtPx(now.p0)}</bdi> ·{" "}
+        {t(l("since", "من"))} <bdi dir="ltr">{fmtDate(now.t0, lang, withTime)}{now.p0 != null && <> @ {fmtPx(now.p0)}</>}</bdi> ·{" "}
         <bdi dir="ltr" className={tone(now.r)}>
           {pct(now.r)}
         </bdi>
@@ -362,13 +362,13 @@ export function IndicatorLab() {
   const style = useStyle();
   const tfs = STYLE_LAB_TFS[style];
   const asked = LAB_TFS.find((x) => x === params.get("tf"));
-  const tf: LabTf = asked && tfs.includes(asked) ? asked : style === "day" ? "H1" : "D1";
+  const tf: LabTf = asked && tfs.includes(asked) ? asked : tfs.at(-1)!;
   // a link to one chart (from an alert or a favourite) opens on the style that chart belongs to
   useEffect(() => {
     if (asked) setStyle(styleOf(asked));
   }, [asked]);
   const periods = isFast(tf) ? FAST_PERIODS : PERIODS;
-  const period = (periods as readonly string[]).includes(params.get("p") || "") ? (params.get("p") as Period) : style === "day" ? "1M" : "1Y"; // a month of daily bars is a handful of trades
+  const period = (periods as readonly string[]).includes(params.get("p") || "") ? (params.get("p") as Period) : style === "swing" ? "1Y" : "1M"; // a month of daily bars is a handful of trades
   const set = (k: string, v: string) =>
     setParams(
       (prev) => {
@@ -521,9 +521,9 @@ export function IndicatorLab() {
         {data && state === "ok" && (
           <p className="mt-2">
             {t(l("Last updated:", "آخر تحديث:"))}{" "}
-            <span dir="ltr">
+            <bdi>
               {new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.updatedAt))}
-            </span>
+            </bdi>
           </p>
         )}
       </div>

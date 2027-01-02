@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Style } from "./style";
 import { currentSubscription } from "./push";
 import { play } from "./sound";
 
@@ -8,7 +9,7 @@ export type Alert = {
   id: number;
   kind: "price" | "signal" | "opportunity";
   symbol: string;
-  spec: { price?: number; dir?: "above" | "below"; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; label?: string; /** opportunity: only this trading style */ style?: "day" | "swing" };
+  spec: { price?: number; dir?: "above" | "below"; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; label?: string; /** opportunity: only this trading style */ style?: Style };
   active: boolean;
   firedAt: string | null;
 };
@@ -100,7 +101,7 @@ export async function toggleFavorite(kind: FavKind, ref: string | number) {
   }
   return on;
 }
-export async function addAlert(a: { kind: Alert["kind"]; symbol: string; price?: number; dir?: string; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; style?: "day" | "swing" }) {
+export async function addAlert(a: { kind: Alert["kind"]; symbol: string; price?: number; dir?: string; tf?: string; ind?: string; k?: number; p?: number[]; src?: string; side?: string; style?: Style }) {
   set(await call("alerts", "POST", a));
   play("success");
   void linkPush();

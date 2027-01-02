@@ -28,7 +28,7 @@ import { addChartRoutes } from "./chart.mjs";
 import { retention, SOURCES } from "./retention.mjs";
 import { addUsCalendarRoute } from "./uscalendar.mjs";
 import { addIndicatorRoutes, runStudy, startIndicatorStudy, studyStatus } from "./indicators.mjs";
-import { addSignalAdminRoutes, addSignalRoutes, onSignals, startLevels, startSignals } from "./signals.mjs";
+import { addSignalAdminRoutes, addSignalRoutes, MODES, onSignals, startLevels, startScalps, startSignals, tradeOpen } from "./signals.mjs";
 import { accessOf, addAccessAdminRoutes, addProfileRoutes, checkSignalAlerts, profileOf, startAlerts } from "./profile.mjs";
 import { addBriefAdminRoutes, addBriefRoutes, marketContext, startBriefs } from "./brief.mjs";
 import { addSubmissionAdminRoutes, addSubmissionRoutes, TERMS_VERSION } from "./submissions.mjs";
@@ -231,7 +231,10 @@ addOrbexRoutes(app, { limited, ipOf });
 addChartRoutes(app, (c) => limited(`chart:${ipOf(c)}`, 60, 60_000));
 addUsCalendarRoute(app, (c) => limited(`chart:${ipOf(c)}`, 60, 60_000));
 // indicator study results (server/indicators.mjs); a visitor browsing markets and trade lists stays far below this
-addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000));
+// the price of a signal that opened a trade is that trade's entry: hidden wherever the levels are (the trade is looked up first,
+// because accessOf() starts a free trial for a new visitor)
+const hidden = (c, symbol, tf) => tradeOpen(symbol, tf) && !accessOf(c).full;
+addIndicatorRoutes(app, (c) => limited(`indicators:${ipOf(c)}`, 90, 60_000), hidden);
 
 // the visitor's saved desk, opportunities, market view, developer submissions and the MetaTrader link
 const roomy = (name, n) => (c) => limited(`${name}:${ipOf(c)}`, n, 60_000);
@@ -241,7 +244,7 @@ addBriefRoutes(app, { tooMany: roomy("insights", 60) });
 addSubmissionRoutes(app, { limited, ipOf, clean });
 addMt5Routes(app, { limited, ipOf, clean });
 // "Find the best numbers", accounts, and the bots people get with one
-addOptimizeRoutes(app, { limited, ipOf });
+addOptimizeRoutes(app, { limited, ipOf, hidden });
 addResearchRoutes(app, { limited, ipOf });
 addAccountRoutes(app, { limited, ipOf, clean });
 addBotFileRoutes(app, { limited, ipOf });
@@ -487,7 +490,7 @@ app.post("/api/chat", async (c) => {
   }
 
   const res = await streamCompletion({
-    messages: [{ role: "system", content: buildSystemPrompt({ site, lang, market: site === "trading" ? marketContext() : "", style: ["day", "swing"].includes(b.style) ? b.style : "" }) }, ...history],
+    messages: [{ role: "system", content: buildSystemPrompt({ site, lang, market: site === "trading" ? marketContext() : "", style: Object.hasOwn(MODES, b.style) ? b.style : "" }) }, ...history],
     maxTokens: 600,
     temperature: 0.5,
     onDone: (full) => insert.run(sessionId, site, "assistant", full, now()),
@@ -855,7 +858,7 @@ const botFields = (b) => ({
   name: clean(b.name, 120),
   platform: b.platform === "MQL4" ? "MQL4" : "MQL5",
   market: clean(b.market, 80),
-  style: ["day", "swing"].includes(b.style) ? b.style : "both",
+  style: Object.hasOwn(MODES, b.style) ? b.style : "both",
   desc_en: clean(b.desc_en, 1500),
   desc_ar: clean(b.desc_ar, 1500),
   file_url: clean(b.file_url, 500),
@@ -1384,6 +1387,7 @@ startMarketWatch();
 startIndicatorStudy();
 onSignals(checkSignalAlerts);
 startSignals();
+startScalps();
 startLevels();
 startAlerts();
 startBriefs({ model: aiModel, allowed: aiCallAllowed });

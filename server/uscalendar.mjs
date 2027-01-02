@@ -44,6 +44,9 @@ function sync() {
   }
 }
 
+/** Is an important US release less than `ms` away, before or after? */
+export const usNewsNear = (ms, now = Date.now()) => Boolean(db.prepare("SELECT 1 FROM us_events WHERE impact = 3 AND t BETWEEN ? AND ? LIMIT 1").get(now - ms, now + ms));
+
 /** From the start of any visitor's week to the end of what was sent. */
 export function usEvents(now = Date.now()) {
   return {
